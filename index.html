@@ -67,6 +67,8 @@
       width: 38px;
       height: 38px;
       flex-shrink: 0;
+      border-radius: 8px;
+      object-fit: cover;
     }
 
     .brand-title {
@@ -149,7 +151,7 @@
     .viewport-wrapper {
       position: relative;
       width: 100%;
-      height: 250px;
+      height: 290px;
       background: radial-gradient(circle at 50% 45%, #ffffff 0%, #e9eff6 100%);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -157,6 +159,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: none;
     }
 
     #previewCanvas {
@@ -177,6 +180,7 @@
       font-size: 0.72rem;
       font-weight: 600;
       color: var(--slate);
+      z-index: 5;
     }
 
     .hud-pill {
@@ -186,12 +190,27 @@
       border-radius: 8px;
     }
 
+    .viewport-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--slate);
+      background: rgba(255, 255, 255, 0.88);
+      padding: 3px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
     .viewport-controls {
       position: absolute;
       bottom: 10px;
       right: 10px;
       display: flex;
       gap: 6px;
+      z-index: 5;
     }
 
     .btn-mini {
@@ -253,6 +272,24 @@
     select:focus {
       background: #ffffff;
       border-color: var(--tech-blue);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--tech-blue);
+      height: 6px;
+    }
+
+    .slider-row input[type="number"] {
+      width: 76px;
+      padding: 8px 6px;
+      text-align: center;
     }
 
     .color-row {
@@ -507,23 +544,14 @@
       }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
 
   <header class="topbar">
     <div class="brand">
-      <img src="assets/icon-192.png" alt="KRAX" class="brand-logo-svg" style="border-radius: 8px; object-fit: cover;" />
-        <rect width="120" height="120" rx="26" fill="#0f172a"/>
-        <polygon points="24,34 62,48 48,60" fill="#0284c7"/>
-        <polygon points="20,46 54,56 42,68" fill="#38bdf8"/>
-        <polygon points="62,48 80,44 74,64 54,56" fill="#0284c7"/>
-        <polygon points="80,44 92,46 84,54 74,52" fill="#e0f2fe"/>
-        <polygon points="92,46 102,51 86,53" fill="#0284c7"/>
-        <polygon points="54,56 74,64 62,82 44,74" fill="#1e293b" stroke="#0284c7" stroke-width="1.5"/>
-        <polygon points="44,74 62,82 32,94 26,86" fill="#0284c7"/>
-        <polyline points="56,82 54,96 62,99" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <polyline points="66,80 66,94 74,97" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      <img src="assets/icon-192.png" alt="KRAX" class="brand-logo-svg" />
       <div class="brand-title">
         <div class="brand-name">KRA<span>X</span></div>
         <div class="brand-sub">3D KANAL HARF ÜRETİM SİSTEMİ</div>
@@ -536,16 +564,7 @@
 
     <section class="pdf-header-preview span-2">
       <div class="brand">
-        <svg width="46" height="46" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="120" height="120" rx="26" fill="#0f172a"/>
-          <polygon points="24,34 62,48 48,60" fill="#0284c7"/>
-          <polygon points="20,46 54,56 42,68" fill="#38bdf8"/>
-          <polygon points="62,48 80,44 74,64 54,56" fill="#0284c7"/>
-          <polygon points="80,44 92,46 84,54 74,52" fill="#e0f2fe"/>
-          <polygon points="92,46 102,51 86,53" fill="#0284c7"/>
-          <polygon points="54,56 74,64 62,82 44,74" fill="#1e293b" stroke="#0284c7" stroke-width="1.5"/>
-          <polygon points="44,74 62,82 32,94 26,86" fill="#0284c7"/>
-        </svg>
+        <img src="assets/icon-192.png" alt="KRAX" class="brand-logo-svg" />
         <div>
           <div style="font-size:1.5rem;font-weight:800;color:#0f172a;">KRA<span style="color:#0284c7;">X</span></div>
           <div style="font-size:0.75rem;color:#64748b;font-weight:600;">3D KANAL HARF & NEON ÜRETİM SİSTEMİ</div>
@@ -560,7 +579,7 @@
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">3D İzometrik Harf Önizleme</h2>
+        <h2 class="card-title">3D Harf & Tabla Önizleme</h2>
         <span class="card-tag" id="dimHud">300 × 60 mm</span>
       </div>
       <div class="viewport-wrapper">
@@ -568,7 +587,8 @@
           <span class="hud-pill" id="hudMaterial">ASA + Difüzör</span>
           <span class="hud-pill" id="hudLed">LED: Önden</span>
         </div>
-        <canvas id="previewCanvas"></canvas>
+        <div id="previewCanvas"></div>
+        <span class="viewport-hint">Döndür: 1 parmak • Yakınlaştır: 2 parmak</span>
         <div class="viewport-controls">
           <button type="button" class="btn-mini active" id="btnLedToggle">LED Açık</button>
           <button type="button" class="btn-mini" id="btnExplodeToggle">Patlatılmış Görünüm</button>
@@ -589,12 +609,26 @@
 
         <div class="form-group">
           <label for="letterHeight">Harf Yüksekliği (cm)</label>
-          <input type="number" inputmode="numeric" pattern="[0-9]*" id="letterHeight" value="30" min="10" max="150" />
+          <div class="slider-row">
+            <input type="range" id="letterHeightRange" min="10" max="150" step="1" value="30" />
+            <input type="number" inputmode="decimal" id="letterHeight" value="30" min="10" max="150" />
+          </div>
         </div>
 
         <div class="form-group">
           <label for="letterDepth">Kasa Derinliği (mm)</label>
-          <input type="number" inputmode="numeric" pattern="[0-9]*" id="letterDepth" value="60" min="25" max="150" />
+          <div class="slider-row">
+            <input type="range" id="letterDepthRange" min="25" max="150" step="1" value="60" />
+            <input type="number" inputmode="decimal" id="letterDepth" value="60" min="25" max="150" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="wallThickness">Et Kalınlığı (mm)</label>
+          <div class="slider-row">
+            <input type="range" id="wallThicknessRange" min="1.2" max="4.0" step="0.2" value="2.0" />
+            <input type="number" inputmode="decimal" id="wallThickness" value="2.0" min="1.2" max="4.0" step="0.2" />
+          </div>
         </div>
 
         <div class="form-group">
@@ -693,35 +727,35 @@
         <div class="form-grid">
           <div class="form-group">
             <label for="cfgAsaPrice">ASA Kg Fiyatı (₺)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgAsaPrice" min="100" step="10" />
+            <input type="number" inputmode="decimal" id="cfgAsaPrice" min="100" step="10" />
           </div>
           <div class="form-group">
             <label for="cfgPetgPrice">PETG Kg Fiyatı (₺)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgPetgPrice" min="100" step="10" />
+            <input type="number" inputmode="decimal" id="cfgPetgPrice" min="100" step="10" />
           </div>
           <div class="form-group">
             <label for="cfgPacfPrice">PAHT-CF Kg Fiyatı (₺)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgPacfPrice" min="100" step="10" />
+            <input type="number" inputmode="decimal" id="cfgPacfPrice" min="100" step="10" />
           </div>
           <div class="form-group">
             <label for="cfgWastePct">Fire Oranı (%)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgWastePct" min="0" max="60" />
+            <input type="number" inputmode="decimal" id="cfgWastePct" min="0" max="60" />
           </div>
           <div class="form-group">
             <label for="cfgLaborRate">İşçilik Ücreti (₺/saat)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgLaborRate" min="0" step="10" />
+            <input type="number" inputmode="decimal" id="cfgLaborRate" min="0" step="10" />
           </div>
           <div class="form-group">
             <label for="cfgOverheadRate">Sabit Gider Payı (₺/saat)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgOverheadRate" min="0" step="5" />
+            <input type="number" inputmode="decimal" id="cfgOverheadRate" min="0" step="5" />
           </div>
           <div class="form-group">
             <label for="cfgMarginPct">Hedef Net Kâr (%)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgMarginPct" min="0" max="75" />
+            <input type="number" inputmode="decimal" id="cfgMarginPct" min="0" max="75" />
           </div>
           <div class="form-group">
             <label for="cfgTaxCutPct">Vergi / Kesinti Tamponu (%)</label>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgTaxCutPct" min="0" max="40" />
+            <input type="number" inputmode="decimal" id="cfgTaxCutPct" min="0" max="40" />
           </div>
         </div>
         <div class="settings-actions">
@@ -797,6 +831,7 @@
       text: "KRAX",
       heightCm: 30,
       depthMm: 60,
+      wallMm: 2.0,
       ledOn: true,
       exploded: false,
       ledColor: "#38bdf8",
@@ -814,8 +849,7 @@
 
     const PSU_TIERS = [36, 60, 100, 150, 200, 300, 400];
 
-    const canvas = document.getElementById("previewCanvas");
-    const ctx = canvas.getContext("2d");
+    let scene, camera, renderer, controls, letterGroup;
 
     function syncInputsFromConfig() {
       document.getElementById("cfgAsaPrice").value = config.asaPrice;
@@ -867,62 +901,131 @@
       return Math.ceil(target / 50) * 50;
     }
 
+    function init3DScene() {
+      const container = document.getElementById("previewCanvas");
+      const w = container.clientWidth || 340;
+      const h = container.clientHeight || 290;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(38, w / h, 1, 2000);
+      camera.position.set(0, -140, 210);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 80;
+      controls.maxDistance = 520;
+
+      const bedGrid = new THREE.GridHelper(256, 16, 0x0284c7, 0xcbd5e1);
+      bedGrid.rotation.x = Math.PI / 2;
+      scene.add(bedGrid);
+
+      const bedBorderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(256, 256, 0.5));
+      const bedBorder = new THREE.LineSegments(bedBorderGeo, new THREE.LineBasicMaterial({ color: 0x0284c7 }));
+      scene.add(bedBorder);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      dirLight.position.set(120, -150, 240);
+      scene.add(dirLight);
+
+      letterGroup = new THREE.Group();
+      scene.add(letterGroup);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    function createTextTexture(text, bgColor, textColor, strokeColor) {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 512;
+      const g = c.getContext("2d");
+      g.fillStyle = bgColor;
+      g.fillRect(0, 0, c.width, c.height);
+
+      const clean = (text || "KRAX").toUpperCase();
+      const fSize = Math.min(240, Math.max(90, 820 / Math.max(2.5, clean.length * 0.65)));
+      g.font = `900 ${fSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+
+      g.fillStyle = textColor;
+      g.fillText(clean, c.width / 2, c.height / 2);
+      if (strokeColor) {
+        g.lineWidth = 8;
+        g.strokeStyle = strokeColor;
+        g.strokeText(clean, c.width / 2, c.height / 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
     function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawPreview();
+      if (!renderer || !camera) return;
+      const container = document.getElementById("previewCanvas");
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
     }
 
     function drawPreview() {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.strokeStyle = "rgba(2, 132, 199, 0.08)";
-      ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 20) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y < h; y += 20) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      if (!letterGroup) return;
+      while (letterGroup.children.length > 0) {
+        const obj = letterGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+        letterGroup.remove(obj);
       }
 
-      const displayText = (state.text || "KRAX").toUpperCase();
-      const fontSize = Math.min(92, Math.max(38, (w * 0.72) / Math.max(3, displayText.length * 0.65)));
-      ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+      const clean = (state.text || "KRAX").toUpperCase();
+      const { effectiveChars } = getTextScaleMetrics(clean);
+      const scalePreview = Math.min(1, 220 / Math.max(60, effectiveChars * state.heightCm * 6.5));
+      const boxW = Math.max(48, effectiveChars * state.heightCm * 6.2 * scalePreview);
+      const boxH = Math.max(28, state.heightCm * 8.5 * scalePreview);
+      const boxD = Math.max(12, state.depthMm * 0.65);
+      const wallScale = Math.max(1, state.wallMm * 1.1);
+      const explodeGap = state.exploded ? 18 : 0;
 
-      const centerX = w / 2;
-      const centerY = h / 2 + 8;
-      const depthSteps = Math.min(22, Math.max(6, Math.round(state.depthMm / 4)));
-      const explodeOffset = state.exploded ? 14 : 0;
+      const backMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, wallScale), backMat);
+      backMesh.position.z = wallScale / 2;
+      letterGroup.add(backMesh);
 
-      ctx.save();
-      ctx.fillStyle = "#1e293b";
-      ctx.fillText(displayText, centerX + depthSteps * 0.6 + explodeOffset, centerY + depthSteps * 0.6 + explodeOffset);
-      ctx.restore();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.15 });
+      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), bodyMat);
+      bodyMesh.position.z = wallScale + boxD / 2 + explodeGap;
+      letterGroup.add(bodyMesh);
 
-      for (let i = depthSteps; i >= 1; i--) {
-        ctx.fillStyle = i % 2 === 0 ? "#0f172a" : "#0284c7";
-        ctx.fillText(displayText, centerX + i * 0.55, centerY + i * 0.55);
-      }
-
-      ctx.save();
-      if (state.ledOn) {
-        ctx.shadowColor = state.ledColor;
-        ctx.shadowBlur = 22;
-      }
-      ctx.fillStyle = state.ledOn ? "#ffffff" : "#cbd5e1";
-      ctx.fillText(displayText, centerX - explodeOffset, centerY - explodeOffset);
-
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = state.ledOn ? state.ledColor : "#64748b";
-      ctx.strokeText(displayText, centerX - explodeOffset, centerY - explodeOffset);
-      ctx.restore();
+      const frontTex = createTextTexture(
+        clean,
+        "#0f172a",
+        state.ledOn ? "#ffffff" : "#94a3b8",
+        state.ledOn ? state.ledColor : "#475569"
+      );
+      const frontMat = new THREE.MeshStandardMaterial({
+        map: frontTex,
+        emissive: new THREE.Color(state.ledOn ? state.ledColor : "#000000"),
+        emissiveMap: frontTex,
+        emissiveIntensity: state.ledOn ? 0.85 : 0,
+        roughness: 0.25
+      });
+      const frontMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW + 1, boxH + 1, 3), frontMat);
+      frontMesh.position.z = wallScale + boxD + 1.5 + explodeGap * 2;
+      letterGroup.add(frontMesh);
     }
 
     function calculateQuote() {
@@ -930,6 +1033,7 @@
       state.text = textClean || "KRAX";
       state.heightCm = Math.max(10, Number(document.getElementById("letterHeight").value) || 30);
       state.depthMm = Math.max(25, Number(document.getElementById("letterDepth").value) || 60);
+      state.wallMm = Math.max(1.2, Number(document.getElementById("wallThickness").value) || 2.0);
 
       const { charCount, effectiveChars } = getTextScaleMetrics(state.text);
 
@@ -958,9 +1062,10 @@
       const heightScale = state.heightCm / 30;
       const areaFactor = Math.pow(heightScale, 1.85);
       const depthFactor = state.depthMm / 60;
+      const wallFactor = state.wallMm / 2.0;
       const densityFactor = density / 1.15;
 
-      const netWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * densityFactor));
+      const netWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * wallFactor * densityFactor));
       const grossWeightGrams = Math.round(netWeightGrams * (1 + wasteRate));
 
       const printHours = Number(((netWeightGrams / 48) + effectiveChars * 0.35).toFixed(1));
@@ -986,7 +1091,7 @@
       const divisor = Math.max(0.20, 1 - totalDeductionRate);
       const finalPrice = Math.round((totalProductionCost / divisor) / 10) * 10;
 
-      document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm`;
+      document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm (${state.wallMm} et)`;
       document.getElementById("hudMaterial").textContent = filOpt.text.split(" ")[0] + " + Difüzör";
       document.getElementById("hudLed").textContent = "LED: " + ledOpt.text.split(" ")[0];
       document.getElementById("charCountTag").textContent = `${charCount} Harf (${effectiveChars}x)`;
@@ -1010,6 +1115,7 @@
         text: state.text.toUpperCase(),
         heightCm: state.heightCm,
         depthMm: state.depthMm,
+        wallMm: state.wallMm,
         material: filOpt.text,
         led: ledOpt.text,
         channel: channelOpt.text,
@@ -1024,13 +1130,27 @@
       drawPreview();
     }
 
+    function bindSliderPair(rangeId, numId) {
+      const rangeEl = document.getElementById(rangeId);
+      const numEl = document.getElementById(numId);
+      if (!rangeEl || !numEl) return;
+      rangeEl.addEventListener("input", () => {
+        numEl.value = rangeEl.value;
+        calculateQuote();
+      });
+      numEl.addEventListener("input", () => {
+        rangeEl.value = numEl.value;
+        calculateQuote();
+      });
+    }
+
     function initDateMeta() {
       const today = new Date().toLocaleDateString("tr-TR");
       const dateEl = document.getElementById("pdfDate");
       if (dateEl) dateEl.textContent = today;
     }
 
-    ["signText", "letterHeight", "letterDepth", "filamentType", "ledType", "salesChannel", "designFeeType"].forEach(id => {
+    ["signText", "letterHeight", "letterDepth", "wallThickness", "filamentType", "ledType", "salesChannel", "designFeeType"].forEach(id => {
       document.getElementById(id).addEventListener("input", calculateQuote);
       document.getElementById(id).addEventListener("change", calculateQuote);
     });
@@ -1088,7 +1208,7 @@
       const s = state.lastSummary;
       const summary = [
         "KRAX 3D Kanal Harf Teklif Özeti",
-        `Metin: ${s.text} (${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik)`,
+        `Metin: ${s.text} (${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik, ${s.wallMm} mm et)`,
         `Malzeme: ${s.material}`,
         `Aydınlatma: ${s.led} (${s.watts} W • Önerilen ${s.psuWatts}W 12V Trafo)`,
         `Kanal: ${s.channel}`,
@@ -1115,6 +1235,10 @@
     window.addEventListener("load", () => {
       initDateMeta();
       syncInputsFromConfig();
+      init3DScene();
+      bindSliderPair("letterHeightRange", "letterHeight");
+      bindSliderPair("letterDepthRange", "letterDepth");
+      bindSliderPair("wallThicknessRange", "wallThickness");
       calculateQuote();
       resizeCanvas();
     });
