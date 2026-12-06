@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>KRAX | 3D Kanal Harf Üretim & Teklif Sistemi</title>
+  <title>KRAX | 3D Kanal Harf Üretim & ASES Teklif Sistemi</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
@@ -475,6 +475,27 @@
       color: var(--navy);
     }
 
+    .scenario-box {
+      margin-top: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .scenario-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .scenario-note {
+      font-size: 0.78rem;
+      color: var(--slate);
+      font-weight: 600;
+    }
+
     .settings-panel {
       display: none;
       margin-top: 12px;
@@ -631,10 +652,10 @@
       <img src="assets/icon-192.png" alt="KRAX" class="brand-logo-svg" />
       <div class="brand-title">
         <div class="brand-name">KRA<span>X</span></div>
-        <div class="brand-sub">3D KANAL HARF ÜRETİM SİSTEMİ</div>
+        <div class="brand-sub">3D KANAL HARF & ASES SİSTEMİ</div>
       </div>
     </div>
-    <span class="badge-cad">KRAX • 3D & Slicer</span>
+    <span class="badge-cad">KRAX • ASES Adım 4</span>
   </header>
 
   <main class="container">
@@ -691,8 +712,8 @@
           <div class="slicer-val" id="slicerSplitInfo">Tek Parça</div>
         </div>
         <div class="slicer-box">
-          <div class="slicer-label">Parça Tolerans Payı</div>
-          <div class="slicer-val" id="slicerTolInfo">0.20 mm</div>
+          <div class="slicer-label">Kargo Desi & Ağırlık</div>
+          <div class="slicer-val" id="slicerShippingInfo">1 Desi</div>
         </div>
       </div>
 
@@ -703,13 +724,21 @@
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">Tabela, Slicer & Üretim Ayarları</h2>
-        <span class="card-tag">ASES + Tabla</span>
+        <h2 class="card-title">Tabela, Slicer & ASES Parametreleri</h2>
+        <span class="card-tag">Maliyet & Teklif</span>
       </div>
       <div class="form-grid">
         <div class="form-group full">
           <label for="signText">Tabela Metni</label>
           <input type="text" id="signText" value="KRAX" maxlength="18" placeholder="Metin girin..." />
+        </div>
+
+        <div class="form-group">
+          <label for="orderQty">Sipariş Adedi</label>
+          <div class="slider-row">
+            <input type="range" id="orderQtyRange" min="1" max="50" step="1" value="1" />
+            <input type="number" inputmode="decimal" id="orderQty" value="1" min="1" max="500" />
+          </div>
         </div>
 
         <div class="form-group">
@@ -737,7 +766,7 @@
         </div>
 
         <div class="form-group">
-          <label for="fitTolerance">Geçme / Tolerans Payı (mm)</label>
+          <label for="fitTolerance">Geçme Toleransı (mm)</label>
           <div class="slider-row">
             <input type="range" id="fitToleranceRange" min="0.05" max="0.60" step="0.05" value="0.20" />
             <input type="number" inputmode="decimal" id="fitTolerance" value="0.20" min="0.05" max="0.60" step="0.05" />
@@ -798,6 +827,24 @@
           </select>
         </div>
 
+        <div class="form-group">
+          <label for="shippingMode">Kargo Hesabı</label>
+          <select id="shippingMode">
+            <option value="desi">Hacimsel Desi + Paket</option>
+            <option value="weight">Ağırlık (Gram) Bazlı</option>
+            <option value="pickup">Atölye Teslim (₺0)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="currencyCode">Teklif Para Birimi</label>
+          <select id="currencyCode">
+            <option value="TRY" selected>Türk Lirası (TRY)</option>
+            <option value="USD">Amerikan Doları (USD)</option>
+            <option value="EUR">Euro (EUR)</option>
+          </select>
+        </div>
+
         <div class="form-group full">
           <label>Işık & Difüzör Rengi</label>
           <div class="color-row" id="colorSwatches">
@@ -813,17 +860,17 @@
 
     <section class="card span-2">
       <div class="card-header">
-        <h2 class="card-title">Üretim Metrikleri & Teklif Özeti</h2>
+        <h2 class="card-title">ASES Üretim Metrikleri, Senaryo & Teklif Özeti</h2>
         <span class="card-tag" id="charCountTag">4 Harf (4.11x)</span>
       </div>
       <div class="metrics-grid">
         <div class="metric-box">
-          <div class="metric-label">Sarfiyat (Fire Dahil)</div>
+          <div class="metric-label">Toplam Sarfiyat (Fire Dahil)</div>
           <div class="metric-value" id="resWeight">0 g</div>
-          <div class="metric-sub" id="resNetWeight">Net baskı: 0 g</div>
+          <div class="metric-sub" id="resNetWeight">Net baskı: 0 g • Desi: 0</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">Baskı + Tavlama Süresi</div>
+          <div class="metric-label">Baskı + Etüv Tavlama Süresi</div>
           <div class="metric-value" id="resTime">0 Saat</div>
           <div class="metric-sub" id="resAnnealingNote">Tavlama dahil</div>
         </div>
@@ -833,25 +880,36 @@
           <div class="metric-sub" id="resPsu">Önerilen: 36W Trafo</div>
         </div>
         <div class="metric-box highlight">
-          <div class="metric-label">Müşteri Teklif Tutarı</div>
+          <div class="metric-label">Toplam Müşteri Teklifi</div>
           <div class="metric-value" id="resPrice">₺0</div>
-          <div class="metric-sub" id="resUnitCostInfo">Birim maliyet: ₺0</div>
+          <div class="metric-sub" id="resUnitCostInfo">Birim maliyet: ₺0 • Başa baş: 1 ad</div>
         </div>
       </div>
 
       <div class="breakdown-box">
-        <div class="breakdown-title">ASES Atölye Maliyet Kırılımı</div>
+        <div class="breakdown-title">ASES Maliyet Kırılımı (TL Karşılığı)</div>
         <div class="breakdown-list">
           <div class="breakdown-item"><span>Filament + Fire:</span><strong id="bdFilament">₺0</strong></div>
           <div class="breakdown-item"><span>Enerji + Nozul + Tavlama:</span><strong id="bdProcess">₺0</strong></div>
-          <div class="breakdown-item"><span>LED + Difüzör + Trafo:</span><strong id="bdLed">₺0</strong></div>
+          <div class="breakdown-item"><span>LED + Difüzör + Kargo:</span><strong id="bdLedShip">₺0</strong></div>
           <div class="breakdown-item"><span>İşçilik + Sabit Gider + Tasarım:</span><strong id="bdOverhead">₺0</strong></div>
         </div>
       </div>
 
+      <div class="scenario-box no-print">
+        <div class="breakdown-title">"Ne Olursa?" Senaryo & Başa Baş Simülasyonu</div>
+        <div class="scenario-buttons">
+          <button type="button" class="btn-mini active" data-scenario="base">Mevcut Plan</button>
+          <button type="button" class="btn-mini" data-scenario="high_waste">Yüksek Fire (+%10)</button>
+          <button type="button" class="btn-mini" data-scenario="fx_spike">Kur Artışı (+%15)</button>
+          <button type="button" class="btn-mini" data-scenario="bulk_5">5 Adet Seri Üretim</button>
+        </div>
+        <div class="scenario-note" id="scenarioNote">Senaryo: Mevcut atölye katsayıları uygulanıyor.</div>
+      </div>
+
       <div class="card-header no-print" style="margin-top:14px; margin-bottom:0; padding-bottom:0; border-bottom:none;">
-        <span class="card-title" style="font-size:0.86rem;">Fiyat & ASES Katsayıları</span>
-        <button type="button" class="btn-mini" id="btnToggleSettings">Fiyatları Düzenle</button>
+        <span class="card-title" style="font-size:0.86rem;">Fiyat, Kargo, Etüv & Kur Katsayıları</span>
+        <button type="button" class="btn-mini" id="btnToggleSettings">Katsayıları Düzenle</button>
       </div>
 
       <div class="settings-panel no-print" id="settingsPanel">
@@ -873,6 +931,14 @@
             <input type="number" inputmode="decimal" id="cfgWastePct" min="0" max="60" />
           </div>
           <div class="form-group">
+            <label for="cfgOvenWatts">Etüv Gücü (Watt)</label>
+            <input type="number" inputmode="decimal" id="cfgOvenWatts" min="100" max="3000" step="50" />
+          </div>
+          <div class="form-group">
+            <label for="cfgDesiRate">Kargo Birim Ücreti (₺/desi)</label>
+            <input type="number" inputmode="decimal" id="cfgDesiRate" min="0" step="5" />
+          </div>
+          <div class="form-group">
             <label for="cfgLaborRate">İşçilik Ücreti (₺/saat)</label>
             <input type="number" inputmode="decimal" id="cfgLaborRate" min="0" step="10" />
           </div>
@@ -888,6 +954,14 @@
             <label for="cfgTaxCutPct">Vergi / Kesinti Tamponu (%)</label>
             <input type="number" inputmode="decimal" id="cfgTaxCutPct" min="0" max="40" />
           </div>
+          <div class="form-group">
+            <label for="cfgUsdRate">USD / TRY Kuru</label>
+            <input type="number" inputmode="decimal" id="cfgUsdRate" min="1" step="0.5" />
+          </div>
+          <div class="form-group">
+            <label for="cfgEurRate">EUR / TRY Kuru</label>
+            <input type="number" inputmode="decimal" id="cfgEurRate" min="1" step="0.5" />
+          </div>
         </div>
         <div class="settings-actions">
           <span>Değişiklikler bu cihazda otomatik kaydedilir.</span>
@@ -898,17 +972,17 @@
 
     <section class="card span-2 no-print">
       <div class="card-header">
-        <h2 class="card-title">KRAX Üretim & Tabla Standartları</h2>
+        <h2 class="card-title">KRAX Üretim, Tavlama & Kargo Standartları</h2>
         <span class="card-tag">Atölye Esasları</span>
       </div>
       <div class="standards-grid">
         <div class="std-box">
-          <div class="std-heading">Tabla Bölme & Hizalama Pimi</div>
-          <div class="std-text">Harf yüksekliği veya toplam genişlik baskı tablasını aştığında parça otomatik bölünür; geçme toleransı (`0.20 mm` varsayılan) ve hizalama pimi hesaba katılır.</div>
+          <div class="std-heading">Etüv Tavlama & Boyut Kararlılığı</div>
+          <div class="std-text">ASA ve PAHT-CF harflerde iç gerilimi azaltmak için etüv gücü (W), süre ve parti bazlı tavlama maliyeti hesaba katılır.</div>
         </div>
         <div class="std-box">
-          <div class="std-heading">Parça Ayrımı & Işık Sızması Kontrolü</div>
-          <div class="std-text">Gövde, kapak ve difüzör katmanları ayrıştırılır; ince duvar veya sığ kasalarda ışık sızması ve kırılma uyarısı verilir.</div>
+          <div class="std-heading">Hacimsel Desi & Başa Baş Kontrolü</div>
+          <div class="std-text">Kutu hacmi (cm³ / 3000) üzerinden desi hesabı yapılır; sabit tasarım ve hazırlık giderini karşılayan başa baş adedi gösterilir.</div>
         </div>
       </div>
     </section>
@@ -921,7 +995,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "krax_ases_config_v1";
+    const STORAGE_KEY = "krax_ases_config_v2";
 
     const DEFAULT_CONFIG = {
       asaPrice: 1150,
@@ -933,11 +1007,15 @@
       wastePct: 12,
       kwhPrice: 4.20,
       printerAvgKw: 0.22,
+      ovenWatts: 800,
+      desiRate: 28,
       machineHourlyWear: 18.0,
       laborRate: 180,
       overheadRate: 65,
       marginPct: 30,
-      taxCutPct: 10
+      taxCutPct: 10,
+      usdRate: 42.5,
+      eurRate: 46.0
     };
 
     function loadConfig() {
@@ -960,12 +1038,16 @@
 
     const state = {
       text: "KRAX",
+      qty: 1,
       heightCm: 30,
       depthMm: 60,
       wallMm: 2.0,
       toleranceMm: 0.20,
       bedSizeMm: 256,
       partMode: "modular",
+      shippingMode: "desi",
+      currencyCode: "TRY",
+      scenario: "base",
       ledOn: true,
       exploded: false,
       bedView: false,
@@ -993,10 +1075,14 @@
       document.getElementById("cfgPetgPrice").value = config.petgPrice;
       document.getElementById("cfgPacfPrice").value = config.pacfPrice;
       document.getElementById("cfgWastePct").value = config.wastePct;
+      document.getElementById("cfgOvenWatts").value = config.ovenWatts;
+      document.getElementById("cfgDesiRate").value = config.desiRate;
       document.getElementById("cfgLaborRate").value = config.laborRate;
       document.getElementById("cfgOverheadRate").value = config.overheadRate;
       document.getElementById("cfgMarginPct").value = config.marginPct;
       document.getElementById("cfgTaxCutPct").value = config.taxCutPct;
+      document.getElementById("cfgUsdRate").value = config.usdRate;
+      document.getElementById("cfgEurRate").value = config.eurRate;
     }
 
     function readConfigFromInputs() {
@@ -1004,11 +1090,25 @@
       config.petgPrice = Math.max(0, Number(document.getElementById("cfgPetgPrice").value) || 0);
       config.pacfPrice = Math.max(0, Number(document.getElementById("cfgPacfPrice").value) || 0);
       config.wastePct = Math.min(80, Math.max(0, Number(document.getElementById("cfgWastePct").value) || 0));
+      config.ovenWatts = Math.max(100, Number(document.getElementById("cfgOvenWatts").value) || 800);
+      config.desiRate = Math.max(0, Number(document.getElementById("cfgDesiRate").value) || 0);
       config.laborRate = Math.max(0, Number(document.getElementById("cfgLaborRate").value) || 0);
       config.overheadRate = Math.max(0, Number(document.getElementById("cfgOverheadRate").value) || 0);
       config.marginPct = Math.min(75, Math.max(0, Number(document.getElementById("cfgMarginPct").value) || 0));
       config.taxCutPct = Math.min(40, Math.max(0, Number(document.getElementById("cfgTaxCutPct").value) || 0));
+      config.usdRate = Math.max(1, Number(document.getElementById("cfgUsdRate").value) || 42.5);
+      config.eurRate = Math.max(1, Number(document.getElementById("cfgEurRate").value) || 46.0);
       saveConfig();
+    }
+
+    function formatCurrency(tryAmount) {
+      if (state.currencyCode === "USD") {
+        return "$" + (tryAmount / config.usdRate).toFixed(2);
+      }
+      if (state.currencyCode === "EUR") {
+        return "€" + (tryAmount / config.eurRate).toFixed(2);
+      }
+      return "₺" + Math.round(tryAmount).toLocaleString("tr-TR");
     }
 
     function getFilamentMeta(code) {
@@ -1200,7 +1300,7 @@
       }
     }
 
-    function updateSlicerAndWarnings(filCode, charCount, effectiveChars) {
+    function updateSlicerAndWarnings(filCode, charCount, effectiveChars, desiVal, totalGrossGrams) {
       const usableBed = Math.max(120, state.bedSizeMm - 20);
       const letterHeightMm = state.heightCm * 10;
       const estimatedTotalWidthMm = Math.round(effectiveChars * letterHeightMm * 0.68);
@@ -1217,22 +1317,22 @@
 
       document.getElementById("slicerPlateCount").textContent = `${plateCount} Plaka (${state.bedSizeMm} mm)`;
       document.getElementById("slicerSplitInfo").textContent =
-        splitCount > 1 ? `${splitCount} Bölme + Pim` : "Tek Parça";
-      document.getElementById("slicerTolInfo").textContent = `${state.toleranceMm.toFixed(2)} mm`;
+        splitCount > 1 ? `${splitCount} Bölme • ${state.toleranceMm.toFixed(2)} mm` : "Tek Parça";
+      document.getElementById("slicerShippingInfo").textContent = `${desiVal} Desi • ${totalGrossGrams} g`;
       document.getElementById("hudBed").textContent = `Tabla: ${state.bedSizeMm} mm • ${plateCount} Plaka`;
 
       const warnings = [];
       if (state.wallMm < 1.6) {
-        warnings.push(`Et kalınlığı (${state.wallMm} mm) ince; dış ortamda kırılma/ışık sızması riski var.`);
+        warnings.push(`Et kalınlığı (${state.wallMm} mm) ince; kırılma ve ışık sızması riski var.`);
       }
       if (state.depthMm < 40 && state.ledOn) {
         warnings.push(`Kasa derinliği (${state.depthMm} mm) sığ; LED noktasal ışık sızması yapabilir.`);
       }
       if (filCode === "petg" && state.heightCm >= 50) {
-        warnings.push("Büyük boy harfte PETG yerine ASA veya PAHT-CF tavlama önerilir.");
+        warnings.push("Büyük harfte PETG yerine ASA veya PAHT-CF tavlama önerilir.");
       }
       if (splitCount > 1) {
-        warnings.push(`Ölçü (${estimatedTotalWidthMm}×${letterHeightMm} mm) tablaya sığmıyor; ${splitCount} geçmeli parça ve hizalama pimi aktif.`);
+        warnings.push(`Ölçü (${estimatedTotalWidthMm}×${letterHeightMm} mm) tablaya sığmıyor; ${splitCount} geçmeli parça ve pim aktif.`);
       }
 
       const alertEl = document.getElementById("slicerAlertBox");
@@ -1241,26 +1341,29 @@
         alertEl.textContent = warnings.join(" ");
       } else {
         alertEl.className = "alert-box";
-        alertEl.textContent = `Uygun (${charCount} harf • ~${estimatedTotalWidthMm}×${letterHeightMm} mm): ${plateCount} tabla, ${state.toleranceMm.toFixed(2)} mm geçme payı.`;
+        alertEl.textContent = `Uygun (${charCount} harf • ~${estimatedTotalWidthMm}×${letterHeightMm} mm): ${plateCount} tabla, ${desiVal} desi kargo.`;
       }
     }
 
     function calculateQuote() {
       const textClean = (document.getElementById("signText").value || "KRAX").trim();
       state.text = textClean || "KRAX";
+      state.qty = Math.max(1, Number(document.getElementById("orderQty").value) || 1);
       state.heightCm = Math.max(10, Number(document.getElementById("letterHeight").value) || 30);
       state.depthMm = Math.max(25, Number(document.getElementById("letterDepth").value) || 60);
       state.wallMm = Math.max(1.2, Number(document.getElementById("wallThickness").value) || 2.0);
       state.toleranceMm = Math.min(0.60, Math.max(0.05, Number(document.getElementById("fitTolerance").value) || 0.20));
       state.bedSizeMm = Number(document.getElementById("bedSizeMm").value) || 256;
       state.partMode = document.getElementById("partMode").value;
+      state.shippingMode = document.getElementById("shippingMode").value;
+      state.currencyCode = document.getElementById("currencyCode").value;
 
       const { charCount, effectiveChars } = getTextScaleMetrics(state.text);
 
       const filSelect = document.getElementById("filamentType");
       const filOpt = filSelect.options[filSelect.selectedIndex];
       const filCode = filOpt.value;
-      const { price: kgPrice, density } = getFilamentMeta(filCode);
+      const { price: baseKgPrice, density } = getFilamentMeta(filCode);
 
       const ledSelect = document.getElementById("ledType");
       const ledOpt = ledSelect.options[ledSelect.selectedIndex];
@@ -1274,12 +1377,31 @@
       const designOpt = designSelect.options[designSelect.selectedIndex];
       const designFee = Number(designOpt.dataset.fee) || 0;
 
-      updateSlicerAndWarnings(filCode, charCount, effectiveChars);
+      // Senaryo çarpanları
+      let wastePctEff = config.wastePct;
+      let fxMult = 1.0;
+      let effectiveQty = state.qty;
+      let scenarioText = "Senaryo: Mevcut atölye katsayıları uygulanıyor.";
 
-      const wasteRate = config.wastePct / 100;
+      if (state.scenario === "high_waste") {
+        wastePctEff = Math.min(80, config.wastePct + 10);
+        scenarioText = `Senaryo: Fire oranı %${wastePctEff} olarak simüle edildi.`;
+      } else if (state.scenario === "fx_spike") {
+        fxMult = 1.15;
+        scenarioText = "Senaryo: Malzeme/kur baskısı +%15 artışla simüle edildi.";
+      } else if (state.scenario === "bulk_5") {
+        effectiveQty = Math.max(state.qty, 5);
+        scenarioText = `Senaryo: ${effectiveQty} adet seri üretim ölçeği uygulandı.`;
+      }
+
+      const kgPrice = baseKgPrice * fxMult;
+      const wasteRate = wastePctEff / 100;
       const nozzleHourlyWear = filCode === "pacf" ? 14.0 : 3.5;
-      const annealingBatchCost = filCode === "petg" ? 0 : (filCode === "pacf" ? 95 : 55);
-      const annealingHours = filCode === "petg" ? 0 : (filCode === "pacf" ? 2.5 : 1.5);
+      const annealingHoursPerUnit = filCode === "petg" ? 0 : (filCode === "pacf" ? 2.5 : 1.5);
+      const batches = Math.max(1, Math.ceil(effectiveQty / Math.max(1, Math.floor(12 / Math.max(1, charCount)))));
+      const annealingHours = Number((annealingHoursPerUnit * batches).toFixed(1));
+      const ovenEnergyCost = annealingHours * (config.ovenWatts / 1000) * config.kwhPrice;
+      const annealingLaborCost = annealingHours * (config.laborRate * 0.35);
 
       const heightScale = state.heightCm / 30;
       const areaFactor = Math.pow(heightScale, 1.85);
@@ -1288,53 +1410,84 @@
       const densityFactor = density / 1.15;
       const splitPinFactor = 1 + Math.max(0, state.splitCount - 1) * 0.04;
 
-      const netWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * wallFactor * densityFactor * splitPinFactor));
-      const grossWeightGrams = Math.round(netWeightGrams * (1 + wasteRate));
+      const unitNetWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * wallFactor * densityFactor * splitPinFactor));
+      const unitGrossWeightGrams = Math.round(unitNetWeightGrams * (1 + wasteRate));
+      const totalGrossWeightGrams = unitGrossWeightGrams * effectiveQty;
+      const totalNetWeightGrams = unitNetWeightGrams * effectiveQty;
 
-      const printHours = Number(((netWeightGrams / 48) + effectiveChars * 0.35 + (state.plateCount - 1) * 0.25).toFixed(1));
-      const totalProcessHours = Number((printHours + annealingHours).toFixed(1));
-      const assemblyHours = Number(((effectiveChars * 0.45 * heightScale) + Math.max(0, state.splitCount - 1) * 0.25).toFixed(2));
+      // Hacimsel Desi hesabı (cm cinsinden kutu / 3000)
+      const boxHeightCm = Math.max(12, state.heightCm + 8);
+      const boxWidthCm = Math.max(15, effectiveChars * state.heightCm * 0.72 + 8);
+      const boxDepthCm = Math.max(8, (state.depthMm / 10) + 6);
+      const unitDesi = Math.max(1, Number(((boxHeightCm * boxWidthCm * boxDepthCm) / 3000).toFixed(1)));
+      const totalDesi = Number((unitDesi * effectiveQty).toFixed(1));
+
+      let shippingCostTry = 0;
+      if (state.shippingMode === "desi") {
+        shippingCostTry = Math.ceil(totalDesi) * config.desiRate + (effectiveQty * 35);
+      } else if (state.shippingMode === "weight") {
+        shippingCostTry = Math.max(1, Math.ceil(totalGrossWeightGrams / 500)) * (config.desiRate * 1.15) + (effectiveQty * 35);
+      }
+
+      const unitPrintHours = (unitNetWeightGrams / 48) + effectiveChars * 0.35;
+      const totalPrintHours = Number((unitPrintHours * effectiveQty).toFixed(1));
+      const totalProcessHours = Number((totalPrintHours + annealingHours).toFixed(1));
+      const assemblyHours = Number(((effectiveChars * 0.45 * heightScale * effectiveQty) + Math.max(0, state.splitCount - 1) * 0.25 * effectiveQty).toFixed(2));
       const watts = Math.ceil(effectiveChars * 12 * heightScale * ledMult);
       const psuWatts = recommendPsu(watts);
 
-      const filamentCost = (grossWeightGrams / 1000) * kgPrice;
-      const electricityCost = printHours * config.printerAvgKw * config.kwhPrice;
-      const machineAndNozzleCost = printHours * (config.machineHourlyWear + nozzleHourlyWear);
-      const annealingCost = annealingBatchCost * Math.max(1, Math.ceil(charCount / 4));
-      const processTotalCost = electricityCost + machineAndNozzleCost + annealingCost;
+      updateSlicerAndWarnings(filCode, charCount, effectiveChars, totalDesi, totalGrossWeightGrams);
 
-      const ledAcrylicTrafoCost = effectiveChars * 330 * heightScale * ledMult;
+      const filamentCost = (totalGrossWeightGrams / 1000) * kgPrice;
+      const electricityCost = totalPrintHours * config.printerAvgKw * config.kwhPrice;
+      const machineAndNozzleCost = totalPrintHours * (config.machineHourlyWear + nozzleHourlyWear);
+      const processTotalCost = electricityCost + machineAndNozzleCost + ovenEnergyCost + annealingLaborCost;
+
+      const ledAcrylicTrafoCost = effectiveChars * 330 * heightScale * ledMult * effectiveQty;
+      const ledAndShippingCost = ledAcrylicTrafoCost + shippingCostTry;
+
       const laborCost = assemblyHours * config.laborRate;
-      const overheadShare = (printHours * 0.35 + assemblyHours) * config.overheadRate;
+      const overheadShare = (totalPrintHours * 0.35 + assemblyHours) * config.overheadRate;
       const overheadAndDesignCost = laborCost + overheadShare + designFee;
 
-      const totalProductionCost = filamentCost + processTotalCost + ledAcrylicTrafoCost + overheadAndDesignCost;
+      const totalProductionCost = filamentCost + processTotalCost + ledAndShippingCost + overheadAndDesignCost;
 
       const totalDeductionRate = Math.min(0.75, (config.marginPct / 100) + (config.taxCutPct / 100) + channelCut);
       const divisor = Math.max(0.20, 1 - totalDeductionRate);
-      const finalPrice = Math.round((totalProductionCost / divisor) / 10) * 10;
+      const rawFinalPriceTry = totalProductionCost / divisor;
+      const finalPriceTry = Math.round(rawFinalPriceTry / 10) * 10;
+
+      // Başa baş satış adedi (sabit tasarım + sabit hazırlık payı / birim katkı)
+      const unitVarCost = Math.max(1, (totalProductionCost - designFee) / effectiveQty);
+      const unitPriceEst = finalPriceTry / effectiveQty;
+      const unitContribution = Math.max(1, unitPriceEst - unitVarCost);
+      const breakEvenUnits = Math.max(1, Math.ceil(Math.max(designFee, config.overheadRate * 2) / unitContribution));
 
       document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm • ${state.wallMm} et`;
       document.getElementById("hudMaterial").textContent = filOpt.text.split(" ")[0] + " + Difüzör";
-      document.getElementById("charCountTag").textContent = `${charCount} Harf (${effectiveChars}x)`;
+      document.getElementById("charCountTag").textContent = `${charCount} Harf (${effectiveChars}x) • ${effectiveQty} Ad`;
 
-      document.getElementById("resWeight").textContent = `${grossWeightGrams} g`;
-      document.getElementById("resNetWeight").textContent = `Net baskı: ${netWeightGrams} g`;
+      document.getElementById("resWeight").textContent = `${totalGrossWeightGrams} g`;
+      document.getElementById("resNetWeight").textContent = `Net: ${totalNetWeightGrams} g • Kargo: ${totalDesi} desi`;
       document.getElementById("resTime").textContent = `${totalProcessHours} Saat`;
       document.getElementById("resAnnealingNote").textContent =
-        annealingHours > 0 ? `Baskı ${printHours}s + Tavlama ${annealingHours}s` : `Baskı ${printHours}s (Tavlama yok)`;
+        annealingHours > 0 ? `Baskı ${totalPrintHours}s + Etüv ${annealingHours}s (${config.ovenWatts}W)` : `Baskı ${totalPrintHours}s (Etüv yok)`;
       document.getElementById("resPower").textContent = `${watts} W (12V)`;
       document.getElementById("resPsu").textContent = `Önerilen: ${psuWatts}W Trafo`;
-      document.getElementById("resPrice").textContent = `₺${finalPrice.toLocaleString("tr-TR")}`;
-      document.getElementById("resUnitCostInfo").textContent = `Birim maliyet: ₺${Math.round(totalProductionCost).toLocaleString("tr-TR")}`;
+      document.getElementById("resPrice").textContent = formatCurrency(finalPriceTry);
+      document.getElementById("resUnitCostInfo").textContent =
+        `Maliyet: ${formatCurrency(totalProductionCost)} • Başa baş: ${breakEvenUnits} ad`;
 
       document.getElementById("bdFilament").textContent = `₺${Math.round(filamentCost).toLocaleString("tr-TR")}`;
       document.getElementById("bdProcess").textContent = `₺${Math.round(processTotalCost).toLocaleString("tr-TR")}`;
-      document.getElementById("bdLed").textContent = `₺${Math.round(ledAcrylicTrafoCost).toLocaleString("tr-TR")}`;
+      document.getElementById("bdLedShip").textContent = `₺${Math.round(ledAndShippingCost).toLocaleString("tr-TR")}`;
       document.getElementById("bdOverhead").textContent = `₺${Math.round(overheadAndDesignCost).toLocaleString("tr-TR")}`;
+      document.getElementById("scenarioNote").textContent =
+        `${scenarioText} Başa baş noktası: ${breakEvenUnits} adet • Tahmini kargo: ₺${Math.round(shippingCostTry).toLocaleString("tr-TR")}.`;
 
       state.lastSummary = {
         text: state.text.toUpperCase(),
+        qty: effectiveQty,
         heightCm: state.heightCm,
         depthMm: state.depthMm,
         wallMm: state.wallMm,
@@ -1342,15 +1495,20 @@
         plateCount: state.plateCount,
         splitCount: state.splitCount,
         toleranceMm: state.toleranceMm,
+        totalDesi,
+        shippingCostTry: Math.round(shippingCostTry),
+        annealingHours,
+        ovenWatts: config.ovenWatts,
+        breakEvenUnits,
         material: filOpt.text,
         led: ledOpt.text,
         channel: channelOpt.text,
-        grossWeightGrams,
-        netWeightGrams,
+        grossWeightGrams: totalGrossWeightGrams,
+        netWeightGrams: totalNetWeightGrams,
         totalProcessHours,
         watts,
         psuWatts,
-        finalPrice: `₺${finalPrice.toLocaleString("tr-TR")}`
+        finalPrice: formatCurrency(finalPriceTry)
       };
 
       drawPreview();
@@ -1409,9 +1567,9 @@
     }
 
     [
-      "signText", "letterHeight", "letterDepth", "wallThickness",
+      "signText", "orderQty", "letterHeight", "letterDepth", "wallThickness",
       "fitTolerance", "bedSizeMm", "partMode", "filamentType",
-      "ledType", "salesChannel", "designFeeType"
+      "ledType", "salesChannel", "designFeeType", "shippingMode", "currencyCode"
     ].forEach(id => {
       document.getElementById(id).addEventListener("input", calculateQuote);
       document.getElementById(id).addEventListener("change", calculateQuote);
@@ -1421,7 +1579,20 @@
       btn.addEventListener("click", () => applyWorkshopPreset(btn.dataset.preset));
     });
 
-    ["cfgAsaPrice", "cfgPetgPrice", "cfgPacfPrice", "cfgWastePct", "cfgLaborRate", "cfgOverheadRate", "cfgMarginPct", "cfgTaxCutPct"].forEach(id => {
+    document.querySelectorAll("[data-scenario]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-scenario]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.scenario = btn.dataset.scenario;
+        calculateQuote();
+      });
+    });
+
+    [
+      "cfgAsaPrice", "cfgPetgPrice", "cfgPacfPrice", "cfgWastePct",
+      "cfgOvenWatts", "cfgDesiRate", "cfgLaborRate", "cfgOverheadRate",
+      "cfgMarginPct", "cfgTaxCutPct", "cfgUsdRate", "cfgEurRate"
+    ].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener("input", () => {
         readConfigFromInputs();
@@ -1438,7 +1609,7 @@
       const btn = document.getElementById("btnToggleSettings");
       const isOpen = panel.classList.toggle("open");
       btn.classList.toggle("active", isOpen);
-      btn.textContent = isOpen ? "Paneli Kapat" : "Fiyatları Düzenle";
+      btn.textContent = isOpen ? "Paneli Kapat" : "Katsayıları Düzenle";
     });
 
     document.getElementById("btnResetDefaults").addEventListener("click", () => {
@@ -1479,12 +1650,13 @@
     document.getElementById("btnCopyQuote").addEventListener("click", () => {
       const s = state.lastSummary;
       const summary = [
-        "KRAX 3D Kanal Harf Teklif Özeti",
-        `Metin: ${s.text} (${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik, ${s.wallMm} mm et)`,
+        "KRAX 3D Kanal Harf ASES Teklif Özeti",
+        `Metin: ${s.text} (${s.qty} adet • ${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik, ${s.wallMm} mm et)`,
         `Tabla & Plaka: ${s.bedSizeMm} mm • ${s.plateCount} Plaka (${s.splitCount} bölme, ${s.toleranceMm} mm tolerans)`,
+        `Kargo & Etüv: ${s.totalDesi} Desi (₺${s.shippingCostTry}) • Etüv: ${s.annealingHours}s (${s.ovenWatts}W)`,
         `Malzeme: ${s.material}`,
         `Aydınlatma: ${s.led} (${s.watts} W • Önerilen ${s.psuWatts}W 12V Trafo)`,
-        `Kanal: ${s.channel}`,
+        `Kanal: ${s.channel} • Başa Baş: ${s.breakEvenUnits} adet`,
         `Tahmini Süre: ${s.totalProcessHours} Saat`,
         `Sarfiyat (Fire Dahil): ${s.grossWeightGrams} g (Net: ${s.netWeightGrams} g)`,
         `Toplam Teklif: ${s.finalPrice}`
@@ -1509,6 +1681,7 @@
       initDateMeta();
       syncInputsFromConfig();
       init3DScene();
+      bindSliderPair("orderQtyRange", "orderQty");
       bindSliderPair("letterHeightRange", "letterHeight");
       bindSliderPair("letterDepthRange", "letterDepth");
       bindSliderPair("wallThicknessRange", "wallThickness");
