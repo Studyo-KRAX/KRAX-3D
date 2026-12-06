@@ -1,0 +1,25 @@
+{
+  "name": "KRAX 3D Kanal Harf & Üretim Sistemi",
+  "short_name": "KRAX",
+  "description": "3D kanal harf, LED aydınlatma önizleme ve üretim maliyet/teklif PWA uygulaması",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
