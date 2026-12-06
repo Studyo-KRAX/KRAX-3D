@@ -361,6 +361,38 @@
       color: var(--navy);
     }
 
+    .settings-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .settings-panel.open {
+      display: block;
+    }
+
+    .settings-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.75rem;
+      color: var(--slate);
+    }
+
+    .btn-reset {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      color: var(--navy);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
     .standards-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -556,20 +588,20 @@
 
         <div class="form-group">
           <label for="letterHeight">Harf Yüksekliği (cm)</label>
-          <input type="number" id="letterHeight" value="30" min="10" max="150" />
+          <input type="number" inputmode="numeric" pattern="[0-9]*" id="letterHeight" value="30" min="10" max="150" />
         </div>
 
         <div class="form-group">
           <label for="letterDepth">Kasa Derinliği (mm)</label>
-          <input type="number" id="letterDepth" value="60" min="25" max="150" />
+          <input type="number" inputmode="numeric" pattern="[0-9]*" id="letterDepth" value="60" min="25" max="150" />
         </div>
 
         <div class="form-group">
           <label for="filamentType">Gövde Filamenti</label>
           <select id="filamentType">
-            <option value="asa" data-price="1150" data-density="1.07">ASA UV Dayanımlı</option>
-            <option value="petg" data-price="750" data-density="1.27">PETG Endüstriyel</option>
-            <option value="pacf" data-price="2400" data-density="1.24">PAHT-CF Karbon</option>
+            <option value="asa">ASA UV Dayanımlı</option>
+            <option value="petg">PETG Endüstriyel</option>
+            <option value="pacf">PAHT-CF Karbon</option>
           </select>
         </div>
 
@@ -616,7 +648,7 @@
     <section class="card span-2">
       <div class="card-header">
         <h2 class="card-title">Üretim Metrikleri & Teklif Özeti</h2>
-        <span class="card-tag" id="charCountTag">4 Karakter</span>
+        <span class="card-tag" id="charCountTag">4 Harf (4.11x)</span>
       </div>
       <div class="metrics-grid">
         <div class="metric-box">
@@ -644,10 +676,56 @@
       <div class="breakdown-box">
         <div class="breakdown-title">ASES Atölye Maliyet Kırılımı</div>
         <div class="breakdown-list">
-          <div class="breakdown-item"><span>Filament + Fire (%12):</span><strong id="bdFilament">₺0</strong></div>
+          <div class="breakdown-item"><span>Filament + Fire:</span><strong id="bdFilament">₺0</strong></div>
           <div class="breakdown-item"><span>Enerji + Nozul + Tavlama:</span><strong id="bdProcess">₺0</strong></div>
           <div class="breakdown-item"><span>LED + Difüzör + Trafo:</span><strong id="bdLed">₺0</strong></div>
           <div class="breakdown-item"><span>İşçilik + Sabit Gider + Tasarım:</span><strong id="bdOverhead">₺0</strong></div>
+        </div>
+      </div>
+
+      <div class="card-header no-print" style="margin-top:14px; margin-bottom:0; padding-bottom:0; border-bottom:none;">
+        <span class="card-title" style="font-size:0.86rem;">Fiyat & ASES Katsayıları</span>
+        <button type="button" class="btn-mini" id="btnToggleSettings">Fiyatları Düzenle</button>
+      </div>
+
+      <div class="settings-panel no-print" id="settingsPanel">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="cfgAsaPrice">ASA Kg Fiyatı (₺)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgAsaPrice" min="100" step="10" />
+          </div>
+          <div class="form-group">
+            <label for="cfgPetgPrice">PETG Kg Fiyatı (₺)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgPetgPrice" min="100" step="10" />
+          </div>
+          <div class="form-group">
+            <label for="cfgPacfPrice">PAHT-CF Kg Fiyatı (₺)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgPacfPrice" min="100" step="10" />
+          </div>
+          <div class="form-group">
+            <label for="cfgWastePct">Fire Oranı (%)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgWastePct" min="0" max="60" />
+          </div>
+          <div class="form-group">
+            <label for="cfgLaborRate">İşçilik Ücreti (₺/saat)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgLaborRate" min="0" step="10" />
+          </div>
+          <div class="form-group">
+            <label for="cfgOverheadRate">Sabit Gider Payı (₺/saat)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgOverheadRate" min="0" step="5" />
+          </div>
+          <div class="form-group">
+            <label for="cfgMarginPct">Hedef Net Kâr (%)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgMarginPct" min="0" max="75" />
+          </div>
+          <div class="form-group">
+            <label for="cfgTaxCutPct">Vergi / Kesinti Tamponu (%)</label>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="cfgTaxCutPct" min="0" max="40" />
+          </div>
+        </div>
+        <div class="settings-actions">
+          <span>Değişiklikler bu cihazda otomatik kaydedilir.</span>
+          <button type="button" class="btn-reset" id="btnResetDefaults">Varsayılana Dön</button>
         </div>
       </div>
     </section>
@@ -677,6 +755,43 @@
   </div>
 
   <script>
+    const STORAGE_KEY = "krax_ases_config_v1";
+
+    const DEFAULT_CONFIG = {
+      asaPrice: 1150,
+      petgPrice: 750,
+      pacfPrice: 2400,
+      asaDensity: 1.07,
+      petgDensity: 1.27,
+      pacfDensity: 1.24,
+      wastePct: 12,
+      kwhPrice: 4.20,
+      printerAvgKw: 0.22,
+      machineHourlyWear: 18.0,
+      laborRate: 180,
+      overheadRate: 65,
+      marginPct: 30,
+      taxCutPct: 10
+    };
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_CONFIG };
+        return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+      } catch (e) {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {}
+    }
+
+    let config = loadConfig();
+
     const state = {
       text: "KRAX",
       heightCm: 30,
@@ -700,6 +815,35 @@
 
     const canvas = document.getElementById("previewCanvas");
     const ctx = canvas.getContext("2d");
+
+    function syncInputsFromConfig() {
+      document.getElementById("cfgAsaPrice").value = config.asaPrice;
+      document.getElementById("cfgPetgPrice").value = config.petgPrice;
+      document.getElementById("cfgPacfPrice").value = config.pacfPrice;
+      document.getElementById("cfgWastePct").value = config.wastePct;
+      document.getElementById("cfgLaborRate").value = config.laborRate;
+      document.getElementById("cfgOverheadRate").value = config.overheadRate;
+      document.getElementById("cfgMarginPct").value = config.marginPct;
+      document.getElementById("cfgTaxCutPct").value = config.taxCutPct;
+    }
+
+    function readConfigFromInputs() {
+      config.asaPrice = Math.max(0, Number(document.getElementById("cfgAsaPrice").value) || 0);
+      config.petgPrice = Math.max(0, Number(document.getElementById("cfgPetgPrice").value) || 0);
+      config.pacfPrice = Math.max(0, Number(document.getElementById("cfgPacfPrice").value) || 0);
+      config.wastePct = Math.min(80, Math.max(0, Number(document.getElementById("cfgWastePct").value) || 0));
+      config.laborRate = Math.max(0, Number(document.getElementById("cfgLaborRate").value) || 0);
+      config.overheadRate = Math.max(0, Number(document.getElementById("cfgOverheadRate").value) || 0);
+      config.marginPct = Math.min(75, Math.max(0, Number(document.getElementById("cfgMarginPct").value) || 0));
+      config.taxCutPct = Math.min(40, Math.max(0, Number(document.getElementById("cfgTaxCutPct").value) || 0));
+      saveConfig();
+    }
+
+    function getFilamentMeta(code) {
+      if (code === "petg") return { price: config.petgPrice, density: config.petgDensity };
+      if (code === "pacf") return { price: config.pacfPrice, density: config.pacfDensity };
+      return { price: config.asaPrice, density: config.asaDensity };
+    }
 
     function getTextScaleMetrics(rawText) {
       const clean = (rawText || "KRAX").toUpperCase().replace(/\s+/g, "");
@@ -791,8 +935,7 @@
       const filSelect = document.getElementById("filamentType");
       const filOpt = filSelect.options[filSelect.selectedIndex];
       const filCode = filOpt.value;
-      const kgPrice = Number(filOpt.dataset.price) || 1150;
-      const density = Number(filOpt.dataset.density) || 1.07;
+      const { price: kgPrice, density } = getFilamentMeta(filCode);
 
       const ledSelect = document.getElementById("ledType");
       const ledOpt = ledSelect.options[ledSelect.selectedIndex];
@@ -806,19 +949,10 @@
       const designOpt = designSelect.options[designSelect.selectedIndex];
       const designFee = Number(designOpt.dataset.fee) || 0;
 
-      const ASES = {
-        wasteRate: 0.12,
-        kwhPrice: 4.20,
-        printerAvgKw: 0.22,
-        machineHourlyWear: 18.0,
-        nozzleHourlyWear: filCode === "pacf" ? 14.0 : 3.5,
-        annealingBatchCost: filCode === "petg" ? 0 : (filCode === "pacf" ? 95 : 55),
-        annealingHours: filCode === "petg" ? 0 : (filCode === "pacf" ? 2.5 : 1.5),
-        laborHourlyRate: 180.0,
-        fixedOverheadHourly: 65.0,
-        targetNetMargin: 0.30,
-        taxAndPlatformCut: 0.10
-      };
+      const wasteRate = config.wastePct / 100;
+      const nozzleHourlyWear = filCode === "pacf" ? 14.0 : 3.5;
+      const annealingBatchCost = filCode === "petg" ? 0 : (filCode === "pacf" ? 95 : 55);
+      const annealingHours = filCode === "petg" ? 0 : (filCode === "pacf" ? 2.5 : 1.5);
 
       const heightScale = state.heightCm / 30;
       const areaFactor = Math.pow(heightScale, 1.85);
@@ -826,29 +960,29 @@
       const densityFactor = density / 1.15;
 
       const netWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * densityFactor));
-      const grossWeightGrams = Math.round(netWeightGrams * (1 + ASES.wasteRate));
+      const grossWeightGrams = Math.round(netWeightGrams * (1 + wasteRate));
 
       const printHours = Number(((netWeightGrams / 48) + effectiveChars * 0.35).toFixed(1));
-      const totalProcessHours = Number((printHours + ASES.annealingHours).toFixed(1));
+      const totalProcessHours = Number((printHours + annealingHours).toFixed(1));
       const assemblyHours = Number((effectiveChars * 0.45 * heightScale).toFixed(2));
       const watts = Math.ceil(effectiveChars * 12 * heightScale * ledMult);
       const psuWatts = recommendPsu(watts);
 
       const filamentCost = (grossWeightGrams / 1000) * kgPrice;
-      const electricityCost = printHours * ASES.printerAvgKw * ASES.kwhPrice;
-      const machineAndNozzleCost = printHours * (ASES.machineHourlyWear + ASES.nozzleHourlyWear);
-      const annealingCost = ASES.annealingBatchCost * Math.max(1, Math.ceil(charCount / 4));
+      const electricityCost = printHours * config.printerAvgKw * config.kwhPrice;
+      const machineAndNozzleCost = printHours * (config.machineHourlyWear + nozzleHourlyWear);
+      const annealingCost = annealingBatchCost * Math.max(1, Math.ceil(charCount / 4));
       const processTotalCost = electricityCost + machineAndNozzleCost + annealingCost;
 
       const ledAcrylicTrafoCost = effectiveChars * 330 * heightScale * ledMult;
-      const laborCost = assemblyHours * ASES.laborHourlyRate;
-      const overheadShare = (printHours * 0.35 + assemblyHours) * ASES.fixedOverheadHourly;
+      const laborCost = assemblyHours * config.laborRate;
+      const overheadShare = (printHours * 0.35 + assemblyHours) * config.overheadRate;
       const overheadAndDesignCost = laborCost + overheadShare + designFee;
 
       const totalProductionCost = filamentCost + processTotalCost + ledAcrylicTrafoCost + overheadAndDesignCost;
 
-      const totalDeductionRate = Math.min(0.70, ASES.targetNetMargin + ASES.taxAndPlatformCut + channelCut);
-      const divisor = Math.max(0.25, 1 - totalDeductionRate);
+      const totalDeductionRate = Math.min(0.75, (config.marginPct / 100) + (config.taxCutPct / 100) + channelCut);
+      const divisor = Math.max(0.20, 1 - totalDeductionRate);
       const finalPrice = Math.round((totalProductionCost / divisor) / 10) * 10;
 
       document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm`;
@@ -860,7 +994,7 @@
       document.getElementById("resNetWeight").textContent = `Net baskı: ${netWeightGrams} g`;
       document.getElementById("resTime").textContent = `${totalProcessHours} Saat`;
       document.getElementById("resAnnealingNote").textContent =
-        ASES.annealingHours > 0 ? `Baskı ${printHours}s + Tavlama ${ASES.annealingHours}s` : `Baskı ${printHours}s (Tavlama yok)`;
+        annealingHours > 0 ? `Baskı ${printHours}s + Tavlama ${annealingHours}s` : `Baskı ${printHours}s (Tavlama yok)`;
       document.getElementById("resPower").textContent = `${watts} W (12V)`;
       document.getElementById("resPsu").textContent = `Önerilen: ${psuWatts}W Trafo`;
       document.getElementById("resPrice").textContent = `₺${finalPrice.toLocaleString("tr-TR")}`;
@@ -898,6 +1032,33 @@
     ["signText", "letterHeight", "letterDepth", "filamentType", "ledType", "salesChannel", "designFeeType"].forEach(id => {
       document.getElementById(id).addEventListener("input", calculateQuote);
       document.getElementById(id).addEventListener("change", calculateQuote);
+    });
+
+    ["cfgAsaPrice", "cfgPetgPrice", "cfgPacfPrice", "cfgWastePct", "cfgLaborRate", "cfgOverheadRate", "cfgMarginPct", "cfgTaxCutPct"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", () => {
+        readConfigFromInputs();
+        calculateQuote();
+      });
+      el.addEventListener("change", () => {
+        readConfigFromInputs();
+        calculateQuote();
+      });
+    });
+
+    document.getElementById("btnToggleSettings").addEventListener("click", () => {
+      const panel = document.getElementById("settingsPanel");
+      const btn = document.getElementById("btnToggleSettings");
+      const isOpen = panel.classList.toggle("open");
+      btn.classList.toggle("active", isOpen);
+      btn.textContent = isOpen ? "Paneli Kapat" : "Fiyatları Düzenle";
+    });
+
+    document.getElementById("btnResetDefaults").addEventListener("click", () => {
+      config = { ...DEFAULT_CONFIG };
+      saveConfig();
+      syncInputsFromConfig();
+      calculateQuote();
     });
 
     document.getElementById("btnLedToggle").addEventListener("click", (e) => {
@@ -952,6 +1113,7 @@
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("load", () => {
       initDateMeta();
+      syncInputsFromConfig();
       calculateQuote();
       resizeCanvas();
     });
