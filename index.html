@@ -1,1 +1,760 @@
 <!-- KRAX PWA -->
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KRAX | 3D Kanal Harf Üretim & Teklif Sistemi</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <style>
+    :root {
+      --bg-canvas: #f4f6f9;
+      --surface: #ffffff;
+      --navy: #0f172a;
+      --tech-blue: #0284c7;
+      --tech-blue-hover: #0369a1;
+      --tech-blue-soft: #e0f2fe;
+      --slate: #64748b;
+      --border: #e2e8f0;
+      --success: #059669;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, rgba(2, 132, 199, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--navy);
+      line-height: 1.5;
+      padding-bottom: 88px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo-svg {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--navy);
+      line-height: 1.1;
+    }
+
+    .brand-name span {
+      color: var(--tech-blue);
+    }
+
+    .brand-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--slate);
+      letter-spacing: 0.04em;
+    }
+
+    .badge-cad {
+      background: var(--tech-blue-soft);
+      color: var(--tech-blue);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(2, 132, 199, 0.2);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--slate);
+      background: var(--bg-canvas);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .viewport-wrapper {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #e9eff6 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #previewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viewport-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--slate);
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 8px;
+    }
+
+    .viewport-controls {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--navy);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-mini.active {
+      background: var(--tech-blue);
+      color: #fff;
+      border-color: var(--tech-blue);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--slate);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    input:focus,
+    select:focus {
+      background: #ffffff;
+      border-color: var(--tech-blue);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.15);
+    }
+
+    .swatch.active {
+      border-color: var(--navy);
+      transform: scale(1.06);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--slate);
+    }
+
+    .metric-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .metric-box.highlight {
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .metric-box.highlight .metric-label {
+      color: #94a3b8;
+    }
+
+    .metric-box.highlight .metric-value {
+      color: #38bdf8;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .asset-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-canvas);
+    }
+
+    .asset-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+    }
+
+    .asset-caption {
+      padding: 8px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      gap: 10px;
+      z-index: 60;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--tech-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:active {
+      background: var(--tech-blue-hover);
+    }
+
+    .btn-secondary {
+      background: var(--navy);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pdf-header-preview {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0;
+      }
+      .topbar, .bottom-bar, .viewport-controls, .no-print {
+        display: none !important;
+      }
+      .pdf-header-preview {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid var(--tech-blue);
+        padding-bottom: 14px;
+        margin-bottom: 18px;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+      .span-2 {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="KRAX Karga Logosu">
+        <rect width="120" height="120" rx="26" fill="#0f172a"/>
+        <polygon points="24,34 62,48 48,60" fill="#0284c7"/>
+        <polygon points="20,46 54,56 42,68" fill="#38bdf8"/>
+        <polygon points="62,48 80,44 74,64 54,56" fill="#0284c7"/>
+        <polygon points="80,44 92,46 84,54 74,52" fill="#e0f2fe"/>
+        <polygon points="92,46 102,51 86,53" fill="#0284c7"/>
+        <polygon points="54,56 74,64 62,82 44,74" fill="#1e293b" stroke="#0284c7" stroke-width="1.5"/>
+        <polygon points="44,74 62,82 32,94 26,86" fill="#0284c7"/>
+        <polyline points="56,82 54,96 62,99" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="66,80 66,94 74,97" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-title">
+        <div class="brand-name">KRA<span>X</span></div>
+        <div class="brand-sub">3D KANAL HARF ÜRETİM SİSTEMİ</div>
+      </div>
+    </div>
+    <span class="badge-cad">FAZ 1 • CAD v1.0</span>
+  </header>
+
+  <main class="container">
+
+    <section class="pdf-header-preview span-2">
+      <div class="brand">
+        <svg width="46" height="46" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="120" height="120" rx="26" fill="#0f172a"/>
+          <polygon points="24,34 62,48 48,60" fill="#0284c7"/>
+          <polygon points="20,46 54,56 42,68" fill="#38bdf8"/>
+          <polygon points="62,48 80,44 74,64 54,56" fill="#0284c7"/>
+          <polygon points="80,44 92,46 84,54 74,52" fill="#e0f2fe"/>
+          <polygon points="92,46 102,51 86,53" fill="#0284c7"/>
+          <polygon points="54,56 74,64 62,82 44,74" fill="#1e293b" stroke="#0284c7" stroke-width="1.5"/>
+          <polygon points="44,74 62,82 32,94 26,86" fill="#0284c7"/>
+        </svg>
+        <div>
+          <div style="font-size:1.5rem;font-weight:800;color:#0f172a;">KRA<span style="color:#0284c7;">X</span></div>
+          <div style="font-size:0.75rem;color:#64748b;font-weight:600;">3D KANAL HARF & NEON ÜRETİM SİSTEMİ</div>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:0.82rem;color:#0f172a;">
+        <div><strong>TEKLİF NO:</strong> <span id="pdfQuoteNo">KRAX-2026-001</span></div>
+        <div><strong>TARİH:</strong> <span id="pdfDate">06.12.2026</span></div>
+        <div><strong>DURUM:</strong> Teknik Ön Teklif</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">3D İzometrik Harf Önizleme</h2>
+        <span class="card-tag" id="dimHud">300 × 60 mm</span>
+      </div>
+      <div class="viewport-wrapper">
+        <div class="viewport-hud">
+          <span class="hud-pill" id="hudMaterial">ASA-CF + Akrilik Difüzör</span>
+          <span class="hud-pill" id="hudLed">LED: Ön + Halo</span>
+        </div>
+        <canvas id="previewCanvas"></canvas>
+        <div class="viewport-controls">
+          <button type="button" class="btn-mini active" id="btnLedToggle">LED Açık</button>
+          <button type="button" class="btn-mini" id="btnExplodeToggle">Patlatılmış Görünüm</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Tabela & Üretim Parametreleri</h2>
+        <span class="card-tag">Canlı Hesap</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="signText">Tabela Metni</label>
+          <input type="text" id="signText" value="KRAX" maxlength="18" placeholder="Metin girin..." />
+        </div>
+
+        <div class="form-group">
+          <label for="letterHeight">Harf Yüksekliği (cm)</label>
+          <input type="number" id="letterHeight" value="30" min="10" max="150" />
+        </div>
+
+        <div class="form-group">
+          <label for="letterDepth">Kasa Derinliği (mm)</label>
+          <input type="number" id="letterDepth" value="60" min="25" max="150" />
+        </div>
+
+        <div class="form-group">
+          <label for="filamentType">Gövde Filamenti</label>
+          <select id="filamentType">
+            <option value="asa" data-price="1150" data-density="1.07">ASA UV Dayanımlı</option>
+            <option value="petg" data-price="750" data-density="1.27">PETG Endüstriyel</option>
+            <option value="pacf" data-price="2400" data-density="1.24">PAHT-CF Karbon</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="ledType">Aydınlatma Tipi</label>
+          <select id="ledType">
+            <option value="front" data-mult="1.0">Önden Aydınlatmalı</option>
+            <option value="halo" data-mult="1.15">Arkadan Halo Efekt</option>
+            <option value="double" data-mult="1.35">Çift Yönlü (Ön + Halo)</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label>Işık & Difüzör Rengi</label>
+          <div class="color-row" id="colorSwatches">
+            <button type="button" class="swatch active" data-color="#38bdf8" style="background:#38bdf8;" title="KRAX Buz Mavisi"></button>
+            <button type="button" class="swatch" data-color="#f8fafc" style="background:#f8fafc;" title="6500K Saf Beyaz"></button>
+            <button type="button" class="swatch" data-color="#fbbf24" style="background:#fbbf24;" title="3000K Gün Işığı"></button>
+            <button type="button" class="swatch" data-color="#f43f5e" style="background:#f43f5e;" title="Neon Kırmızı"></button>
+            <button type="button" class="swatch" data-color="#10b981" style="background:#10b981;" title="Zümrüt Yeşil"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span-2">
+      <div class="card-header">
+        <h2 class="card-title">Üretim Metrikleri & Teklif Özeti</h2>
+        <span class="card-tag" id="charCountTag">4 Karakter</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">Tahmini Filament</div>
+          <div class="metric-value" id="resWeight">680 g</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Baskı Süresi</div>
+          <div class="metric-value" id="resTime">14.5 Saat</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">LED & Trafo Gücü</div>
+          <div class="metric-value" id="resPower">48 W (12V)</div>
+        </div>
+        <div class="metric-box highlight">
+          <div class="metric-label">Müşteri Teklif Tutarı</div>
+          <div class="metric-value" id="resPrice">₺4.850</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span-2 no-print">
+      <div class="card-header">
+        <h2 class="card-title">KRAX Katman Mimarisi & Atölye Standardı</h2>
+        <span class="card-tag">Teknik Referans</span>
+      </div>
+      <div class="gallery-grid">
+        <div class="asset-card">
+          <img src="assets/exploded-schema.jpg" alt="Patlatılmış Kanal Harf Şeması" onerror="this.style.display='none'; this.nextElementSibling.style.padding='24px 12px';" />
+          <div class="asset-caption">1. Modüler Katman: Ön Difüzör + Kanal Gövde + Arka Kapak</div>
+        </div>
+        <div class="asset-card">
+          <img src="assets/atelier-prototype.jpg" alt="KRAX Atölye Prototip Testi" onerror="this.style.display='none'; this.nextElementSibling.style.padding='24px 12px';" />
+          <div class="asset-caption">2. Atölye Kalibrasyonu: Yüksek Isı Dayanımlı Baskı & LED Testi</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="bottom-bar">
+    <button type="button" class="btn-secondary" onclick="window.print()">PDF Teklif</button>
+    <button type="button" class="btn-primary" id="btnCopyQuote">Teklif Özetini Kopyala</button>
+  </div>
+
+  <script>
+    const state = {
+      text: "KRAX",
+      heightCm: 30,
+      depthMm: 60,
+      ledOn: true,
+      exploded: false,
+      ledColor: "#38bdf8"
+    };
+
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPreview();
+    }
+
+    function drawPreview() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(2, 132, 199, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 20) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 20) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const displayText = (state.text || "KRAX").toUpperCase();
+      const fontSize = Math.min(92, Math.max(38, (w * 0.72) / Math.max(3, displayText.length * 0.65)));
+      ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const centerX = w / 2;
+      const centerY = h / 2 + 8;
+      const depthSteps = Math.min(22, Math.max(6, Math.round(state.depthMm / 4)));
+      const explodeOffset = state.exploded ? 14 : 0;
+
+      ctx.save();
+      ctx.fillStyle = "#1e293b";
+      ctx.fillText(displayText, centerX + depthSteps * 0.6 + explodeOffset, centerY + depthSteps * 0.6 + explodeOffset);
+      ctx.restore();
+
+      for (let i = depthSteps; i >= 1; i--) {
+        ctx.fillStyle = i % 2 === 0 ? "#0f172a" : "#0284c7";
+        ctx.fillText(displayText, centerX + i * 0.55, centerY + i * 0.55);
+      }
+
+      ctx.save();
+      if (state.ledOn) {
+        ctx.shadowColor = state.ledColor;
+        ctx.shadowBlur = 22;
+      }
+      ctx.fillStyle = state.ledOn ? "#ffffff" : "#cbd5e1";
+      ctx.fillText(displayText, centerX - explodeOffset, centerY - explodeOffset);
+
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = state.ledOn ? state.ledColor : "#64748b";
+      ctx.strokeText(displayText, centerX - explodeOffset, centerY - explodeOffset);
+      ctx.restore();
+    }
+
+    function calculateQuote() {
+      const textClean = (document.getElementById("signText").value || "KRAX").trim();
+      state.text = textClean || "KRAX";
+      state.heightCm = Math.max(10, Number(document.getElementById("letterHeight").value) || 30);
+      state.depthMm = Math.max(25, Number(document.getElementById("letterDepth").value) || 60);
+
+      const charCount = state.text.replace(/\s+/g, "").length || 1;
+      const filSelect = document.getElementById("filamentType");
+      const filOpt = filSelect.options[filSelect.selectedIndex];
+      const kgPrice = Number(filOpt.dataset.price);
+      const density = Number(filOpt.dataset.density);
+
+      const ledSelect = document.getElementById("ledType");
+      const ledOpt = ledSelect.options[ledSelect.selectedIndex];
+      const ledMult = Number(ledOpt.dataset.mult);
+
+      const areaFactor = Math.pow(state.heightCm / 30, 1.85);
+      const depthFactor = state.depthMm / 60;
+      const weightGrams = Math.round(charCount * 165 * areaFactor * depthFactor * (density / 1.15));
+      const printHours = ((weightGrams / 48) + charCount * 0.35).toFixed(1);
+      const watts = Math.ceil(charCount * 12 * (state.heightCm / 30) * ledMult);
+
+      const materialCost = (weightGrams / 1000) * kgPrice;
+      const ledAndAcrylicCost = charCount * 320 * (state.heightCm / 30) * ledMult;
+      const machineAndLabor = Number(printHours) * 85;
+      const finalPrice = Math.round((materialCost + ledAndAcrylicCost + machineAndLabor) * 1.45 / 10) * 10;
+
+      document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm`;
+      document.getElementById("hudMaterial").textContent = filOpt.text.split(" ")[0] + " + Difüzör";
+      document.getElementById("hudLed").textContent = "LED: " + ledOpt.text.split(" ")[0];
+      document.getElementById("charCountTag").textContent = `${charCount} Karakter`;
+
+      document.getElementById("resWeight").textContent = `${weightGrams} g`;
+      document.getElementById("resTime").textContent = `${printHours} Saat`;
+      document.getElementById("resPower").textContent = `${watts} W (12V)`;
+      document.getElementById("resPrice").textContent = `₺${finalPrice.toLocaleString("tr-TR")}`;
+
+      drawPreview();
+    }
+
+    ["signText", "letterHeight", "letterDepth", "filamentType", "ledType"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calculateQuote);
+      document.getElementById(id).addEventListener("change", calculateQuote);
+    });
+
+    document.getElementById("btnLedToggle").addEventListener("click", (e) => {
+      state.ledOn = !state.ledOn;
+      e.target.classList.toggle("active", state.ledOn);
+      e.target.textContent = state.ledOn ? "LED Açık" : "LED Kapalı";
+      drawPreview();
+    });
+
+    document.getElementById("btnExplodeToggle").addEventListener("click", (e) => {
+      state.exploded = !state.exploded;
+      e.target.classList.toggle("active", state.exploded);
+      drawPreview();
+    });
+
+    document.querySelectorAll(".swatch").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        state.ledColor = btn.dataset.color;
+        drawPreview();
+      });
+    });
+
+    document.getElementById("btnCopyQuote").addEventListener("click", () => {
+      const summary = [
+        `KRAX 3D Kanal Harf Teklif Özeti`,
+        `Metin: ${state.text.toUpperCase()} (${state.heightCm} cm yükseklik, ${state.depthMm} mm derinlik)`,
+        `Malzeme: ${document.getElementById("filamentType").selectedOptions[0].text}`,
+        `Aydınlatma: ${document.getElementById("ledType").selectedOptions[0].text} (${document.getElementById("resPower").textContent})`,
+        `Tahmini Süre / Gramaj: ${document.getElementById("resTime").textContent} / ${document.getElementById("resWeight").textContent}`,
+        `Toplam Teklif: ${document.getElementById("resPrice").textContent}`
+      ].join("\n");
+
+      navigator.clipboard.writeText(summary).then(() => {
+        const btn = document.getElementById("btnCopyQuote");
+        const old = btn.textContent;
+        btn.textContent = "Kopyalandı ✓";
+        setTimeout(() => btn.textContent = old, 1800);
+      });
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("load", () => {
+      calculateQuote();
+      resizeCanvas();
+    });
+  </script>
+</body>
+</html>
