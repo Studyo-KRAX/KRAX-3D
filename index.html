@@ -20,6 +20,12 @@
       --tech-blue-soft: #e0f2fe;
       --slate: #64748b;
       --border: #e2e8f0;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --ok-bg: #f0fdf4;
+      --ok-border: #22c55e;
+      --ok-text: #166534;
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
       --radius: 14px;
     }
@@ -148,6 +154,30 @@
       white-space: nowrap;
     }
 
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      color: var(--navy);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
     .viewport-wrapper {
       position: relative;
       width: 100%;
@@ -210,6 +240,8 @@
       right: 10px;
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       z-index: 5;
     }
 
@@ -229,6 +261,50 @@
       background: var(--tech-blue);
       color: #fff;
       border-color: var(--tech-blue);
+    }
+
+    .slicer-strip {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .slicer-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .slicer-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--slate);
+    }
+
+    .slicer-val {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .alert-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .alert-box.warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
     }
 
     .form-grid {
@@ -530,7 +606,8 @@
 
     @media (max-width: 560px) {
       .breakdown-list,
-      .standards-grid {
+      .standards-grid,
+      .slicer-strip {
         grid-template-columns: 1fr;
       }
     }
@@ -557,7 +634,7 @@
         <div class="brand-sub">3D KANAL HARF ÜRETİM SİSTEMİ</div>
       </div>
     </div>
-    <span class="badge-cad">KRAX • Teklif & 3D Önizleme</span>
+    <span class="badge-cad">KRAX • 3D & Slicer</span>
   </header>
 
   <main class="container">
@@ -579,27 +656,55 @@
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">3D Harf & Tabla Önizleme</h2>
+        <h2 class="card-title">3D Harf, Tabla & Parça Önizleme</h2>
         <span class="card-tag" id="dimHud">300 × 60 mm</span>
       </div>
+
+      <div class="preset-row no-print" id="presetButtons">
+        <button type="button" class="preset-btn" data-preset="indoor">İç Mekân</button>
+        <button type="button" class="preset-btn active" data-preset="outdoor">Dış Mekân Dayanıklı</button>
+        <button type="button" class="preset-btn" data-preset="halo">Arkadan Halo</button>
+        <button type="button" class="preset-btn" data-preset="compact">Kompakt Masaüstü</button>
+      </div>
+
       <div class="viewport-wrapper">
         <div class="viewport-hud">
           <span class="hud-pill" id="hudMaterial">ASA + Difüzör</span>
-          <span class="hud-pill" id="hudLed">LED: Önden</span>
+          <span class="hud-pill" id="hudBed">Tabla: 256 mm • 1 Plaka</span>
         </div>
         <div id="previewCanvas"></div>
         <span class="viewport-hint">Döndür: 1 parmak • Yakınlaştır: 2 parmak</span>
         <div class="viewport-controls">
           <button type="button" class="btn-mini active" id="btnLedToggle">LED Açık</button>
-          <button type="button" class="btn-mini" id="btnExplodeToggle">Patlatılmış Görünüm</button>
+          <button type="button" class="btn-mini" id="btnExplodeToggle">Parça Ayrımı</button>
+          <button type="button" class="btn-mini" id="btnBedViewToggle">Tabla Dizimi</button>
         </div>
+      </div>
+
+      <div class="slicer-strip">
+        <div class="slicer-box">
+          <div class="slicer-label">Tabla & Çoklu Plaka</div>
+          <div class="slicer-val" id="slicerPlateCount">1 Plaka</div>
+        </div>
+        <div class="slicer-box">
+          <div class="slicer-label">Geçme / Bölme Durumu</div>
+          <div class="slicer-val" id="slicerSplitInfo">Tek Parça</div>
+        </div>
+        <div class="slicer-box">
+          <div class="slicer-label">Parça Tolerans Payı</div>
+          <div class="slicer-val" id="slicerTolInfo">0.20 mm</div>
+        </div>
+      </div>
+
+      <div class="alert-box" id="slicerAlertBox">
+        Baskı parametreleri tabla sınırları ve malzeme kalınlığı açısından uygun.
       </div>
     </section>
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">Tabela & Üretim Parametreleri</h2>
-        <span class="card-tag">ASES Hesap</span>
+        <h2 class="card-title">Tabela, Slicer & Üretim Ayarları</h2>
+        <span class="card-tag">ASES + Tabla</span>
       </div>
       <div class="form-grid">
         <div class="form-group full">
@@ -629,6 +734,32 @@
             <input type="range" id="wallThicknessRange" min="1.2" max="4.0" step="0.2" value="2.0" />
             <input type="number" inputmode="decimal" id="wallThickness" value="2.0" min="1.2" max="4.0" step="0.2" />
           </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fitTolerance">Geçme / Tolerans Payı (mm)</label>
+          <div class="slider-row">
+            <input type="range" id="fitToleranceRange" min="0.05" max="0.60" step="0.05" value="0.20" />
+            <input type="number" inputmode="decimal" id="fitTolerance" value="0.20" min="0.05" max="0.60" step="0.05" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bedSizeMm">Baskı Tablası (mm)</label>
+          <select id="bedSizeMm">
+            <option value="256" selected>256 × 256 mm (Standart)</option>
+            <option value="325">325 × 325 mm (Geniş)</option>
+            <option value="350">350 × 350 mm (Büyük)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="partMode">Parça Ayrımı Modu</label>
+          <select id="partMode">
+            <option value="modular">Gövde + Kapak + Difüzör</option>
+            <option value="led_channel">LED Kanallı + Arka Kapak</option>
+            <option value="single_shell">Tek Gövde + Geçme Pim</option>
+          </select>
         </div>
 
         <div class="form-group">
@@ -767,17 +898,17 @@
 
     <section class="card span-2 no-print">
       <div class="card-header">
-        <h2 class="card-title">KRAX Üretim Standartları</h2>
+        <h2 class="card-title">KRAX Üretim & Tabla Standartları</h2>
         <span class="card-tag">Atölye Esasları</span>
       </div>
       <div class="standards-grid">
         <div class="std-box">
-          <div class="std-heading">Dış Ortam & Termal Dayanım</div>
-          <div class="std-text">UV ve yüksek sıcaklık dayanımı için ASA / PAHT-CF gövde seçimi ve etüvde kontrollü tavlama uygulanır.</div>
+          <div class="std-heading">Tabla Bölme & Hizalama Pimi</div>
+          <div class="std-text">Harf yüksekliği veya toplam genişlik baskı tablasını aştığında parça otomatik bölünür; geçme toleransı (`0.20 mm` varsayılan) ve hizalama pimi hesaba katılır.</div>
         </div>
         <div class="std-box">
-          <div class="std-heading">Modüler Kanal & LED Yapısı</div>
-          <div class="std-text">Difüzör, kanal gövde ve arka kapak servis kolaylığı sağlayacak şekilde ayrıştırılır; 12V güç kaynağı kapasitesi %20 emniyet payıyla seçilir.</div>
+          <div class="std-heading">Parça Ayrımı & Işık Sızması Kontrolü</div>
+          <div class="std-text">Gövde, kapak ve difüzör katmanları ayrıştırılır; ince duvar veya sığ kasalarda ışık sızması ve kırılma uyarısı verilir.</div>
         </div>
       </div>
     </section>
@@ -832,9 +963,15 @@
       heightCm: 30,
       depthMm: 60,
       wallMm: 2.0,
+      toleranceMm: 0.20,
+      bedSizeMm: 256,
+      partMode: "modular",
       ledOn: true,
       exploded: false,
+      bedView: false,
       ledColor: "#38bdf8",
+      plateCount: 1,
+      splitCount: 1,
       lastSummary: {}
     };
 
@@ -849,7 +986,7 @@
 
     const PSU_TIERS = [36, 60, 100, 150, 200, 300, 400];
 
-    let scene, camera, renderer, controls, letterGroup;
+    let scene, camera, renderer, controls, letterGroup, bedGroup;
 
     function syncInputsFromConfig() {
       document.getElementById("cfgAsaPrice").value = config.asaPrice;
@@ -901,14 +1038,31 @@
       return Math.ceil(target / 50) * 50;
     }
 
+    function rebuildBedGrid(sizeMm) {
+      if (!bedGroup) return;
+      while (bedGroup.children.length > 0) {
+        const obj = bedGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+        bedGroup.remove(obj);
+      }
+      const grid = new THREE.GridHelper(sizeMm, 16, 0x0284c7, 0xcbd5e1);
+      grid.rotation.x = Math.PI / 2;
+      bedGroup.add(grid);
+
+      const borderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(sizeMm, sizeMm, 0.5));
+      const border = new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0x0284c7 }));
+      bedGroup.add(border);
+    }
+
     function init3DScene() {
       const container = document.getElementById("previewCanvas");
       const w = container.clientWidth || 340;
       const h = container.clientHeight || 290;
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(38, w / h, 1, 2000);
-      camera.position.set(0, -140, 210);
+      camera = new THREE.PerspectiveCamera(38, w / h, 1, 2400);
+      camera.position.set(0, -160, 240);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setSize(w, h);
@@ -919,16 +1073,12 @@
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
-      controls.minDistance = 80;
-      controls.maxDistance = 520;
+      controls.minDistance = 70;
+      controls.maxDistance = 650;
 
-      const bedGrid = new THREE.GridHelper(256, 16, 0x0284c7, 0xcbd5e1);
-      bedGrid.rotation.x = Math.PI / 2;
-      scene.add(bedGrid);
-
-      const bedBorderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(256, 256, 0.5));
-      const bedBorder = new THREE.LineSegments(bedBorderGeo, new THREE.LineBasicMaterial({ color: 0x0284c7 }));
-      scene.add(bedBorder);
+      bedGroup = new THREE.Group();
+      scene.add(bedGroup);
+      rebuildBedGrid(state.bedSizeMm);
 
       scene.add(new THREE.AmbientLight(0xffffff, 0.75));
       const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
@@ -984,6 +1134,8 @@
 
     function drawPreview() {
       if (!letterGroup) return;
+      rebuildBedGrid(state.bedSizeMm);
+
       while (letterGroup.children.length > 0) {
         const obj = letterGroup.children[0];
         if (obj.geometry) obj.geometry.dispose();
@@ -993,39 +1145,104 @@
 
       const clean = (state.text || "KRAX").toUpperCase();
       const { effectiveChars } = getTextScaleMetrics(clean);
-      const scalePreview = Math.min(1, 220 / Math.max(60, effectiveChars * state.heightCm * 6.5));
-      const boxW = Math.max(48, effectiveChars * state.heightCm * 6.2 * scalePreview);
-      const boxH = Math.max(28, state.heightCm * 8.5 * scalePreview);
-      const boxD = Math.max(12, state.depthMm * 0.65);
+      const maxBedSpan = state.bedSizeMm * 0.72;
+      const rawW = effectiveChars * state.heightCm * 6.2;
+      const rawH = state.heightCm * 8.5;
+      const scalePreview = state.bedView
+        ? Math.min(1, maxBedSpan / Math.max(rawW, rawH, 60))
+        : Math.min(1, 210 / Math.max(rawW, rawH, 60));
+
+      const boxW = Math.max(44, rawW * scalePreview);
+      const boxH = Math.max(26, rawH * scalePreview);
+      const boxD = Math.max(10, state.depthMm * 0.65);
       const wallScale = Math.max(1, state.wallMm * 1.1);
       const explodeGap = state.exploded ? 18 : 0;
 
       const backMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
       const backMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, wallScale), backMat);
-      backMesh.position.z = wallScale / 2;
+      backMesh.position.set(0, state.bedView ? -explodeGap * 1.2 : 0, wallScale / 2);
       letterGroup.add(backMesh);
 
       const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.15 });
       const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), bodyMat);
-      bodyMesh.position.z = wallScale + boxD / 2 + explodeGap;
+      bodyMesh.position.set(0, 0, state.bedView ? wallScale / 2 : (wallScale + boxD / 2 + explodeGap));
       letterGroup.add(bodyMesh);
 
-      const frontTex = createTextTexture(
-        clean,
-        "#0f172a",
-        state.ledOn ? "#ffffff" : "#94a3b8",
-        state.ledOn ? state.ledColor : "#475569"
-      );
-      const frontMat = new THREE.MeshStandardMaterial({
-        map: frontTex,
-        emissive: new THREE.Color(state.ledOn ? state.ledColor : "#000000"),
-        emissiveMap: frontTex,
-        emissiveIntensity: state.ledOn ? 0.85 : 0,
-        roughness: 0.25
-      });
-      const frontMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW + 1, boxH + 1, 3), frontMat);
-      frontMesh.position.z = wallScale + boxD + 1.5 + explodeGap * 2;
-      letterGroup.add(frontMesh);
+      if (state.partMode !== "single_shell") {
+        const frontTex = createTextTexture(
+          clean,
+          "#0f172a",
+          state.ledOn ? "#ffffff" : "#94a3b8",
+          state.ledOn ? state.ledColor : "#475569"
+        );
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: frontTex,
+          emissive: new THREE.Color(state.ledOn ? state.ledColor : "#000000"),
+          emissiveMap: frontTex,
+          emissiveIntensity: state.ledOn ? 0.85 : 0,
+          roughness: 0.25
+        });
+        const frontMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW + 1, boxH + 1, 3), frontMat);
+        frontMesh.position.set(
+          0,
+          state.bedView ? explodeGap * 1.2 : 0,
+          state.bedView ? 1.5 : (wallScale + boxD + 1.5 + explodeGap * 2)
+        );
+        letterGroup.add(frontMesh);
+      }
+
+      if (state.splitCount > 1) {
+        const pinMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
+        const pinMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, Math.min(18, boxD * 0.8), 12), pinMat);
+        pinMesh.rotation.z = Math.PI / 2;
+        pinMesh.position.set(0, 0, wallScale + boxD / 2 + explodeGap);
+        letterGroup.add(pinMesh);
+      }
+    }
+
+    function updateSlicerAndWarnings(filCode, charCount, effectiveChars) {
+      const usableBed = Math.max(120, state.bedSizeMm - 20);
+      const letterHeightMm = state.heightCm * 10;
+      const estimatedTotalWidthMm = Math.round(effectiveChars * letterHeightMm * 0.68);
+
+      const splitsByHeight = Math.ceil(letterHeightMm / usableBed);
+      const splitsByWidth = Math.ceil(estimatedTotalWidthMm / usableBed);
+      const splitCount = Math.max(1, Math.min(8, Math.max(splitsByHeight, splitsByWidth)));
+      const partsPerSet = state.partMode === "single_shell" ? splitCount : splitCount * 3;
+      const perPlateCapacity = Math.max(1, Math.floor((usableBed * usableBed) / Math.max(4000, (letterHeightMm / splitsByHeight) * (estimatedTotalWidthMm / splitsByWidth))));
+      const plateCount = Math.max(1, Math.ceil(partsPerSet / perPlateCapacity));
+
+      state.splitCount = splitCount;
+      state.plateCount = plateCount;
+
+      document.getElementById("slicerPlateCount").textContent = `${plateCount} Plaka (${state.bedSizeMm} mm)`;
+      document.getElementById("slicerSplitInfo").textContent =
+        splitCount > 1 ? `${splitCount} Bölme + Pim` : "Tek Parça";
+      document.getElementById("slicerTolInfo").textContent = `${state.toleranceMm.toFixed(2)} mm`;
+      document.getElementById("hudBed").textContent = `Tabla: ${state.bedSizeMm} mm • ${plateCount} Plaka`;
+
+      const warnings = [];
+      if (state.wallMm < 1.6) {
+        warnings.push(`Et kalınlığı (${state.wallMm} mm) ince; dış ortamda kırılma/ışık sızması riski var.`);
+      }
+      if (state.depthMm < 40 && state.ledOn) {
+        warnings.push(`Kasa derinliği (${state.depthMm} mm) sığ; LED noktasal ışık sızması yapabilir.`);
+      }
+      if (filCode === "petg" && state.heightCm >= 50) {
+        warnings.push("Büyük boy harfte PETG yerine ASA veya PAHT-CF tavlama önerilir.");
+      }
+      if (splitCount > 1) {
+        warnings.push(`Ölçü (${estimatedTotalWidthMm}×${letterHeightMm} mm) tablaya sığmıyor; ${splitCount} geçmeli parça ve hizalama pimi aktif.`);
+      }
+
+      const alertEl = document.getElementById("slicerAlertBox");
+      if (warnings.length > 0) {
+        alertEl.className = "alert-box warn";
+        alertEl.textContent = warnings.join(" ");
+      } else {
+        alertEl.className = "alert-box";
+        alertEl.textContent = `Uygun (${charCount} harf • ~${estimatedTotalWidthMm}×${letterHeightMm} mm): ${plateCount} tabla, ${state.toleranceMm.toFixed(2)} mm geçme payı.`;
+      }
     }
 
     function calculateQuote() {
@@ -1034,6 +1251,9 @@
       state.heightCm = Math.max(10, Number(document.getElementById("letterHeight").value) || 30);
       state.depthMm = Math.max(25, Number(document.getElementById("letterDepth").value) || 60);
       state.wallMm = Math.max(1.2, Number(document.getElementById("wallThickness").value) || 2.0);
+      state.toleranceMm = Math.min(0.60, Math.max(0.05, Number(document.getElementById("fitTolerance").value) || 0.20));
+      state.bedSizeMm = Number(document.getElementById("bedSizeMm").value) || 256;
+      state.partMode = document.getElementById("partMode").value;
 
       const { charCount, effectiveChars } = getTextScaleMetrics(state.text);
 
@@ -1054,6 +1274,8 @@
       const designOpt = designSelect.options[designSelect.selectedIndex];
       const designFee = Number(designOpt.dataset.fee) || 0;
 
+      updateSlicerAndWarnings(filCode, charCount, effectiveChars);
+
       const wasteRate = config.wastePct / 100;
       const nozzleHourlyWear = filCode === "pacf" ? 14.0 : 3.5;
       const annealingBatchCost = filCode === "petg" ? 0 : (filCode === "pacf" ? 95 : 55);
@@ -1064,13 +1286,14 @@
       const depthFactor = state.depthMm / 60;
       const wallFactor = state.wallMm / 2.0;
       const densityFactor = density / 1.15;
+      const splitPinFactor = 1 + Math.max(0, state.splitCount - 1) * 0.04;
 
-      const netWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * wallFactor * densityFactor));
+      const netWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * wallFactor * densityFactor * splitPinFactor));
       const grossWeightGrams = Math.round(netWeightGrams * (1 + wasteRate));
 
-      const printHours = Number(((netWeightGrams / 48) + effectiveChars * 0.35).toFixed(1));
+      const printHours = Number(((netWeightGrams / 48) + effectiveChars * 0.35 + (state.plateCount - 1) * 0.25).toFixed(1));
       const totalProcessHours = Number((printHours + annealingHours).toFixed(1));
-      const assemblyHours = Number((effectiveChars * 0.45 * heightScale).toFixed(2));
+      const assemblyHours = Number(((effectiveChars * 0.45 * heightScale) + Math.max(0, state.splitCount - 1) * 0.25).toFixed(2));
       const watts = Math.ceil(effectiveChars * 12 * heightScale * ledMult);
       const psuWatts = recommendPsu(watts);
 
@@ -1091,9 +1314,8 @@
       const divisor = Math.max(0.20, 1 - totalDeductionRate);
       const finalPrice = Math.round((totalProductionCost / divisor) / 10) * 10;
 
-      document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm (${state.wallMm} et)`;
+      document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm • ${state.wallMm} et`;
       document.getElementById("hudMaterial").textContent = filOpt.text.split(" ")[0] + " + Difüzör";
-      document.getElementById("hudLed").textContent = "LED: " + ledOpt.text.split(" ")[0];
       document.getElementById("charCountTag").textContent = `${charCount} Harf (${effectiveChars}x)`;
 
       document.getElementById("resWeight").textContent = `${grossWeightGrams} g`;
@@ -1116,6 +1338,10 @@
         heightCm: state.heightCm,
         depthMm: state.depthMm,
         wallMm: state.wallMm,
+        bedSizeMm: state.bedSizeMm,
+        plateCount: state.plateCount,
+        splitCount: state.splitCount,
+        toleranceMm: state.toleranceMm,
         material: filOpt.text,
         led: ledOpt.text,
         channel: channelOpt.text,
@@ -1128,6 +1354,38 @@
       };
 
       drawPreview();
+    }
+
+    function applyWorkshopPreset(presetKey) {
+      const hInput = document.getElementById("letterHeight");
+      const dInput = document.getElementById("letterDepth");
+      const wInput = document.getElementById("wallThickness");
+      const fSelect = document.getElementById("filamentType");
+      const lSelect = document.getElementById("ledType");
+
+      if (presetKey === "indoor") {
+        hInput.value = 25; dInput.value = 50; wInput.value = 1.6;
+        fSelect.value = "petg"; lSelect.value = "front";
+      } else if (presetKey === "outdoor") {
+        hInput.value = 35; dInput.value = 65; wInput.value = 2.2;
+        fSelect.value = "asa"; lSelect.value = "front";
+      } else if (presetKey === "halo") {
+        hInput.value = 40; dInput.value = 55; wInput.value = 2.0;
+        fSelect.value = "asa"; lSelect.value = "halo";
+      } else if (presetKey === "compact") {
+        hInput.value = 15; dInput.value = 40; wInput.value = 1.6;
+        fSelect.value = "petg"; lSelect.value = "front";
+      }
+
+      document.getElementById("letterHeightRange").value = hInput.value;
+      document.getElementById("letterDepthRange").value = dInput.value;
+      document.getElementById("wallThicknessRange").value = wInput.value;
+
+      document.querySelectorAll(".preset-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.preset === presetKey);
+      });
+
+      calculateQuote();
     }
 
     function bindSliderPair(rangeId, numId) {
@@ -1150,9 +1408,17 @@
       if (dateEl) dateEl.textContent = today;
     }
 
-    ["signText", "letterHeight", "letterDepth", "wallThickness", "filamentType", "ledType", "salesChannel", "designFeeType"].forEach(id => {
+    [
+      "signText", "letterHeight", "letterDepth", "wallThickness",
+      "fitTolerance", "bedSizeMm", "partMode", "filamentType",
+      "ledType", "salesChannel", "designFeeType"
+    ].forEach(id => {
       document.getElementById(id).addEventListener("input", calculateQuote);
       document.getElementById(id).addEventListener("change", calculateQuote);
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyWorkshopPreset(btn.dataset.preset));
     });
 
     ["cfgAsaPrice", "cfgPetgPrice", "cfgPacfPrice", "cfgWastePct", "cfgLaborRate", "cfgOverheadRate", "cfgMarginPct", "cfgTaxCutPct"].forEach(id => {
@@ -1195,6 +1461,12 @@
       drawPreview();
     });
 
+    document.getElementById("btnBedViewToggle").addEventListener("click", (e) => {
+      state.bedView = !state.bedView;
+      e.target.classList.toggle("active", state.bedView);
+      drawPreview();
+    });
+
     document.querySelectorAll(".swatch").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
@@ -1209,6 +1481,7 @@
       const summary = [
         "KRAX 3D Kanal Harf Teklif Özeti",
         `Metin: ${s.text} (${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik, ${s.wallMm} mm et)`,
+        `Tabla & Plaka: ${s.bedSizeMm} mm • ${s.plateCount} Plaka (${s.splitCount} bölme, ${s.toleranceMm} mm tolerans)`,
         `Malzeme: ${s.material}`,
         `Aydınlatma: ${s.led} (${s.watts} W • Önerilen ${s.psuWatts}W 12V Trafo)`,
         `Kanal: ${s.channel}`,
@@ -1239,6 +1512,7 @@
       bindSliderPair("letterHeightRange", "letterHeight");
       bindSliderPair("letterDepthRange", "letterDepth");
       bindSliderPair("wallThicknessRange", "wallThickness");
+      bindSliderPair("fitToleranceRange", "fitTolerance");
       calculateQuote();
       resizeCanvas();
     });
