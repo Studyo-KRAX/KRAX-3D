@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Audiowide&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Cinzel:wght@700;800&family=Courier+Prime:wght@700&family=Exo+2:wght@700;800&family=Lobster&family=Michroma&family=Montserrat:wght@700;800;900&family=Orbitron:wght@700;800&family=Oswald:wght@700&family=Pacifico&family=Playfair+Display:wght@700;800&family=Poppins:wght@700;800&family=Rajdhani:wght@700&family=Righteous&family=Roboto:wght@700;900&family=Teko:wght@700&display=swap" rel="stylesheet" />
+  <!-- BÖLÜM-TASARIM: KRAX Tema ve Yerleşim Stilleri -->
   <style>
     :root {
       --bg: #12161d;
@@ -114,7 +115,6 @@
       background: var(--inner); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
     }
 
-    /* TEMİZ 3D SAHNE */
     .viewport-box {
       position: relative; width: 100%; height: 295px; border-radius: 12px; overflow: hidden;
       background: radial-gradient(circle at 50% 35%, #1d2838, #0b0f15 82%);
@@ -134,7 +134,6 @@
       border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 3px 7px; font-size: 10.5px;
     }
 
-    /* SAĞ ALT HIZLI AÇI KÜPÜ */
     .vp-angle-cube {
       position: absolute; right: 8px; bottom: 8px; z-index: 6;
       display: flex; gap: 3px; background: rgba(15, 20, 28, 0.82);
@@ -154,7 +153,6 @@
       background: rgba(15, 20, 28, 0.68); padding: 3px 7px; border-radius: 6px; pointer-events: none;
     }
 
-    /* SAHNE ALTI YATAY KAYDIRILABİLİR TEK SATIR ARAÇ ÇUBUĞU */
     .vp-toolbar-strip {
       display: flex; gap: 5px; overflow-x: auto; padding: 7px 1px 2px;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
@@ -164,7 +162,6 @@
       flex: 0 0 auto; min-height: 30px; padding: 4px 9px; font-size: 11px; border-radius: 8px;
     }
 
-    /* KOMPAKT ÖZET & TEK SATIR AKSİYONLAR */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 7px; }
     .kpi { background: var(--inner); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; min-width: 0; }
     .kpi .k-lbl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -281,10 +278,14 @@
   <div id="vitrinBanner" class="vitrin-banner">
     <strong>KRAX Müşteri Vitrini (Salt-Okunur)</strong> — Teklif Kodu: <span id="vitrinCodeLabel">-</span>.
     Onay veya değişiklik notu bırakmak için aşağıdaki müşteri onay bölümünü kullanabilirsin.
+    <div class="check-row" style="margin-top:8px">
+      <button class="primary" onclick="submitVitrinDecision('Onaylandı')">Teklifi Onayla</button>
+      <button class="accent" onclick="submitVitrinDecision('Değişiklik istendi')">Değişiklik İste</button>
+    </div>
   </div>
 
   <main class="app-shell">
-    <!-- ORTA / ÜST: TEMİZ 360° 3D SAHNE & KOMPAKT ÖZET -->
+    <!-- BÖLÜM-3D-SAHNE: 360° 3D Önizleme ve Hızlı Özet -->
     <section class="col-viewport">
       <div class="card">
         <div class="viewport-box" id="viewportBox">
@@ -306,7 +307,6 @@
           </div>
         </div>
 
-        <!-- SAHNE ALTI TEK SATIR KAYDIRILABİLİR ARAÇLAR -->
         <div class="vp-toolbar-strip">
           <button id="btnAutoSpin" onclick="toggleAutoSpin()">360° Tur: Kapalı</button>
           <button id="btnLedToggle" class="active-chip" onclick="toggleSceneFlag('ledOn','btnLedToggle','LED')">LED: Açık</button>
@@ -351,7 +351,7 @@
       </div>
     </section>
 
-    <!-- SOL / ALT: SEKMELİ KONTROL KARTLARI -->
+    <!-- BÖLÜM-SEKMELER: Tasarım, Üretim, Maliyet, Teklif ve Ayarlar -->
     <section class="col-controls">
       <!-- SEKME 1: TASARIM -->
       <div id="tab-tasarim" class="tab-pane active">
@@ -727,6 +727,7 @@
                 <option value="Taslak">Taslak</option>
                 <option value="Onay bekliyor" selected>Onay bekliyor</option>
                 <option value="Onaylandı">Onaylandı</option>
+                <option value="Değişiklik istendi">Değişiklik istendi</option>
                 <option value="Üretimde">Üretimde</option>
                 <option value="Montajda">Montajda</option>
                 <option value="Tamamlandı">Tamamlandı</option>
@@ -820,7 +821,7 @@
       </div>
     </section>
 
-    <!-- SAĞ / ALT: ASES MALİYET & SENARYO -->
+    <!-- BÖLÜM-ASES-MOTOR: Maliyet Dökümü ve Senaryo Özeti -->
     <section class="col-summary">
       <div class="card">
         <div class="card-title"><span>ASES Maliyet Dökümü (TRY)</span><span class="tag" id="fxSummaryBadge">-</span></div>
@@ -867,6 +868,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <!-- BÖLÜM-IS-VITRIN: Durum, ASES Hesaplama, 3D Motor ve İş/Vitrin Yönetimi -->
   <script>
     const STORAGE_KEY = 'KRAX_3D_STATE_V3';
     const JOBS_KEY = 'KRAX_3D_JOBS_V3';
@@ -1183,7 +1185,8 @@
       const laborAndPostCost = (state.laborCost + state.postProcCost) * state.qty;
       const maintPurgeTotal = state.maintPurgeCost * state.qty + state.setupNreCost;
       const shippingBoxCost = state.cargoDesi * state.desiRate + state.boxCost;
-      const fixedTotal = state.fixedOverhead;
+      const monthlyShare = (state.monthlyOverhead / 200) * Math.max(1, totalPrintHours);
+      const fixedTotal = state.fixedOverhead + monthlyShare;
 
       const subtotalCost =
         filamentCost + printerEnergyCost + ovenEnergyCost +
@@ -1347,16 +1350,13 @@
       draw3DScene(m);
     }
 
-    // GERÇEK 360° PERSPEKTİF 3D MOTORU (HARİCİ KÜTÜPHANEYE BAĞIMSIZ, SIFIR GECİKME)
     function project3D(x, y, z, cx, cy, scale) {
       const cyaw = Math.cos(cam.yaw), syaw = Math.sin(cam.yaw);
       const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
 
-      // Y ekseni etrafında 360° yatay dönüş
       const rx = x * cyaw - z * syaw;
       const rz1 = x * syaw + z * cyaw;
 
-      // X ekseni etrafında dikey eğim
       const ry = y * cp - rz1 * sp;
       const rz = y * sp + rz1 * cp;
 
@@ -1378,12 +1378,12 @@
       ].map(([x, y, z]) => project3D(x, y, z, cx, cy, scale));
 
       const faces = [
-        { idx: [4, 5, 6, 7], shade: 1.0 },   // Ön (+Z)
-        { idx: [1, 0, 3, 2], shade: 0.72 },  // Arka (-Z)
-        { idx: [3, 2, 6, 7], shade: 0.92 },  // Üst (+Y)
-        { idx: [0, 1, 5, 4], shade: 0.65 },  // Alt (-Y)
-        { idx: [1, 2, 6, 5], shade: 0.82 },  // Sağ (+X)
-        { idx: [0, 4, 7, 3], shade: 0.78 }   // Sol (-X)
+        { idx: [4, 5, 6, 7], shade: 1.0 },
+        { idx: [1, 0, 3, 2], shade: 0.72 },
+        { idx: [3, 2, 6, 7], shade: 0.92 },
+        { idx: [0, 1, 5, 4], shade: 0.65 },
+        { idx: [1, 2, 6, 5], shade: 0.82 },
+        { idx: [0, 4, 7, 3], shade: 0.78 }
       ];
 
       faces.sort((a, b) => {
@@ -1437,7 +1437,6 @@
       const maxDim = Math.max(state.widthMm, state.heightMm, state.plateSize, 160);
       const scale = (Math.min(w, h) * 0.68 / maxDim) * cam.zoom;
 
-      // 1. 256x256 BASKI TABLASI IZGARASI
       const pHalf = state.plateSize * 0.5;
       const gridStep = state.plateSize / 8;
       ctx.strokeStyle = state.dayMode ? 'rgba(15,23,42,0.16)' : 'rgba(0,229,255,0.16)';
@@ -1452,7 +1451,6 @@
         ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
       }
 
-      // Tabla Dış Çerçevesi
       const pCorners = [
         project3D(-pHalf, -state.heightMm * 0.5, -pHalf, cx, cy, scale),
         project3D(pHalf, -state.heightMm * 0.5, -pHalf, cx, cy, scale),
@@ -1466,7 +1464,6 @@
       ctx.closePath();
       ctx.stroke();
 
-      // 2. 175 CM İNSAN REFERANSI
       if (state.humanRef) {
         const baseX = -pHalf - 34;
         const baseY = -state.heightMm * 0.5;
@@ -1481,7 +1478,6 @@
         ctx.fillText('175 cm', pHead.x - 16, pHead.y - 14);
       }
 
-      // 3. 3D KANAL HARF KATMANLARI (ARKA KAPAK + GÖVDE + ÖN DİFÜZÖR + NEON)
       const hw = (state.sectionView ? state.widthMm * 0.25 : state.widthMm * 0.5);
       const hh = state.heightMm * 0.5;
       const hd = state.depthMm * 0.5;
@@ -1490,7 +1486,6 @@
       const activeFont = state.customFontName ? `"${state.customFontName}"` : `"${state.fontFamily}"`;
       const textStr = (state.signText || 'KRAX').slice(0, 14);
 
-      // Arka Kapak
       if (state.backCover) {
         draw3DBox(
           ctx, cx, cy, scale,
@@ -1501,7 +1496,6 @@
         );
       }
 
-      // Yan Gövde (Kanal Duvarı)
       const bodyFill = state.multiTrim
         ? (state.dayMode ? 'rgba(51,65,85,0.34)' : 'rgba(51,65,85,0.52)')
         : 'rgba(0,229,255,0.18)';
@@ -1514,7 +1508,6 @@
         Math.max(1.2, state.wallMm * 0.45)
       );
 
-      // Parça Bölme Çizgileri ve Pim Noktaları (Çoklu parça varsa)
       if (m.partsPerUnit > 1) {
         const splitX = 0;
         const sTop = project3D(splitX, hh, hd, cx, cy, scale);
@@ -1527,7 +1520,6 @@
         ctx.restore();
       }
 
-      // Ön Panel / Difüzör + 3D Yazı Katmanı
       const frontZ = hd + explode;
       draw3DBox(
         ctx, cx, cy, scale,
@@ -1537,7 +1529,6 @@
         1.4
       );
 
-      // 3D Derinlikli Harf Katmanları (Ekstrüzyon Dilimleri)
       const slices = state.layerView ? 7 : 5;
       for (let s = 0; s < slices; s++) {
         const t = s / Math.max(1, slices - 1);
@@ -1552,7 +1543,6 @@
 
         ctx.save();
         ctx.translate(pCenter.x, pCenter.y);
-        // Perspektif yatay sıkıştırma (360° dönüş hissi)
         const cosFacing = Math.cos(cam.yaw);
         ctx.scale(Math.max(0.14, Math.abs(cosFacing)), 1);
 
@@ -1578,7 +1568,6 @@
         ctx.restore();
       }
 
-      // Ölçüm Çizgileri
       if (state.measureMode) {
         const mLeft = project3D(-hw, -hh - 14, hd, cx, cy, scale);
         const mRight = project3D(hw, -hh - 14, hd, cx, cy, scale);
@@ -1594,7 +1583,6 @@
       ctx.restore();
     }
 
-    // 360° DOKUNMATİK DÖNDÜRME + İKİ PARMAK PINCH YAKINLAŞTIRMA
     function setup3DTouchControls() {
       const box = document.getElementById('viewportBox');
       let isDrag = false;
@@ -1870,6 +1858,16 @@
         }
       }
       showToast('İş yerel hafızaya kaydedildi.');
+    }
+
+    async function submitVitrinDecision(decisionStatus) {
+      const code = new URLSearchParams(window.location.search).get('vitrin') || state.quoteCode;
+      state.quoteCode = code;
+      state.jobStatus = decisionStatus;
+      document.getElementById('quoteCode').value = state.quoteCode;
+      document.getElementById('jobStatus').value = state.jobStatus;
+      await saveJobRecord();
+      showToast(`Vitrin yanıtı kaydedildi: ${decisionStatus}`);
     }
 
     async function refreshJobs() {
