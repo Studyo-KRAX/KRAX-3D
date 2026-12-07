@@ -41,6 +41,7 @@ html, body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 14px; line-height: 1.42;
   overflow-x: hidden;
+  overflow-x: clip; /* sticky ön izleme bozulmasın */
   padding-top: var(--safe-top);
 }
 /* Üst Çubuk */
@@ -66,7 +67,8 @@ html, body {
   background: linear-gradient(90deg, var(--cyan), var(--purple));
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
-.brand-sub { font-size: 10.5px; color: var(--muted); display: block; margin-top: -2px; }
+.brand-sub { display: none; }
+.brand-title { line-height: 1.05; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
 .role-badge {
   font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
@@ -189,7 +191,7 @@ input[type="color"] {
   color: #0b0f17; background: var(--c, #00e5ff);
   box-shadow: 0 0 12px -3px var(--c, #00e5ff);
 }
-.style-tile .style-name { font-size: 11.5px; font-weight: 800; color: var(--text); line-height: 1.2; }
+.style-tile .style-name { display: block; font-size: 11.5px; font-weight: 800; color: var(--text); line-height: 1.2; }
 .style-tile .style-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.2; }
 .style-tile.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
 
@@ -414,6 +416,96 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   .card { background: #fff !important; border: none !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
+/* ===== v2.4.0 — Dilimleyici ön izleme, sabit ön izleme, görünüm küpü ===== */
+.preview-col { min-width: 0; position: sticky; top: calc(56px + var(--safe-top)); z-index: 30; align-self: start; }
+.card.preview-card {
+  background: linear-gradient(160deg, rgba(27,35,49,0.985), rgba(17,24,35,0.985));
+  border-color: rgba(255,255,255,0.22);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.13);
+}
+@media (min-width: 768px) { .preview-col { top: calc(64px + var(--safe-top)); } }
+.stage-box { height: clamp(190px, 38vh, 320px); }
+@media (min-width: 768px) { .stage-box { height: clamp(250px, 44vh, 360px); } }
+@media (max-height: 560px) {
+  .stage-box { height: clamp(150px, 34vh, 220px); }
+  .stage-meta, .orca-legend { display: none; }
+  .card.preview-card .card-head { margin-bottom: 6px; padding-bottom: 6px; }
+  .stage-toolbar .tool-btn { height: 28px; width: 30px; }
+}
+
+/* Görünüm küpü */
+.viewcube { position: absolute; top: 6px; right: 6px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.viewcube svg { filter: drop-shadow(0 3px 8px rgba(0,0,0,0.55)); }
+.vc-face { cursor: pointer; }
+.vc-face polygon { fill: rgba(28,38,54,0.88); stroke: rgba(148,180,220,0.55); stroke-width: 1.2; transition: fill 0.12s; }
+.vc-face:hover polygon, .vc-face.active polygon { fill: rgba(0,229,255,0.35); stroke: #00e5ff; }
+.vc-face text { fill: #cbd5e1; font-size: 9px; font-weight: 800; text-anchor: middle; pointer-events: none; font-family: Inter, sans-serif; }
+.vc-corner { fill: #00e5ff; opacity: 0.6; cursor: pointer; stroke: #04121b; stroke-width: 1.4; }
+.vc-corner:hover { opacity: 1; }
+.vc-home { width: 28px; height: 24px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,23,36,0.9); color: #e2e8f0; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.vc-home svg { fill: currentColor; }
+.stage-layer-pill {
+  position: absolute; left: 6px; bottom: 6px; z-index: 3;
+  background: rgba(11,15,23,0.85); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 7px; padding: 3px 7px; font-size: 10px; font-weight: 700; color: #cbd5e1;
+}
+.stage-exit { display: none; position: absolute; top: 8px; left: 8px; z-index: 6; background: rgba(11,15,23,0.9); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.stage-box.full .stage-exit { display: block; }
+
+/* Ön izleme araç çubuğu (tuvalin dışında) */
+.stage-toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.tool-btn { width: 34px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); color: #cbd5e1; cursor: pointer; padding: 0; }
+.tool-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tool-btn.active { color: #00e5ff; border-color: rgba(0,229,255,0.65); background: rgba(0,229,255,0.16); }
+.tool-sep { width: 1px; align-self: stretch; background: rgba(255,255,255,0.16); margin: 2px; }
+
+/* Katman çubuğu */
+.orca-bar { display: block; margin-top: 8px; padding: 7px 9px; }
+.orca-head { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; font-weight: 700; color: #a4b4cb; }
+.orca-title { color: var(--cyan); }
+#orcaLayerSlider { width: 100%; margin-top: 5px; accent-color: var(--cyan); }
+.orca-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 10px; color: #a4b4cb; margin-top: 4px; }
+.stage-meta { display: flex; flex-wrap: wrap; gap: 5px 8px; font-size: 10.5px; color: #a4b4cb; margin-top: 7px; }
+.stage-meta span { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 2px 6px; }
+
+/* LetterMaker tarzı simgeli hızlı araçlar */
+.title-ico { width: 16px; height: 16px; fill: none; stroke: var(--cyan); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.quick-tools { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+.quick-tools::-webkit-scrollbar { display: none; }
+.quick-tool { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 4px; border-radius: 9px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #a4b4cb; font-size: 9.5px; font-weight: 700; cursor: pointer; }
+.quick-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.quick-tool:active { color: var(--cyan); border-color: rgba(0,229,255,0.5); }
+.style-thumb svg { width: 20px; height: 20px; fill: none; stroke: #0b0f17; stroke-width: 1.9; stroke-linejoin: round; }
+
+/* On/off anahtarları */
+.switch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+@media (max-width: 420px) { .switch-grid { grid-template-columns: 1fr; } }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 600; color: #cbd5e1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 9px; padding: 6px 8px; cursor: pointer; position: relative; }
+.switch-row input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch-ui { flex: 0 0 36px; width: 36px; height: 20px; border-radius: 999px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); position: relative; transition: background 0.15s; }
+.switch-ui::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #94a3b8; transition: transform 0.15s, background 0.15s; }
+.switch-row input:checked + .switch-ui { background: rgba(0,229,255,0.35); border-color: rgba(0,229,255,0.65); }
+.switch-row input:checked + .switch-ui::after { transform: translateX(16px); background: #00e5ff; }
+.switch-row:focus-within { outline: 1px solid var(--cyan); }
+/* Kısa ekran (yatay telefon): ön izleme sığsın, sabit kalsın */
+@media (max-height: 560px) {
+  .preview-col { top: calc(52px + var(--safe-top)); }
+  .stage-meta, .orca-legend { display: none; }
+  .card.preview-card { padding: 10px; }
+  .card.preview-card .card-head { margin-bottom: 5px; padding-bottom: 5px; }
+  .card.preview-card .card-title { font-size: 12px; }
+  .card.preview-card .icon-btn { padding: 4px 7px; font-size: 10.5px; }
+  .stage-box { height: clamp(110px, 28vh, 180px); }
+  .stage-toolbar { gap: 3px; margin-top: 6px; }
+  .tool-btn { width: 28px; height: 26px; border-radius: 7px; }
+  .tool-btn svg { width: 14px; height: 14px; }
+  .orca-bar { padding: 5px 8px; margin-top: 6px; }
+  .orca-head { font-size: 9.5px; }
+  #designWarnings { margin-top: 6px; }
+  #designWarnings .alert-box { padding: 5px 8px; font-size: 10px; margin-top: 4px; }
+  .stage-layer-pill { font-size: 9px; padding: 2px 5px; }
+}
+@media print { .preview-card { position: static !important; } }
 
 /* --- v2.0.0 eklemeleri --- */
 .brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
@@ -462,97 +554,213 @@ body.light .quote-paper { border: 1px solid var(--border); }
        BÖLÜM-TASARIM
   ======================================================================== -->
   <section id="tab-tasarim" class="tab-panel active">
-    <nav class="step-strip" aria-label="Tasarım adımları">
-      <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Yazı &amp; Stil</button>
-      <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">2 · Ölçü &amp; Malzeme</button>
-      <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">3 · Montaj &amp; Donanım</button>
-      <button type="button" class="step-pill" onclick="jumpToStep(this,'stageBox')">4 · Ön İzleme</button>
-    </nav>
     <div class="tablet-split">
-      <!-- SOL / ÜST: 360° 3D CANLI STÜDYO & ORCA ÖNİZLEME -->
-      <div>
-        <div class="card">
+
+      <!-- SOL: SABİT DİLİMLEYİCİ ÖN İZLEME (sticky) -->
+      <div class="preview-col">
+        <div class="card preview-card" id="previewCard">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">1</span> 360° Canlı 3D Kutu Harf Stüdyosu</div>
-            <button type="button" class="icon-btn" onclick="captureScenePng()">PNG Kaydet</button>
+            <div class="card-title"><span class="step-num">1</span> Dilimleyici Ön İzleme</div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="icon-btn" onclick="toggleStageFull(this)" id="btnFull">Tam Ekran</button>
+              <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
+            </div>
           </div>
 
           <div class="stage-box" id="stageBox">
             <canvas id="cadCanvas"></canvas>
-            <div class="stage-hud-top">
-              <div class="hud-pill" id="hudDimText">120 × 30 cm • Derinlik: 60 mm</div>
-              <div class="hud-pill" id="hudStyleText">Stil: Standart Kutu Harf</div>
-              <div class="hud-pill" id="hudLedText">LED: 24 Modül (28.8W)</div>
+            <button type="button" class="stage-exit" onclick="toggleStageFull(this)">✕ Kapat</button>
+
+            <!-- İzometrik görünüm küpü + başlangıç görünümü -->
+            <div class="viewcube" id="viewCube" aria-label="Görünüm küpü">
+              <svg viewBox="0 0 100 100" width="76" height="76" role="img" aria-label="Görünüm küpü">
+                <g class="vc-face" data-view="top" onclick="setCamView('top',this)">
+                  <title>Üstten bak</title>
+                  <polygon points="50,6 90,26 50,46 10,26"></polygon>
+                  <text x="50" y="30">ÜST</text>
+                </g>
+                <g class="vc-face" data-view="front" onclick="setCamView('front',this)">
+                  <title>Önden bak</title>
+                  <polygon points="10,26 50,46 50,90 10,70"></polygon>
+                  <text x="27" y="62">ÖN</text>
+                </g>
+                <g class="vc-face" data-view="side" onclick="setCamView('side',this)">
+                  <title>Sağdan bak</title>
+                  <polygon points="50,46 90,26 90,70 50,90"></polygon>
+                  <text x="72" y="62">SAĞ</text>
+                </g>
+                <circle class="vc-corner" cx="50" cy="46" r="6" onclick="setCamView('iso',this)"><title>Üst-Ön-Sağ köşe (45°)</title></circle>
+                <circle class="vc-corner" cx="30" cy="36" r="5" onclick="setCamView('isoTop',this)"><title>Üst-Ön kenar (45° eğik)</title></circle>
+                <circle class="vc-corner" cx="70" cy="68" r="5" onclick="setCamView('isoSide',this)"><title>Ön-Sağ dikey kenar</title></circle>
+              </svg>
+              <button type="button" class="vc-home" onclick="homeView()" title="Başlangıç görünümü" aria-label="Başlangıç görünümü">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M3 11.2 12 3.4l9 7.8V20a1 1 0 0 1-1 1h-5.2v-6H9.2v6H4a1 1 0 0 1-1-1z"/></svg>
+              </button>
             </div>
-            <div class="stage-hud-bottom">
-              <button type="button" class="hud-btn active" data-view="3d" onclick="setCamView('3d',this)">3D</button>
-              <button type="button" class="hud-btn" data-view="front" onclick="setCamView('front',this)">Ön</button>
-              <button type="button" class="hud-btn" data-view="side" onclick="setCamView('side',this)">Yan</button>
-              <button type="button" class="hud-btn" data-view="top" onclick="setCamView('top',this)">Üst</button>
-              <button type="button" class="hud-btn" data-view="back" onclick="setCamView('back',this)">Arka</button>
-              <button type="button" class="hud-btn" id="btnSpin" onclick="toggleFlag('spin',this)">360°</button>
-              <button type="button" class="hud-btn active" id="btnLed" onclick="toggleFlag('led',this)">LED</button>
-              <button type="button" class="hud-btn" id="btnExplode" onclick="toggleFlag('explode',this)">Patlat</button>
-              <button type="button" class="hud-btn" id="btnSection" onclick="toggleFlag('section',this)">Kesit</button>
-              <button type="button" class="hud-btn active" id="btnDims" onclick="toggleFlag('dims',this)">Ölçü</button>
-              <button type="button" class="hud-btn" id="btnFull" onclick="toggleStageFull(this)">Tam Ekran</button>
-              <button type="button" class="hud-btn" id="btnOrca" onclick="toggleFlag('orca',this)">Orca Katman</button>
-              <button type="button" class="hud-btn" id="btnHuman" onclick="toggleFlag('human',this)">175cm</button>
-              <button type="button" class="hud-btn" id="btnDay" onclick="toggleDayMode(this)">Gece/Gündüz</button>
-            </div>
+
+            <div class="stage-layer-pill" id="layerPill">Katman 300 / 300 · 60.0 mm</div>
           </div>
 
-          <!-- Orca Slicer Katman & Takım Yolu Kaydırıcısı -->
-          <div class="orca-bar" id="orcaSliderBox" style="display:none;">
-            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;">
-              <span style="color:var(--cyan);">Orca Dilimleyici Katman Önizleme</span>
+          <!-- Ön izleme araç çubuğu: tuvalin üstünde değil, altında -->
+          <div class="stage-toolbar">
+            <button type="button" class="tool-btn js-view active" data-view="iso" onclick="setCamView('iso',this)" title="İzometrik 45°" aria-label="İzometrik">
+              <svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M12 3v10l9-5M12 13 3 8"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-view" data-view="front" onclick="setCamView('front',this)" title="Ön görünüm" aria-label="Ön">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-view" data-view="side" onclick="setCamView('side',this)" title="Yan görünüm" aria-label="Yan">
+              <svg viewBox="0 0 24 24"><path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-view" data-view="top" onclick="setCamView('top',this)" title="Üst görünüm" aria-label="Üst">
+              <svg viewBox="0 0 24 24"><path d="M12 3 21 8l-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+            </button>
+            <span class="tool-sep"></span>
+            <button type="button" class="tool-btn js-flag active" data-flag="orca" onclick="toggleFlag('orca',this)" title="Katman (dilimleyici) görünümü" aria-label="Katman">
+              <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-flag active" data-flag="led" onclick="toggleFlag('led',this)" title="LED aydınlatma" aria-label="LED">
+              <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.8V16h-7v-2.2A6 6 0 0 1 12 3z"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-flag" data-flag="section" onclick="toggleFlag('section',this)" title="Kesit" aria-label="Kesit">
+              <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 12h8M12 5v14"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-flag" data-flag="explode" onclick="toggleFlag('explode',this)" title="Patlat" aria-label="Patlat">
+              <svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-flag active" data-flag="dims" onclick="toggleFlag('dims',this)" title="Ölçü çizgileri" aria-label="Ölçü">
+              <svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16"/><path d="M7 9v6M17 9v6"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-flag" data-flag="human" onclick="toggleFlag('human',this)" title="175 cm insan ölçeği" aria-label="İnsan ölçeği">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v7M12 10l-4 2M12 10l4 2M12 15l-3 6M12 15l3 6"/></svg>
+            </button>
+            <button type="button" class="tool-btn js-flag" data-flag="spin" onclick="toggleFlag('spin',this)" title="Otomatik döndürme" aria-label="Döndür">
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg>
+            </button>
+          </div>
+
+          <div class="orca-bar" id="orcaBar">
+            <div class="orca-head">
+              <span class="orca-title">Katman önizleme</span>
               <span id="orcaLayerLabel">Katman: 300 / 300 (60.0 mm)</span>
             </div>
-            <input type="range" id="orcaLayerSlider" min="1" max="100" value="100" style="width:100%;accent-color:var(--cyan);margin-top:4px;" oninput="draw3DScene()">
+            <input type="range" id="orcaLayerSlider" min="1" max="300" value="300" aria-label="Katman kaydırıcısı" oninput="onLayerSlider(this.value)">
             <div class="orca-legend">
-              <span><i class="dot" style="background:#ff9100;"></i>Dış Duvar</span>
-              <span><i class="dot" style="background:#ffee58;"></i>İç Duvar</span>
-              <span><i class="dot" style="background:#ff5252;"></i>Gyroid Dolgu</span>
-              <span><i class="dot" style="background:#00e676;"></i>Ağaç Destek</span>
+              <span><i class="dot" style="background:#ff9100;"></i>Dış duvar</span>
+              <span><i class="dot" style="background:#ffee58;"></i>İç duvar</span>
+              <span><i class="dot" style="background:#ff5252;"></i>Dolgu</span>
+              <span><i class="dot" style="background:#00e676;"></i>Destek</span>
             </div>
           </div>
 
-          <!-- Harf Stili: hazır stiller tek dokunuşla tüm parametreleri kurar -->
-          <div style="margin-top:10px;">
-            <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;">
-              <span>HARF STİLİ SEÇ</span>
-              <span style="font-weight:600;">Derinlik, duvar, kapak ve LED birlikte ayarlanır</span>
-            </div>
-            <div class="style-grid" id="styleGrid">
-              <button type="button" class="style-tile active" data-style="std" onclick="applyLetterStyle('std',this)">
-                <span class="style-thumb" style="--c:#00e5ff;">A</span>
-                <span><span class="style-name">Standart Kutu</span><span class="style-desc">Geçme kapak · modül LED</span></span>
-              </button>
-              <button type="button" class="style-tile" data-style="backlit" onclick="applyLetterStyle('backlit',this)">
-                <span class="style-thumb" style="--c:#ffd54f;">A</span>
-                <span><span class="style-name">Arkadan Işık</span><span class="style-desc">Halo ters ışık · COB</span></span>
-              </button>
-              <button type="button" class="style-tile" data-style="neon" onclick="applyLetterStyle('neon',this)">
-                <span class="style-thumb" style="--c:#ff4d9d;">A</span>
-                <span><span class="style-name">Neon Flex</span><span class="style-desc">Sıfır kenar · neon kanal</span></span>
-              </button>
-              <button type="button" class="style-tile" data-style="acrylic" onclick="applyLetterStyle('acrylic',this)">
-                <span class="style-thumb" style="--c:#b400ff;">A</span>
-                <span><span class="style-name">Akrilik Yüz</span><span class="style-desc">3 mm yüz · geçme kapak</span></span>
-              </button>
-              <button type="button" class="style-tile" data-style="duo" onclick="applyLetterStyle('duo',this)">
-                <span class="style-thumb" style="--c:#00e676;">A</span>
-                <span><span class="style-name">Dış Mekan</span><span class="style-desc">ASA UV · vidalı kapak</span></span>
-              </button>
-              <button type="button" class="style-tile" data-style="organic" onclick="applyLetterStyle('organic',this)">
-                <span class="style-thumb" style="--c:#7dd3fc;">A</span>
-                <span><span class="style-name">Organik</span><span class="style-desc">Gizli kapak · askı montaj</span></span>
-              </button>
-            </div>
+          <div class="stage-meta">
+            <span id="hudDimText">120 × 30 cm • Derinlik: 60 mm</span>
+            <span id="hudStyleText">Stil: Standart Kutu Harf</span>
+            <span id="hudLedText">LED: 24 Modül (28.8W)</span>
           </div>
           <div id="designWarnings"></div>
         </div>
       </div>
+
+      <!-- SAĞ: ADIMLAR, HARF TASARIMI, ÖZELLİK ANAHTARLARI, PARAMETRELER -->
+      <div>
+        <nav class="step-strip" aria-label="Tasarım adımları">
+          <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Yazı &amp; Stil</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">2 · Ölçü &amp; Malzeme</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">3 · Montaj &amp; Donanım</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'previewCard')">4 · Ön İzleme</button>
+        </nav>
+
+        <!-- Harf Tasarımı: LetterMaker mantığı, simgeli hazır stiller -->
+        <div class="card" id="cardStyle">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="title-ico" viewBox="0 0 24 24"><path d="M4 19 10 5h2l6 14h-3l-1-3H8l-1 3z"/><path d="M9 13h4"/></svg>
+              Harf Tasarımı
+            </div>
+            <span class="card-hint">Stil → derinlik, duvar, kapak, LED</span>
+          </div>
+          <div class="quick-tools" id="quickTools">
+            <button type="button" class="quick-tool" onclick="jumpToStep(null,'cardText')" title="Yazı ve font">
+              <svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span>Yazı</span>
+            </button>
+            <button type="button" class="quick-tool" onclick="jumpToStep(null,'cardSize')" title="Ölçü">
+              <svg viewBox="0 0 24 24"><path d="M4 9v6M20 9v6M4 12h16"/></svg><span>Ölçü</span>
+            </button>
+            <button type="button" class="quick-tool" onclick="jumpToStep(null,'cardMount')" title="Montaj">
+              <svg viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-5 7 5"/></svg><span>Montaj</span>
+            </button>
+            <button type="button" class="quick-tool" onclick="jumpToStep(null,'cardProfile')" title="Gövde profili ve desen">
+              <svg viewBox="0 0 24 24"><path d="M4 18c3-10 13-10 16 0"/><path d="M4 6h16"/></svg><span>Profil</span>
+            </button>
+            <button type="button" class="quick-tool" onclick="jumpToStep(null,'previewCard')" title="Ön izleme">
+              <svg viewBox="0 0 24 24"><path d="M12 4 21 9v7l-9 5-9-5V9z"/></svg><span>3D</span>
+            </button>
+          </div>
+          <div class="style-grid" id="styleGrid">
+            <button type="button" class="style-tile active" data-style="std" onclick="applyLetterStyle('std',this)">
+              <span class="style-thumb" style="--c:#00e5ff;">
+                <svg viewBox="0 0 24 24"><path d="M4 7 12 3l8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+              </span>
+              <span><span class="style-name">Standart Kutu</span><span class="style-desc">Geçme kapak · modül LED</span></span>
+            </button>
+            <button type="button" class="style-tile" data-style="backlit" onclick="applyLetterStyle('backlit',this)">
+              <span class="style-thumb" style="--c:#ffd54f;">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+              </span>
+              <span><span class="style-name">Arkadan Işık</span><span class="style-desc">Halo ters ışık · COB</span></span>
+            </button>
+            <button type="button" class="style-tile" data-style="neon" onclick="applyLetterStyle('neon',this)">
+              <span class="style-thumb" style="--c:#ff4d9d;">
+                <svg viewBox="0 0 24 24"><path d="M3 14c2.5-6 5-6 7.5 0s5 6 7.5 0"/><path d="M3 9c2.5-6 5-6 7.5 0s5 6 7.5 0"/></svg>
+              </span>
+              <span><span class="style-name">Neon Flex</span><span class="style-desc">Sıfır kenar · neon kanal</span></span>
+            </button>
+            <button type="button" class="style-tile" data-style="acrylic" onclick="applyLetterStyle('acrylic',this)">
+              <span class="style-thumb" style="--c:#b400ff;">
+                <svg viewBox="0 0 24 24"><path d="M12 3 21 8l-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+              </span>
+              <span><span class="style-name">Akrilik Yüz</span><span class="style-desc">3 mm yüz · geçme kapak</span></span>
+            </button>
+            <button type="button" class="style-tile" data-style="duo" onclick="applyLetterStyle('duo',this)">
+              <span class="style-thumb" style="--c:#00e676;">
+                <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+              </span>
+              <span><span class="style-name">Dış Mekan</span><span class="style-desc">ASA UV · vidalı kapak</span></span>
+            </button>
+            <button type="button" class="style-tile" data-style="organic" onclick="applyLetterStyle('organic',this)">
+              <span class="style-thumb" style="--c:#7dd3fc;">
+                <svg viewBox="0 0 24 24"><path d="M20 4C10 4 4 9 4 16c0 2 1 4 1 4s8 0 12-5c3-3.5 3-8 3-11z"/><path d="M4 20C7 14 11 10 16 7"/></svg>
+              </span>
+              <span><span class="style-name">Organik</span><span class="style-desc">Gizli kapak · askı montaj</span></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
+        <div class="card" id="cardFlags">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="title-ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+              Özellikler Aç / Kapat
+            </div>
+            <span class="card-hint">Hepsi tek dokunuşla</span>
+          </div>
+          <div class="switch-grid">
+            <label class="switch-row"><span>Baskı tablası</span><input type="checkbox" class="js-flag" data-flag="plate" checked onchange="setFlag('plate',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Tabla ızgarası</span><input type="checkbox" class="js-flag" data-flag="grid" checked onchange="setFlag('grid',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Katman (dilimleyici)</span><input type="checkbox" class="js-flag" data-flag="orca" checked onchange="setFlag('orca',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>LED aydınlatma</span><input type="checkbox" class="js-flag" data-flag="led" checked onchange="setFlag('led',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Ön kapak</span><input type="checkbox" class="js-flag" data-flag="cap" checked onchange="setFlag('cap',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Gölge</span><input type="checkbox" class="js-flag" data-flag="shadow" checked onchange="setFlag('shadow',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Ölçü çizgileri</span><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Kesit</span><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Patlatma</span><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>175 cm insan</span><input type="checkbox" class="js-flag" data-flag="human" onchange="setFlag('human',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Otomatik döndürme</span><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
+          </div>
+        </div>
 
       <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
       <div>
@@ -1419,8 +1627,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.3.2';
-const SW_CACHE = 'krax-3d-v18';
+const APP_VERSION = '2.4.0';
+const SW_CACHE = 'krax-3d-v19';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1434,6 +1642,12 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.4.0 — Ön izleme dilimleyici mantığına çevrildi: baskı tablası, gerçek katman sayacı ve katman kaydırıcısı, takım yolu renkleri, eksen göstergesi (Orca/Cura/Bambu tarzı).',
+  '2.4.0 — İzometrik görünüm küpü: üst/ön/sağ yüzler, 45° köşe ve kenar noktaları; ev simgesiyle başlangıç görünümüne tek dokunuşla dönüş.',
+  '2.4.0 — Ön izleme telefonda ve tablette sabit (sticky); kartlar kayarken yatay/dikey konumunu korur.',
+  '2.4.0 — Ön izleme tuvali temizlendi: düğmeler tuvalin dışına taşındı; adım sekmeleri ön izlemenin altına alındı.',
+  '2.4.0 — Harf tasarımı LetterMaker mantığında simgeli hızlı araçlar ve stiller; her özellik için aç/kapat anahtarı.',
+  '2.4.0 — Üst çubukta alt başlık kaldırıldı, logo ve marka adı hizalandı.',
   '2.3.2 — Levha yerleşimi: harfler girilen yükseklikte birebir (küçültme yok), en-boy oranı korunur; sığmayan harf sessizce düşmez, uyarı verir.',
   '2.3.1 — Kartlarda bulanıklık kaldırıldı (iPhone 11 kaydırma performansı); cam zemin duruyor, blur sadece üst çubuk, alt menü ve modalda.',
   '2.3.0 — Cam (glassmorphism) arayüz: %15 beyaz yarı saydam kartlar, 12px bulanıklık, Safari için -webkit desteği.',
@@ -1466,7 +1680,8 @@ const appState = {
   pendingAction: null,
   scenario: 'base',
   cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: false },
-  flags: { spin: false, led: true, explode: false, section: false, orca: false, human: false, dims: true },
+  flags: { spin: false, led: true, explode: false, section: false, orca: true, human: false, dims: true,
+           plate: true, grid: true, cap: true, shadow: true, day: false },
   jobs: [],
   activeJobId: null,
   supaUrl: '',
@@ -1973,7 +2188,7 @@ function onDesignChanged() {
   schedulePersist();
 }
 
-/* --- 3D STÜDYO --- */
+/* --- DİLİMLEYİCİ ÖN İZLEME (Orca / Cura / Bambu mantığı) --- */
 const cadCanvas = $('cadCanvas');
 const cadCtx = cadCanvas.getContext('2d');
 
@@ -1981,38 +2196,77 @@ function resizeCadCanvas() {
   const box = $('stageBox');
   if (!box) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cadCanvas.width = box.clientWidth * dpr;
-  cadCanvas.height = box.clientHeight * dpr;
+  cadCanvas.width = Math.max(1, Math.round(box.clientWidth * dpr));
+  cadCanvas.height = Math.max(1, Math.round(box.clientHeight * dpr));
   cadCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   draw3DScene();
 }
 
+/* Kamera hazır görünümleri: 45° izometrik köşeler + dik bakışlar */
+const CAM_PRESETS = {
+  iso:     { yaw: -0.70, pitch: 0.52, zoom: 1 },
+  isoTop:  { yaw: 0,     pitch: 0.72, zoom: 1 },
+  isoSide: { yaw: -0.92, pitch: 0.14, zoom: 1 },
+  front:   { yaw: 0,     pitch: 0,    zoom: 1 },
+  side:    { yaw: -Math.PI / 2, pitch: 0, zoom: 1 },
+  top:     { yaw: 0,     pitch: 1.44, zoom: 1 },
+  back:    { yaw: Math.PI, pitch: 0,  zoom: 1 }
+};
+
+function markViewButton(name) {
+  document.querySelectorAll('.js-view').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+}
+
 function setCamView(v, btn) {
-  document.querySelectorAll('.stage-hud-bottom .hud-btn[data-view]').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+  const p = CAM_PRESETS[v] || CAM_PRESETS.iso;
   appState.flags.spin = false;
-  $('btnSpin').classList.remove('active');
-  if (v === '3d')   { appState.cam.yaw = -0.42; appState.cam.pitch = 0.24; }
-  if (v === 'front'){ appState.cam.yaw = 0;     appState.cam.pitch = 0; }
-  if (v === 'side') { appState.cam.yaw = -1.48; appState.cam.pitch = 0.05; }
-  if (v === 'top')  { appState.cam.yaw = 0;     appState.cam.pitch = 1.25; }
-  if (v === 'back') { appState.cam.yaw = Math.PI; appState.cam.pitch = 0.08; }
+  syncFlagUI('spin');
+  appState.cam.yaw = p.yaw;
+  appState.cam.pitch = p.pitch;
+  appState.cam.zoom = p.zoom;
+  markViewButton(v);
+  draw3DScene();
+}
+
+function homeView() {
+  appState.cam.day = false;
+  appState.flags.day = false;
+  $('stageBox').classList.toggle('day-mode', false);
+  syncFlagUI('day');
+  setCamView('iso');
+}
+
+/* On/off anahtarları: tuvaldeki düğmeler ve karttaki switch'ler aynı durumu paylaşır */
+function syncFlagUI(key) {
+  const on = !!appState.flags[key];
+  document.querySelectorAll('.js-flag[data-flag="' + key + '"]').forEach(el => {
+    if (el.type === 'checkbox') el.checked = on;
+    else el.classList.toggle('active', on);
+  });
+  if (key === 'orca') {
+    const bar = $('orcaBar');
+    if (bar) bar.style.display = on ? 'block' : 'none';
+  }
+}
+
+function setFlag(key, on) {
+  const val = !!on;
+  if (key === 'day') {
+    appState.cam.day = val;
+    const box = $('stageBox');
+    if (box) box.classList.toggle('day-mode', appState.cam.day);
+  }
+  appState.flags[key] = val;
+  syncFlagUI(key);
   draw3DScene();
 }
 
 function toggleFlag(key, btn) {
-  appState.flags[key] = !appState.flags[key];
-  btn.classList.toggle('active', appState.flags[key]);
-  if (key === 'orca') $('orcaSliderBox').style.display = appState.flags.orca ? 'block' : 'none';
-  draw3DScene();
+  if (key === 'day') { setFlag('day', !appState.cam.day); return; }
+  setFlag(key, !appState.flags[key]);
 }
 
-function toggleDayMode(btn) {
-  appState.cam.day = !appState.cam.day;
-  $('stageBox').classList.toggle('day-mode', appState.cam.day);
-  btn.classList.toggle('active', appState.cam.day);
-  draw3DScene();
-}
+function toggleDayMode(btn) { setFlag('day', !appState.cam.day); }
 
 function captureScenePng() {
   const a = document.createElement('a');
@@ -2029,124 +2283,307 @@ function proj(x, y, z, cx, cy, sc) {
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const y2 = y * cp - z1 * sp;
   const z2 = y * sp + z1 * cp;
-  const p = 560 / (560 + z2 + 170);
+  const p = 620 / (620 + z2 + 170);
   return { x: cx + x1 * sc * p, y: cy + y2 * sc * p, p };
+}
+
+/* Harf genişlikleri fontun kendi oranından gelir */
+let glyphCache = { key: '', items: [], totalRatio: 1 };
+function glyphLayout(d) {
+  const key = d.text + '|' + d.font;
+  if (glyphCache.key === key) return glyphCache;
+  const items = [];
+  cadCtx.save();
+  cadCtx.font = `900 100px "${d.font}", sans-serif`;
+  Array.from(d.text).forEach(ch => {
+    let w = 60;
+    try { w = cadCtx.measureText(ch).width || 60; } catch (err) { w = 60; }
+    items.push({ ch, w: Math.max(6, w) / 100 });
+  });
+  cadCtx.restore();
+  const totalRatio = items.reduce((s, it) => s + it.w, 0) || 1;
+  glyphCache = { key, items, totalRatio };
+  return glyphCache;
+}
+
+function totalLayerCount() {
+  const d = getDesign();
+  const lh = Math.max(0.08, numVal('inpLayerHeight', 0.2));
+  return Math.max(10, Math.round(d.depthMm / lh));
+}
+
+function visibleLayerRatio() {
+  if (!appState.flags.orca) return 1;
+  const sl = $('orcaLayerSlider');
+  if (!sl) return 1;
+  const total = totalLayerCount();
+  if (Number(sl.max) !== total) {
+    const wasMax = Number(sl.value) >= Number(sl.max);
+    sl.max = String(total);
+    if (wasMax || Number(sl.value) > total) sl.value = String(total);
+  }
+  return clamp(Number(sl.value || total) / total, 0.02, 1);
+}
+
+function onLayerSlider(v) {
+  draw3DScene();
+}
+
+function drawSlicerPlate(d, cx, cy, sc, groundY) {
+  const plateW = Math.max(40, d.widthCm * 0.94);
+  const plateD = Math.max(36, Math.min(plateW * 0.8, d.depthMm / 10 * 4.2));
+  const x0 = -plateW / 2, x1 = plateW / 2, z0 = -plateD / 2, z1 = plateD / 2;
+  const A = proj(x0, groundY, z0, cx, cy, sc);
+  const B = proj(x1, groundY, z0, cx, cy, sc);
+  const C = proj(x1, groundY, z1, cx, cy, sc);
+  const D = proj(x0, groundY, z1, cx, cy, sc);
+  cadCtx.save();
+  cadCtx.beginPath();
+  cadCtx.moveTo(A.x, A.y); cadCtx.lineTo(B.x, B.y); cadCtx.lineTo(C.x, C.y); cadCtx.lineTo(D.x, D.y);
+  cadCtx.closePath();
+  cadCtx.fillStyle = appState.cam.day ? 'rgba(226,232,240,0.9)' : 'rgba(16,23,33,0.96)';
+  cadCtx.fill();
+  cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.28)' : 'rgba(0,229,255,0.28)';
+  cadCtx.lineWidth = 1.2;
+  cadCtx.stroke();
+
+  if (appState.flags.grid) {
+    const gx = plateW / 8, gz = plateD / 8;
+    cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.12)' : 'rgba(0,229,255,0.13)';
+    cadCtx.lineWidth = 1;
+    for (let i = 1; i < 8; i++) {
+      const a = proj(x0 + gx * i, groundY, z0, cx, cy, sc);
+      const b = proj(x0 + gx * i, groundY, z1, cx, cy, sc);
+      cadCtx.beginPath(); cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.stroke();
+      const c = proj(x0, groundY, z0 + gz * i, cx, cy, sc);
+      const e = proj(x1, groundY, z0 + gz * i, cx, cy, sc);
+      cadCtx.beginPath(); cadCtx.moveTo(c.x, c.y); cadCtx.lineTo(e.x, e.y); cadCtx.stroke();
+    }
+    const o = proj(0, groundY, 0, cx, cy, sc);
+    cadCtx.strokeStyle = 'rgba(0,229,255,0.55)';
+    cadCtx.beginPath();
+    cadCtx.moveTo(o.x - 5, o.y); cadCtx.lineTo(o.x + 5, o.y);
+    cadCtx.moveTo(o.x, o.y - 5); cadCtx.lineTo(o.x, o.y + 5);
+    cadCtx.stroke();
+  }
+  cadCtx.restore();
+}
+
+function slicerSliceColor(d, t) {
+  if (appState.flags.orca) {
+    const band = Math.floor(t * 30) % 3;
+    const base = band === 0 ? '#ff9100' : (band === 1 ? '#ffb24d' : '#ff8a1f');
+    return shadeColor(base, -30 + 55 * t);
+  }
+  return shadeColor(d.bodyColor, -34 + 54 * t);
+}
+
+/* Harf hacmini dilim dilim çizer: gerçek çıkıntı (extrusion) görünümü */
+function drawGlyphPlane(d, cx, cy, sc, z, color, opts) {
+  const { yaw, pitch } = appState.cam;
+  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const origin = proj(0, 0, z, cx, cy, sc);
+  const lay = glyphLayout(d);
+  const F = Math.max(8, d.heightCm * sc * origin.p * 1.16);
+  const widthPx = d.widthCm * sc * origin.p;
+  const fit = clamp(widthPx / (lay.totalRatio * F * (opts && opts.xScale ? opts.xScale : 1)), 0.55, 2.2);
+  if (!isFinite(fit) || fit <= 0) return;
+  cadCtx.save();
+  cadCtx.translate(origin.x, origin.y);
+  cadCtx.transform(cyaw, -syaw * sp, 0, cp, 0, 0);
+  cadCtx.scale(fit, 1);
+  cadCtx.font = `900 ${F}px "${d.font}", sans-serif`;
+  cadCtx.textAlign = 'center';
+  cadCtx.textBaseline = 'middle';
+  const totalPx = lay.totalRatio * F;
+  let x = -totalPx / 2;
+  lay.items.forEach(it => {
+    const mid = x + (it.w * F) / 2;
+    if (opts && opts.led) {
+      cadCtx.setLineDash([3, 5]);
+      cadCtx.lineWidth = Math.max(1.2, F * 0.035);
+      cadCtx.strokeStyle = color;
+      cadCtx.strokeText(it.ch, mid, 0);
+    } else {
+      cadCtx.fillStyle = color;
+      cadCtx.fillText(it.ch, mid, 0);
+      if (opts && opts.solid) {
+        cadCtx.lineWidth = Math.max(1, F * 0.022);
+        cadCtx.strokeStyle = color;
+        cadCtx.strokeText(it.ch, mid, 0);
+      }
+      if (opts && opts.outline) {
+        cadCtx.lineWidth = Math.max(0.6, F * 0.012);
+        cadCtx.strokeStyle = 'rgba(0,0,0,0.35)';
+        cadCtx.strokeText(it.ch, mid, 0);
+      }
+    }
+    x += it.w * F;
+  });
+  cadCtx.restore();
 }
 
 function draw3DScene() {
   const box = $('stageBox');
   if (!box) return;
-  const W = box.clientWidth, H = box.clientHeight;
+  updatePreviewMeta();
+  const W = box.clientWidth || 320, H = box.clientHeight || 240;
   cadCtx.clearRect(0, 0, W, H);
 
   const d = getDesign();
-  const c = appState.calc;
-  const cx = W * 0.5, cy = H * 0.52;
-  const span = Math.max(d.widthCm, d.heightCm * 1.4, 30);
-  const sc = (Math.min(W * 0.72, H * 0.65) / span) * appState.cam.zoom;
-  const floorY = d.heightCm * 0.52;
+  const c = appState.calc || {};
+  const cx = W * 0.5, cy = H * 0.55;
+  const hFit = appState.flags.human ? (H * 0.66) / 175 : (H * 0.6) / Math.max(d.heightCm, 8);
+  const sc = Math.min((W * 0.84) / Math.max(d.widthCm, 8), hFit) * appState.cam.zoom;
+  const depthCm = d.depthMm / 10;
+  const z0 = -depthCm * 0.5;
+  const z1 = depthCm * 0.5;
+  const gap = appState.flags.explode ? Math.max(6, depthCm * 1.1) : 0;
+  const groundY = d.heightCm * 0.5 + 4;
+  const orcaPct = visibleLayerRatio();
 
-  // Zemin Izgarası
-  cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.14)' : 'rgba(0,229,255,0.12)';
-  cadCtx.lineWidth = 1;
-  for (let gx = -80; gx <= 80; gx += 20) {
-    const p1 = proj(gx, floorY, -45, cx, cy, sc), p2 = proj(gx, floorY, 45, cx, cy, sc);
-    cadCtx.beginPath(); cadCtx.moveTo(p1.x, p1.y); cadCtx.lineTo(p2.x, p2.y); cadCtx.stroke();
+  /* 1) Baskı tablası + zemin */
+  if (appState.flags.plate) drawSlicerPlate(d, cx, cy, sc, groundY);
+
+  /* 2) Gölge */
+  if (appState.flags.shadow) {
+    const g = proj(0, groundY + 0.08, 0, cx, cy, sc);
+    cadCtx.save();
+    cadCtx.globalAlpha = appState.cam.day ? 0.16 : 0.34;
+    cadCtx.fillStyle = '#000';
+    cadCtx.beginPath();
+    cadCtx.ellipse(g.x, g.y, Math.max(10, d.widthCm * sc * g.p * 0.42), Math.max(4, depthCm * sc * g.p * 0.42), 0, 0, Math.PI * 2);
+    cadCtx.fill();
+    cadCtx.restore();
   }
 
-  // 175 cm İnsan Ölçek Referansı
+  /* 3) 175 cm insan ölçeği */
   if (appState.flags.human) {
-    const hx = -d.widthCm * 0.5 - 24;
-    const hHead = proj(hx, floorY - 165, 0, cx, cy, sc);
-    const hNeck = proj(hx, floorY - 142, 0, cx, cy, sc);
-    const hHip = proj(hx, floorY - 92, 0, cx, cy, sc);
-    const hFL = proj(hx - 7, floorY, 0, cx, cy, sc);
-    const hFR = proj(hx + 7, floorY, 0, cx, cy, sc);
-    cadCtx.strokeStyle = appState.cam.day ? '#1e293b' : '#94a3b8';
+    const hx = -Math.max(d.widthCm, 30) * 0.5 - 16;
+    const hHead = proj(hx, groundY - 162, -depthCm * 0.5, cx, cy, sc);
+    const hNeck = proj(hx, groundY - 139, -depthCm * 0.5, cx, cy, sc);
+    const hHip = proj(hx, groundY - 89, -depthCm * 0.5, cx, cy, sc);
+    const hFL = proj(hx - 6, groundY, -depthCm * 0.5, cx, cy, sc);
+    const hFR = proj(hx + 6, groundY, -depthCm * 0.5, cx, cy, sc);
+    cadCtx.save();
+    cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.65)' : 'rgba(148,163,184,0.8)';
     cadCtx.lineWidth = 2;
     cadCtx.beginPath();
-    cadCtx.arc(hHead.x, hHead.y, Math.max(4, 9 * hHead.p * (sc / 2.2)), 0, Math.PI * 2);
+    cadCtx.arc(hHead.x, hHead.y, Math.max(3, 8 * hHead.p * (sc / 2.2)), 0, Math.PI * 2);
     cadCtx.moveTo(hNeck.x, hNeck.y); cadCtx.lineTo(hHip.x, hHip.y);
     cadCtx.lineTo(hFL.x, hFL.y); cadCtx.moveTo(hHip.x, hHip.y); cadCtx.lineTo(hFR.x, hFR.y);
     cadCtx.stroke();
     cadCtx.fillStyle = appState.cam.day ? '#0f172a' : '#cbd5e1';
-    cadCtx.font = 'bold 10px Inter';
-    cadCtx.fillText('175 cm', hHead.x - 16, hHead.y - 12);
-  }
-
-  const depthCm = d.depthMm / 10;
-  const gap = appState.flags.explode ? Math.max(12, depthCm * 1.4) : 0;
-  const chars = d.text.split('');
-  const step = d.widthCm / Math.max(1, chars.length);
-  const layerH = numVal('inpLayerHeight', 0.2);
-  const totalLayers = Math.max(10, Math.round(d.depthMm / Math.max(0.08, layerH)));
-  const orcaPct = appState.flags.orca ? (Number($('orcaLayerSlider').value) / 100) : 1.0;
-  if (appState.flags.orca) {
-    const curL = Math.max(1, Math.round(totalLayers * orcaPct));
-    $('orcaLayerLabel').textContent = `Katman: ${curL} / ${totalLayers} (${(d.depthMm * orcaPct).toFixed(1)} mm)`;
-  }
-
-  const slices = appState.flags.orca ? 18 : 11;
-  const z0 = -depthCm * 0.5;
-
-  renderTextPlane(chars, step, d, cx, cy, sc, z0 - gap, '#0f172a', false, profileScale(0, d.profileEffect));
-
-  const maxSlice = Math.max(1, Math.floor(slices * orcaPct));
-  for (let i = 0; i <= maxSlice; i++) {
-    const t = i / slices;
-    if (appState.flags.section && t > 0.55) continue;
-    const zPos = z0 + t * depthCm;
-    let col = shadeColor(d.bodyColor, -15 + i * 2);
-    if (appState.flags.orca) col = (i === maxSlice) ? '#ff9100' : (i % 2 === 0 ? '#ffee58' : '#ff5252');
-    renderTextPlane(chars, step, d, cx, cy, sc, zPos, col, false, profileScale(t, d.profileEffect));
-  }
-
-  if (c && c.partsPerChar > 1) {
-    const segs = Math.min(c.partsPerChar, 5);
-    for (let s = 1; s < segs; s++) {
-      const sx = -d.widthCm * 0.5 + (d.widthCm / segs) * s;
-      const pT = proj(sx, -d.heightCm * 0.5, 0, cx, cy, sc);
-      const pB = proj(sx, d.heightCm * 0.5, 0, cx, cy, sc);
-      const pMid = proj(sx, 0, 0, cx, cy, sc);
-      cadCtx.save();
-      cadCtx.setLineDash([4, 4]);
-      cadCtx.strokeStyle = '#ffab00';
-      cadCtx.lineWidth = 1.5;
-      cadCtx.beginPath(); cadCtx.moveTo(pT.x, pT.y); cadCtx.lineTo(pB.x, pB.y); cadCtx.stroke();
-      cadCtx.fillStyle = '#00e5ff';
-      cadCtx.beginPath(); cadCtx.arc(pMid.x, pMid.y, 4, 0, Math.PI * 2); cadCtx.fill();
-      cadCtx.restore();
-    }
-  }
-
-  if (appState.flags.led && d.ledType !== 'none' && orcaPct > 0.5) {
-    const zLed = z0 + depthCm * 0.56 + gap * 0.45;
-    cadCtx.save();
-    cadCtx.shadowColor = d.ledColor;
-    cadCtx.shadowBlur = appState.cam.day ? 6 : 18;
-    renderTextPlane(chars, step, d, cx, cy, sc, zLed, d.ledColor, true, 0.72 * profileScale(0.56, d.profileEffect));
+    cadCtx.font = 'bold 10px Inter, sans-serif';
+    cadCtx.fillText('175 cm', hHead.x - 16, hHead.y - 11);
     cadCtx.restore();
   }
 
-  if (!appState.flags.section && !appState.flags.orca) {
-    const zFront = z0 + depthCm + gap;
+  /* 4) Gövde: arka kapaktan öne doğru dilimler */
+  const slices = clamp(Math.round(d.depthMm / 3), 10, 26);
+  const maxT = appState.flags.section ? 0.55 : orcaPct;
+
+  drawGlyphPlane(d, cx, cy, sc, z0 - gap - 0.35, appState.cam.day ? '#475569' : '#0a0f18', { outline: false });
+
+  for (let i = 0; i <= slices; i++) {
+    const t = i / slices;
+    if (t > maxT + 0.0001) break;
+    const z = z0 + t * depthCm;
+    const prof = profileScale(t, d.profileEffect);
+    let col;
+    if (appState.flags.orca) {
+      const cut = (i === slices) || Math.abs(t - maxT) < 0.02;
+      col = cut && orcaPct < 0.995 ? '#ff5252' : slicerSliceColor(d, t);
+    } else {
+      col = slicerSliceColor(d, t);
+    }
+    drawGlyphPlane(d, cx, cy, sc, z, col, { outline: false, solid: true, xScale: prof });
+  }
+
+  /* 5) İç LED modülleri */
+  if (appState.flags.led && d.ledType !== 'none' && !appState.flags.section && orcaPct > 0.45) {
+    const zLed = z0 + depthCm * 0.55;
+    cadCtx.save();
+    cadCtx.globalAlpha = appState.flags.orca ? 0.45 : 0.9;
+    drawGlyphPlane(d, cx, cy, sc, zLed, d.ledColor, { led: true, xScale: profileScale(0.55, d.profileEffect) });
+    cadCtx.restore();
+  }
+
+  /* 6) Ön kapak */
+  if (appState.flags.cap && !appState.flags.section && orcaPct > 0.995) {
+    const zFront = z1 + gap;
     cadCtx.save();
     if (appState.flags.led && d.ledType !== 'none') {
       cadCtx.shadowColor = d.ledColor;
-      cadCtx.shadowBlur = appState.cam.day ? 4 : 22;
+      cadCtx.shadowBlur = appState.cam.day ? 4 : 16;
     }
-    renderTextPlane(chars, step, d, cx, cy, sc, zFront, d.faceColor, false, profileScale(1, d.profileEffect));
+    const faceCol = appState.flags.orca ? '#ff9d3c' : d.faceColor;
+    drawGlyphPlane(d, cx, cy, sc, zFront, faceCol, { outline: false, solid: true, xScale: profileScale(1, d.profileEffect) });
     cadCtx.restore();
-    if (d.pattern && d.pattern !== 'none') drawSurfacePattern(d, cx, cy, sc, zFront, chars, step);
   }
 
-  drawMountHardware(d, cx, cy, sc, z0 - gap);
-  drawSvgLogoOverlay(d, cx, cy, sc, z0, depthCm, gap);
+  /* 7) Parça ekleri (geçme) */
+  if (c && c.partsPerChar > 1) {
+    const segs = Math.min(c.partsPerChar, 5);
+    const zf = z1 + gap + 0.05;
+    cadCtx.save();
+    cadCtx.setLineDash([4, 4]);
+    cadCtx.strokeStyle = 'rgba(255,171,0,0.9)';
+    cadCtx.lineWidth = 1.3;
+    for (let s = 1; s < segs; s++) {
+      const sx = -d.widthCm * 0.5 + (d.widthCm / segs) * s;
+      const a = proj(sx, -d.heightCm * 0.5, zf, cx, cy, sc);
+      const b = proj(sx, d.heightCm * 0.5, zf, cx, cy, sc);
+      cadCtx.beginPath(); cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.stroke();
+    }
+    cadCtx.restore();
+  }
+
+  /* 8) Yüklenen logo / model */
+  drawSvgLogoOverlay(d, cx, cy, sc, z1 + gap + 0.15);
   drawModelWireframe(d, cx, cy, sc);
-  if (appState.flags.dims) drawDims(d, cx, cy, sc, z0 - gap);
+
+  /* 9) Ölçüler */
+  if (appState.flags.dims) drawDims(d, cx, cy, sc, z1 + gap);
+
+  /* 10) Eksen göstergesi */
+  drawAxisGizmo(cx, cy, sc);
 }
 
-/* Ön izlemede gerçek ölçü çizgileri (genişlik / yükseklik) */
+/* Eksen göstergesi (X kırmızı, Y yeşil, Z mavi) */
+function drawAxisGizmo(cx, cy, sc) {
+  const W = cadCanvas.clientWidth || 320, H = cadCanvas.clientHeight || 240;
+  const ox = 26, oy = H - 24;
+  const len = 18;
+  const dir = (dx, dy, dz) => {
+    const o = proj(0, 0, 0, 0, 0, 1);
+    const p = proj(dx, dy, dz, 0, 0, 1);
+    return { x: p.x - o.x, y: p.y - o.y };
+  };
+  const ax = dir(1, 0, 0), ay = dir(0, -1, 0), az = dir(0, 0, 1);
+  cadCtx.save();
+  cadCtx.lineWidth = 2;
+  cadCtx.lineCap = 'round';
+  const items = [
+    { d: ax, c: '#ff5252', t: 'X' },
+    { d: ay, c: '#00e676', t: 'Y' },
+    { d: az, c: '#40c4ff', t: 'Z' }
+  ];
+  items.forEach(it => {
+    cadCtx.strokeStyle = it.c;
+    cadCtx.beginPath();
+    cadCtx.moveTo(ox, oy);
+    cadCtx.lineTo(ox + it.d.x * len, oy + it.d.y * len);
+    cadCtx.stroke();
+    cadCtx.fillStyle = it.c;
+    cadCtx.font = 'bold 8px Inter, sans-serif';
+    cadCtx.fillText(it.t, ox + it.d.x * (len + 5) - 2, oy + it.d.y * (len + 5) + 3);
+  });
+  cadCtx.restore();
+}
+
+/* Ön izlemede gerçek ölçü çizgileri */
 function drawDims(d, cx, cy, sc, zRef) {
   const ink = appState.cam.day ? 'rgba(15,23,42,0.7)' : 'rgba(148,163,184,0.85)';
   const half = d.widthCm / 2;
@@ -2154,10 +2591,9 @@ function drawDims(d, cx, cy, sc, zRef) {
   cadCtx.strokeStyle = ink;
   cadCtx.fillStyle = ink;
   cadCtx.lineWidth = 1;
-  cadCtx.font = 'bold 10px Inter';
+  cadCtx.font = 'bold 10px Inter, sans-serif';
 
-  // Genişlik çizgisi (harflerin altında)
-  const yW = -d.heightCm * 0.5 - Math.max(6, d.heightCm * 0.12);
+  const yW = -d.heightCm * 0.5 - Math.max(6, d.heightCm * 0.14);
   const a = proj(-half, yW, zRef, cx, cy, sc);
   const b = proj(half, yW, zRef, cx, cy, sc);
   cadCtx.beginPath();
@@ -2168,7 +2604,6 @@ function drawDims(d, cx, cy, sc, zRef) {
   cadCtx.textAlign = 'center';
   cadCtx.fillText(`${d.widthCm} cm`, (a.x + b.x) / 2, a.y + 14);
 
-  // Yükseklik çizgisi (harflerin solunda)
   const a2 = proj(-half - 4, -d.heightCm * 0.5, zRef, cx, cy, sc);
   const b2 = proj(-half - 4, d.heightCm * 0.5, zRef, cx, cy, sc);
   cadCtx.beginPath();
@@ -2181,108 +2616,10 @@ function drawDims(d, cx, cy, sc, zRef) {
   cadCtx.restore();
 }
 
-/* Yüzey deseni: ön yüzde kabartma noktaları (STL kapağında gerçek kabartma) */
-function drawSurfacePattern(d, cx, cy, sc, zFront, chars, step) {
-  const gapMm = Math.max(3, d.patternScale);
-  const cols = Math.max(2, Math.floor((d.widthCm * 10) / gapMm));
-  const rows = Math.max(2, Math.floor((d.heightCm * 10) / gapMm));
-  cadCtx.save();
-  cadCtx.globalAlpha = appState.cam.day ? 0.30 : 0.42;
-  cadCtx.fillStyle = d.faceColor;
-  const rBase = Math.max(0.8, Math.min(3.2, (sc * gapMm) / 26));
-  for (let i = 0; i < cols; i++) {
-    for (let j = 0; j < rows; j++) {
-      const xMm = (i + 0.5) * gapMm - (d.widthCm * 10) / 2;
-      const yMm = (d.heightCm * 10) / 2 - (j + 0.5) * gapMm;
-      const u = patternUnit(d.pattern, xMm, yMm, gapMm);
-      if (u < 0.18) continue;
-      const p = proj(xMm / 10, yMm / 10, zFront + 0.05, cx, cy, sc);
-      cadCtx.beginPath();
-      cadCtx.arc(p.x, p.y, rBase * (0.45 + u * 0.75), 0, Math.PI * 2);
-      cadCtx.fill();
-    }
-  }
-  cadCtx.restore();
-}
-
-/* Montaj ayakları, birleştirici kuşak ve duvar halkası (arka görünüm) */
-function drawMountHardware(d, cx, cy, sc, zBack) {
-  if (d.feetCount <= 0 && !d.wallRing && !d.belt) return;
-  const ink = appState.cam.day ? 'rgba(15,23,42,0.55)' : 'rgba(148,163,184,0.7)';
-  cadCtx.save();
-  cadCtx.strokeStyle = ink;
-  cadCtx.fillStyle = appState.cam.day ? 'rgba(15,23,42,0.12)' : 'rgba(0,229,255,0.10)';
-  cadCtx.lineWidth = 1.2;
-  const zf = zBack - 0.4;
-  const footW = Math.max(4, d.heightCm * 0.16);
-  const footH = d.footHeight / 10;
-  const yFoot = -d.heightCm * 0.5 - footH * 0.5;
-  for (let i = 0; i < d.feetCount; i++) {
-    const fx = -d.widthCm * 0.5 + (d.widthCm * (i + 0.5)) / d.feetCount;
-    const corners = [
-      proj(fx - footW / 2, yFoot - footH / 2, zf, cx, cy, sc),
-      proj(fx + footW / 2, yFoot - footH / 2, zf, cx, cy, sc),
-      proj(fx + footW / 2, yFoot + footH / 2, zf, cx, cy, sc),
-      proj(fx - footW / 2, yFoot + footH / 2, zf, cx, cy, sc)
-    ];
-    cadCtx.beginPath();
-    cadCtx.moveTo(corners[0].x, corners[0].y);
-    for (let k = 1; k < 4; k++) cadCtx.lineTo(corners[k].x, corners[k].y);
-    cadCtx.closePath();
-    cadCtx.fill(); cadCtx.stroke();
-  }
-  if (d.belt) {
-    const a = proj(-d.widthCm * 0.5, d.heightCm * 0.1, zf, cx, cy, sc);
-    const b = proj(d.widthCm * 0.5, d.heightCm * 0.1, zf, cx, cy, sc);
-    cadCtx.setLineDash([6, 4]);
-    cadCtx.beginPath(); cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.stroke();
-    cadCtx.setLineDash([]);
-  }
-  if (d.wallRing) {
-    const r = Math.min(d.widthCm, d.heightCm) * 0.16;
-    const c0 = proj(d.widthCm * 0.5 - r - 4, d.heightCm * 0.5 - r - 4, zf, cx, cy, sc);
-    cadCtx.beginPath(); cadCtx.arc(c0.x, c0.y, Math.max(3, r * sc * c0.p * 0.5), 0, Math.PI * 2); cadCtx.stroke();
-  }
-  cadCtx.restore();
-}
-
-/* Gerçek 3B dönüş: harf düzlemi yaw/pitch ile eğilir, sadece yatay daralma değil */
-function renderTextPlane(chars, step, d, cx, cy, sc, zPos, color, isLed, scaleMul) {
-  const { yaw, pitch } = appState.cam;
-  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
-  const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  chars.forEach((ch, i) => {
-    const wx = -d.widthCm * 0.5 + step * (i + 0.5);
-    const pt = proj(wx, 0, zPos, cx, cy, sc);
-    const px = Math.max(6, d.heightCm * sc * pt.p * scaleMul);
-    cadCtx.save();
-    cadCtx.transform(cyaw, -syaw * sp, 0, cp, pt.x, pt.y);
-    cadCtx.font = `900 ${px}px "${d.font}", sans-serif`;
-    cadCtx.textAlign = 'center';
-    cadCtx.textBaseline = 'middle';
-    if (isLed) {
-      cadCtx.setLineDash([3, 5]);
-      cadCtx.lineWidth = Math.max(1.5, px * 0.05);
-      cadCtx.strokeStyle = color;
-      cadCtx.strokeText(ch, 0, 0);
-    } else {
-      cadCtx.fillStyle = color;
-      cadCtx.fillText(ch, 0, 0);
-      if (appState.flags.orca) {
-        cadCtx.lineWidth = 0.8;
-        cadCtx.strokeStyle = 'rgba(0,0,0,0.45)';
-        cadCtx.strokeText(ch, 0, 0);
-      }
-    }
-    cadCtx.restore();
-  });
-}
-
 /* Yüklenen SVG logo ön yüze yerleşir */
-function drawSvgLogoOverlay(d, cx, cy, sc, z0, depthCm, gap) {
+function drawSvgLogoOverlay(d, cx, cy, sc, zFront) {
   const img = appState.svgLogoImg;
-  if (!img || appState.flags.orca || appState.flags.section) return;
-  const zFront = z0 + depthCm + gap + 0.15;
+  if (!img || appState.flags.section) return;
   const p = proj(0, 0, zFront, cx, cy, sc);
   const hPx = Math.max(18, d.heightCm * sc * p.p * 0.9);
   const wPx = hPx * (img.width / Math.max(1, img.height));
@@ -2313,31 +2650,32 @@ function drawModelWireframe(d, cx, cy, sc) {
   });
   cadCtx.setLineDash([]);
   cadCtx.fillStyle = appState.cam.day ? '#0369a1' : '#7dd3fc';
-  cadCtx.font = 'bold 9px Inter';
+  cadCtx.font = 'bold 9px Inter, sans-serif';
   cadCtx.fillText('Yüklenen model: ' + s.x.toFixed(0) + '×' + s.y.toFixed(0) + '×' + s.z.toFixed(0) + ' mm', pts[4].x, pts[4].y - 6);
   cadCtx.restore();
 }
 
 function shadeColor(hex, pct) {
-  const n = parseInt(hex.replace('#', ''), 16);
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  if (!isFinite(n)) return hex;
   const r = Math.min(255, Math.max(0, (n >> 16) + pct));
   const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + pct));
   const b = Math.min(255, Math.max(0, (n & 255) + pct));
   return `rgb(${r},${g},${b})`;
 }
 
-/* Dokunmatik 360° Sürükleme & Pinch Zoom */
+/* Dokunmatik: sürükle = döndür, iki parmak = yakınlaştır, tekerlek = zoom */
 let isDrag = false, lx = 0, ly = 0, pDist = 0;
 cadCanvas.addEventListener('pointerdown', e => {
   isDrag = true; lx = e.clientX; ly = e.clientY;
-  appState.flags.spin = false;
-  $('btnSpin').classList.remove('active');
+  if (appState.flags.spin) setFlag('spin', false);
 });
 window.addEventListener('pointerup', () => isDrag = false);
+window.addEventListener('pointercancel', () => isDrag = false);
 cadCanvas.addEventListener('pointermove', e => {
   if (!isDrag) return;
   appState.cam.yaw += (e.clientX - lx) * 0.012;
-  appState.cam.pitch = clamp(appState.cam.pitch + (e.clientY - ly) * 0.01, -1.35, 1.35);
+  appState.cam.pitch = clamp(appState.cam.pitch + (e.clientY - ly) * 0.01, -1.45, 1.45);
   lx = e.clientX; ly = e.clientY;
   draw3DScene();
 });
@@ -2345,20 +2683,40 @@ cadCanvas.addEventListener('touchmove', e => {
   if (e.touches.length === 2) {
     const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     if (pDist > 0) {
-      appState.cam.zoom = clamp(appState.cam.zoom * (dist / pDist), 0.45, 2.6);
+      appState.cam.zoom = clamp(appState.cam.zoom * (dist / pDist), 0.45, 2.8);
       draw3DScene();
     }
     pDist = dist;
   }
 }, { passive: true });
 cadCanvas.addEventListener('touchend', () => pDist = 0);
+cadCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  appState.cam.zoom = clamp(appState.cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08), 0.45, 2.8);
+  draw3DScene();
+}, { passive: false });
 
 function animLoop() {
   if (appState.flags.spin) {
-    appState.cam.yaw += 0.016;
+    appState.cam.yaw += 0.012;
     draw3DScene();
   }
   requestAnimationFrame(animLoop);
+}
+
+function updatePreviewMeta() {
+  const d = getDesign();
+  const total = totalLayerCount();
+  const pct = visibleLayerRatio();
+  const cur = Math.max(1, Math.round(total * pct));
+  const pill = $('layerPill');
+  if (pill) {
+    pill.textContent = appState.flags.orca
+      ? `Katman ${cur} / ${total} · ${(d.depthMm * pct).toFixed(1)} mm`
+      : `Katı model · ${d.depthMm} mm`;
+  }
+  const lbl = $('orcaLayerLabel');
+  if (lbl) lbl.textContent = `Katman: ${cur} / ${total} (${(d.depthMm * pct).toFixed(1)} mm)`;
 }
 
 /* --- ORCA TABLA YERLEŞİMİ (gerçek yerleştirme) --- */
