@@ -49,6 +49,10 @@
       padding-bottom: 92px;
     }
 
+    body.showcase-mode .editor-only {
+      display: none !important;
+    }
+
     .topbar {
       position: sticky;
       top: 0;
@@ -331,6 +335,7 @@
 
     input[type="text"],
     input[type="number"],
+    input[type="password"],
     select {
       width: 100%;
       padding: 11px 12px;
@@ -437,7 +442,8 @@
       color: #cbd5e1;
     }
 
-    .breakdown-box {
+    .breakdown-box,
+    .scenario-box {
       margin-top: 12px;
       background: var(--bg-canvas);
       border: 1px solid var(--border);
@@ -475,14 +481,6 @@
       color: var(--navy);
     }
 
-    .scenario-box {
-      margin-top: 12px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
     .scenario-buttons {
       display: flex;
       gap: 6px;
@@ -494,6 +492,44 @@
       font-size: 0.78rem;
       color: var(--slate);
       font-weight: 600;
+    }
+
+    .jobs-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .job-row {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+    }
+
+    .job-status {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--tech-blue-soft);
+      color: var(--tech-blue);
+    }
+
+    .job-status.approved {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .job-status.changes {
+      background: var(--warn-bg);
+      color: var(--warn-text);
     }
 
     .settings-panel {
@@ -644,6 +680,7 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -655,7 +692,7 @@
         <div class="brand-sub">3D KANAL HARF & ASES SİSTEMİ</div>
       </div>
     </div>
-    <span class="badge-cad">KRAX • ASES Adım 4</span>
+    <span class="badge-cad" id="modeBadge">KRAX • Supabase Adım 5</span>
   </header>
 
   <main class="container">
@@ -677,11 +714,11 @@
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">3D Harf, Tabla & Parça Önizleme</h2>
+        <h2 class="card-title">3D Harf, Tabla & Vitrin Önizleme</h2>
         <span class="card-tag" id="dimHud">300 × 60 mm</span>
       </div>
 
-      <div class="preset-row no-print" id="presetButtons">
+      <div class="preset-row no-print editor-only" id="presetButtons">
         <button type="button" class="preset-btn" data-preset="indoor">İç Mekân</button>
         <button type="button" class="preset-btn active" data-preset="outdoor">Dış Mekân Dayanıklı</button>
         <button type="button" class="preset-btn" data-preset="halo">Arkadan Halo</button>
@@ -697,8 +734,8 @@
         <span class="viewport-hint">Döndür: 1 parmak • Yakınlaştır: 2 parmak</span>
         <div class="viewport-controls">
           <button type="button" class="btn-mini active" id="btnLedToggle">LED Açık</button>
-          <button type="button" class="btn-mini" id="btnExplodeToggle">Parça Ayrımı</button>
-          <button type="button" class="btn-mini" id="btnBedViewToggle">Tabla Dizimi</button>
+          <button type="button" class="btn-mini editor-only" id="btnExplodeToggle">Parça Ayrımı</button>
+          <button type="button" class="btn-mini editor-only" id="btnBedViewToggle">Tabla Dizimi</button>
         </div>
       </div>
 
@@ -722,7 +759,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card editor-only">
       <div class="card-header">
         <h2 class="card-title">Tabela, Slicer & ASES Parametreleri</h2>
         <span class="card-tag">Maliyet & Teklif</span>
@@ -886,7 +923,7 @@
         </div>
       </div>
 
-      <div class="breakdown-box">
+      <div class="breakdown-box editor-only">
         <div class="breakdown-title">ASES Maliyet Kırılımı (TL Karşılığı)</div>
         <div class="breakdown-list">
           <div class="breakdown-item"><span>Filament + Fire:</span><strong id="bdFilament">₺0</strong></div>
@@ -896,7 +933,7 @@
         </div>
       </div>
 
-      <div class="scenario-box no-print">
+      <div class="scenario-box no-print editor-only">
         <div class="breakdown-title">"Ne Olursa?" Senaryo & Başa Baş Simülasyonu</div>
         <div class="scenario-buttons">
           <button type="button" class="btn-mini active" data-scenario="base">Mevcut Plan</button>
@@ -907,12 +944,12 @@
         <div class="scenario-note" id="scenarioNote">Senaryo: Mevcut atölye katsayıları uygulanıyor.</div>
       </div>
 
-      <div class="card-header no-print" style="margin-top:14px; margin-bottom:0; padding-bottom:0; border-bottom:none;">
+      <div class="card-header no-print editor-only" style="margin-top:14px; margin-bottom:0; padding-bottom:0; border-bottom:none;">
         <span class="card-title" style="font-size:0.86rem;">Fiyat, Kargo, Etüv & Kur Katsayıları</span>
         <button type="button" class="btn-mini" id="btnToggleSettings">Katsayıları Düzenle</button>
       </div>
 
-      <div class="settings-panel no-print" id="settingsPanel">
+      <div class="settings-panel no-print editor-only" id="settingsPanel">
         <div class="form-grid">
           <div class="form-group">
             <label for="cfgAsaPrice">ASA Kg Fiyatı (₺)</label>
@@ -970,7 +1007,45 @@
       </div>
     </section>
 
-    <section class="card span-2 no-print">
+    <section class="card span-2 no-print" id="supabaseSection">
+      <div class="card-header">
+        <h2 class="card-title">Supabase İş Takibi & Müşteri Vitrini</h2>
+        <span class="card-tag" id="sbStatusTag">Yerel Mod</span>
+      </div>
+
+      <div class="form-grid editor-only">
+        <div class="form-group">
+          <label for="sbUrl">Supabase Proje URL</label>
+          <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div class="form-group">
+          <label for="sbKey">Supabase Anon / Publishable Key</label>
+          <input type="password" id="sbKey" placeholder="eyJ... veya sb_publishable_..." />
+        </div>
+        <div class="form-group">
+          <label for="staffPin">Atölye / Müşteri PIN</label>
+          <input type="password" inputmode="decimal" id="staffPin" placeholder="Örn: 1234" />
+        </div>
+        <div class="form-group">
+          <label for="customerNoteInput">Müşteri / İş Notu</label>
+          <input type="text" id="customerNoteInput" placeholder="Montaj veya revize notu..." />
+        </div>
+      </div>
+
+      <div class="scenario-buttons" style="margin-top:12px;">
+        <button type="button" class="btn-mini active editor-only" id="btnSaveJob">İşi Kaydet / Senkronla</button>
+        <button type="button" class="btn-mini editor-only" id="btnRefreshJobs">İşleri Yenile</button>
+        <button type="button" class="btn-mini" id="btnApproveJob">Müşteri Onayı Ver ✓</button>
+        <button type="button" class="btn-mini" id="btnRequestChanges">Değişiklik İste</button>
+        <button type="button" class="btn-mini" id="btnToggleShowcase">Vitrin Görünümü</button>
+      </div>
+
+      <div class="scenario-note" id="sbFeedback">Hazır: Mevcut teklif kaydı iş listesine eklenebilir veya vitrin bağlantısı açılabilir.</div>
+
+      <div class="jobs-list" id="jobsList"></div>
+    </section>
+
+    <section class="card span-2 no-print editor-only">
       <div class="card-header">
         <h2 class="card-title">KRAX Üretim, Tavlama & Kargo Standartları</h2>
         <span class="card-tag">Atölye Esasları</span>
@@ -981,8 +1056,8 @@
           <div class="std-text">ASA ve PAHT-CF harflerde iç gerilimi azaltmak için etüv gücü (W), süre ve parti bazlı tavlama maliyeti hesaba katılır.</div>
         </div>
         <div class="std-box">
-          <div class="std-heading">Hacimsel Desi & Başa Baş Kontrolü</div>
-          <div class="std-text">Kutu hacmi (cm³ / 3000) üzerinden desi hesabı yapılır; sabit tasarım ve hazırlık giderini karşılayan başa baş adedi gösterilir.</div>
+          <div class="std-heading">Hacimsel Desi & Müşteri Onay Akışı</div>
+          <div class="std-text">Kutu hacmi (cm³ / 3000) üzerinden desi hesabı yapılır; kayıtlı işler müşteri vitrininde onay veya revize notuyla güncellenir.</div>
         </div>
       </div>
     </section>
@@ -996,6 +1071,8 @@
 
   <script>
     const STORAGE_KEY = "krax_ases_config_v2";
+    const JOBS_LOCAL_KEY = "krax_jobs_local_v1";
+    const SB_CONF_KEY = "krax_sb_conf_v1";
 
     const DEFAULT_CONFIG = {
       asaPrice: 1150,
@@ -1054,8 +1131,58 @@
       ledColor: "#38bdf8",
       plateCount: 1,
       splitCount: 1,
+      activeQuoteCode: "KRAX-101",
       lastSummary: {}
     };
+
+    let jobsCache = [];
+    let sbClient = null;
+
+    function loadSbConf() {
+      try {
+        return JSON.parse(localStorage.getItem(SB_CONF_KEY) || "{}") || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveSbConf() {
+      const url = document.getElementById("sbUrl").value.trim();
+      const key = document.getElementById("sbKey").value.trim();
+      const pin = document.getElementById("staffPin").value.trim();
+      try {
+        localStorage.setItem(SB_CONF_KEY, JSON.stringify({ url, key, pin }));
+      } catch (e) {}
+      initSupabaseClient(url, key);
+    }
+
+    function initSupabaseClient(url, key) {
+      const tag = document.getElementById("sbStatusTag");
+      if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
+        try {
+          sbClient = window.supabase.createClient(url, key);
+          tag.textContent = "Supabase Bağlı";
+          return;
+        } catch (e) {}
+      }
+      sbClient = null;
+      tag.textContent = "Yerel Mod";
+    }
+
+    function loadLocalJobs() {
+      try {
+        const list = JSON.parse(localStorage.getItem(JOBS_LOCAL_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalJobs(list) {
+      try {
+        localStorage.setItem(JOBS_LOCAL_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
 
     const CHAR_WIDTH_MAP = {
       W: 1.35, M: 1.30, Q: 1.18, O: 1.14, G: 1.12,
@@ -1377,7 +1504,6 @@
       const designOpt = designSelect.options[designSelect.selectedIndex];
       const designFee = Number(designOpt.dataset.fee) || 0;
 
-      // Senaryo çarpanları
       let wastePctEff = config.wastePct;
       let fxMult = 1.0;
       let effectiveQty = state.qty;
@@ -1415,7 +1541,6 @@
       const totalGrossWeightGrams = unitGrossWeightGrams * effectiveQty;
       const totalNetWeightGrams = unitNetWeightGrams * effectiveQty;
 
-      // Hacimsel Desi hesabı (cm cinsinden kutu / 3000)
       const boxHeightCm = Math.max(12, state.heightCm + 8);
       const boxWidthCm = Math.max(15, effectiveChars * state.heightCm * 0.72 + 8);
       const boxDepthCm = Math.max(8, (state.depthMm / 10) + 6);
@@ -1457,7 +1582,6 @@
       const rawFinalPriceTry = totalProductionCost / divisor;
       const finalPriceTry = Math.round(rawFinalPriceTry / 10) * 10;
 
-      // Başa baş satış adedi (sabit tasarım + sabit hazırlık payı / birim katkı)
       const unitVarCost = Math.max(1, (totalProductionCost - designFee) / effectiveQty);
       const unitPriceEst = finalPriceTry / effectiveQty;
       const unitContribution = Math.max(1, unitPriceEst - unitVarCost);
@@ -1491,6 +1615,8 @@
         heightCm: state.heightCm,
         depthMm: state.depthMm,
         wallMm: state.wallMm,
+        filamentCode: filCode,
+        ledColor: state.ledColor,
         bedSizeMm: state.bedSizeMm,
         plateCount: state.plateCount,
         splitCount: state.splitCount,
@@ -1512,6 +1638,125 @@
       };
 
       drawPreview();
+    }
+
+    function statusLabel(st) {
+      if (st === "approved") return "Onaylandı";
+      if (st === "changes_requested") return "Değişiklik İstendi";
+      return "Onay Bekliyor";
+    }
+
+    function renderJobsList() {
+      const box = document.getElementById("jobsList");
+      if (!jobsCache.length) {
+        box.innerHTML = `<div class="job-row"><span>Henüz kayıtlı iş yok. Mevcut teklifi "İşi Kaydet / Senkronla" ile ekleyebilirsin.</span></div>`;
+        return;
+      }
+      box.innerHTML = jobsCache.map(j => {
+        const cls = j.status === "approved" ? "approved" : (j.status === "changes_requested" ? "changes" : "");
+        return `
+          <div class="job-row">
+            <div>
+              <strong>${j.quote_code}</strong> • ${j.sign_text} (${j.qty} ad • ${j.height_cm} cm)
+              <div style="font-size:0.72rem;color:#64748b;">${j.total_price_text}${j.customer_note ? " • Not: " + j.customer_note : ""}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="job-status ${cls}">${statusLabel(j.status)}</span>
+              <button type="button" class="btn-mini" onclick="loadJobIntoPreview('${j.quote_code}')">Yükle</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.loadJobIntoPreview = function(code) {
+      const found = jobsCache.find(x => x.quote_code === code);
+      if (!found) return;
+      state.activeQuoteCode = found.quote_code;
+      document.getElementById("pdfQuoteNo").textContent = found.quote_code;
+      document.getElementById("signText").value = found.sign_text;
+      document.getElementById("orderQty").value = found.qty;
+      document.getElementById("orderQtyRange").value = Math.min(50, found.qty);
+      document.getElementById("letterHeight").value = found.height_cm;
+      document.getElementById("letterHeightRange").value = Math.min(150, found.height_cm);
+      document.getElementById("letterDepth").value = found.depth_mm;
+      document.getElementById("letterDepthRange").value = Math.min(150, found.depth_mm);
+      document.getElementById("wallThickness").value = found.wall_mm;
+      document.getElementById("wallThicknessRange").value = found.wall_mm;
+      document.getElementById("filamentType").value = found.filament_code || "asa";
+      state.ledColor = found.led_color || "#38bdf8";
+      document.getElementById("customerNoteInput").value = found.customer_note || "";
+      calculateQuote();
+      document.getElementById("sbFeedback").textContent = `${found.quote_code} kaydı önizlemeye yüklendi.`;
+    };
+
+    async function refreshJobs() {
+      jobsCache = loadLocalJobs();
+      if (sbClient) {
+        const { data, error } = await sbClient
+          .from("jobs")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (!error && Array.isArray(data)) {
+          jobsCache = data;
+          saveLocalJobs(data);
+        }
+      }
+      renderJobsList();
+      const params = new URLSearchParams(window.location.search);
+      const vitrinCode = params.get("vitrin");
+      if (vitrinCode) {
+        document.body.classList.add("showcase-mode");
+        document.getElementById("modeBadge").textContent = `KRAX • Müşteri Vitrini (${vitrinCode})`;
+        window.loadJobIntoPreview(vitrinCode);
+      }
+    }
+
+    async function upsertJobRecord(overrideStatus) {
+      const s = state.lastSummary;
+      const code = state.activeQuoteCode || ("KRAX-" + String(Date.now()).slice(-4));
+      state.activeQuoteCode = code;
+      document.getElementById("pdfQuoteNo").textContent = code;
+      const note = document.getElementById("customerNoteInput").value.trim();
+
+      const existing = jobsCache.find(j => j.quote_code === code);
+      const nextStatus = overrideStatus || (existing ? existing.status : "pending_approval");
+
+      const row = {
+        quote_code: code,
+        sign_text: s.text,
+        qty: s.qty,
+        height_cm: s.heightCm,
+        depth_mm: s.depthMm,
+        wall_mm: s.wallMm,
+        filament_code: s.filamentCode,
+        led_color: s.ledColor,
+        total_price_text: s.finalPrice,
+        status: nextStatus,
+        customer_note: note,
+        summary_json: s,
+        created_at: existing ? existing.created_at : new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      const filtered = jobsCache.filter(j => j.quote_code !== code);
+      jobsCache = [row, ...filtered];
+      saveLocalJobs(jobsCache);
+      renderJobsList();
+
+      if (sbClient) {
+        const { error } = await sbClient
+          .from("jobs")
+          .upsert(row, { onConflict: "quote_code" });
+        if (error) {
+          document.getElementById("sbFeedback").textContent = `Yerel kaydedildi; Supabase uyarısı: ${error.message}`;
+          return;
+        }
+        document.getElementById("sbFeedback").textContent = `${code} Supabase ile senkronlandı (${statusLabel(nextStatus)}).`;
+      } else {
+        document.getElementById("sbFeedback").textContent = `${code} cihazda kaydedildi (${statusLabel(nextStatus)}).`;
+      }
     }
 
     function applyWorkshopPreset(presetKey) {
@@ -1573,6 +1818,32 @@
     ].forEach(id => {
       document.getElementById(id).addEventListener("input", calculateQuote);
       document.getElementById(id).addEventListener("change", calculateQuote);
+    });
+
+    ["sbUrl", "sbKey", "staffPin"].forEach(id => {
+      document.getElementById(id).addEventListener("change", saveSbConf);
+    });
+
+    document.getElementById("btnSaveJob").addEventListener("click", () => {
+      saveSbConf();
+      upsertJobRecord();
+    });
+    document.getElementById("btnRefreshJobs").addEventListener("click", () => {
+      saveSbConf();
+      refreshJobs();
+    });
+    document.getElementById("btnApproveJob").addEventListener("click", () => {
+      upsertJobRecord("approved");
+    });
+    document.getElementById("btnRequestChanges").addEventListener("click", () => {
+      upsertJobRecord("changes_requested");
+    });
+    document.getElementById("btnToggleShowcase").addEventListener("click", () => {
+      const active = document.body.classList.toggle("showcase-mode");
+      document.getElementById("modeBadge").textContent = active
+        ? `KRAX • Müşteri Vitrini (${state.activeQuoteCode})`
+        : "KRAX • Supabase Adım 5";
+      resizeCanvas();
     });
 
     document.querySelectorAll(".preset-btn").forEach(btn => {
@@ -1650,7 +1921,7 @@
     document.getElementById("btnCopyQuote").addEventListener("click", () => {
       const s = state.lastSummary;
       const summary = [
-        "KRAX 3D Kanal Harf ASES Teklif Özeti",
+        `KRAX 3D Kanal Harf Teklif Özeti (${state.activeQuoteCode})`,
         `Metin: ${s.text} (${s.qty} adet • ${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik, ${s.wallMm} mm et)`,
         `Tabla & Plaka: ${s.bedSizeMm} mm • ${s.plateCount} Plaka (${s.splitCount} bölme, ${s.toleranceMm} mm tolerans)`,
         `Kargo & Etüv: ${s.totalDesi} Desi (₺${s.shippingCostTry}) • Etüv: ${s.annealingHours}s (${s.ovenWatts}W)`,
@@ -1680,6 +1951,11 @@
     window.addEventListener("load", () => {
       initDateMeta();
       syncInputsFromConfig();
+      const sbSaved = loadSbConf();
+      if (sbSaved.url) document.getElementById("sbUrl").value = sbSaved.url;
+      if (sbSaved.key) document.getElementById("sbKey").value = sbSaved.key;
+      if (sbSaved.pin) document.getElementById("staffPin").value = sbSaved.pin;
+      initSupabaseClient(sbSaved.url, sbSaved.key);
       init3DScene();
       bindSliderPair("orderQtyRange", "orderQty");
       bindSliderPair("letterHeightRange", "letterHeight");
@@ -1687,6 +1963,7 @@
       bindSliderPair("wallThicknessRange", "wallThickness");
       bindSliderPair("fitToleranceRange", "fitTolerance");
       calculateQuote();
+      refreshJobs();
       resizeCanvas();
     });
   </script>
