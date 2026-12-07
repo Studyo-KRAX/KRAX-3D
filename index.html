@@ -8,6 +8,9 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Audiowide&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Cinzel:wght@700;800&family=Courier+Prime:wght@700&family=Exo+2:wght@700;800&family=Lobster&family=Michroma&family=Montserrat:wght@700;800;900&family=Orbitron:wght@700;800&family=Oswald:wght@700&family=Pacifico&family=Playfair+Display:wght@700;800&family=Poppins:wght@700;800&family=Rajdhani:wght@700&family=Righteous&family=Roboto:wght@700;900&family=Teko:wght@700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #12161d;
@@ -32,17 +35,21 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.4;
       overflow-x: hidden;
     }
 
     body.day-mode {
-      --bg: #e9eef5;
+      --bg: #eef2f6;
       --card: #ffffff;
-      --inner: #f3f6fa;
+      --inner: #f8fafc;
       --border: #cbd5e1;
+      --cyan: #0284c7;
+      --violet: #7c3aed;
       --text: #0f172a;
       --muted: #475569;
+      --ok: #15803d;
+      --warn: #b45309;
     }
 
     body { padding-bottom: 84px; }
@@ -55,90 +62,129 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      background: rgba(18, 22, 29, 0.94);
+      padding: 8px 12px;
+      background: rgba(18, 22, 29, 0.95);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
 
-    body.day-mode .topbar { background: rgba(255, 255, 255, 0.94); }
+    body.day-mode .topbar { background: rgba(255, 255, 255, 0.95); }
 
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand-mark {
-      width: 34px; height: 34px; border-radius: 9px;
-      display: grid; place-items: center; font-weight: 800;
-      color: #081016; background: linear-gradient(135deg, var(--cyan), var(--violet));
+      width: 32px; height: 32px; border-radius: 8px;
+      display: grid; place-items: center; font-weight: 900; font-size: 13px;
+      color: #081016; background: linear-gradient(135deg, #00e5ff, #b400ff);
       flex-shrink: 0;
     }
-    .brand-title { font-weight: 800; font-size: 15px; white-space: nowrap; }
+    .brand-title { font-weight: 800; font-size: 14px; white-space: nowrap; }
     .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .badge {
-      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
       background: var(--inner); border: 1px solid var(--border); color: var(--cyan);
     }
 
     .vitrin-banner {
       display: none; margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px;
-      border: 1px solid rgba(0, 229, 255, 0.5); background: rgba(0, 229, 255, 0.1); font-size: 12px;
+      border: 1px solid var(--cyan); background: rgba(0, 229, 255, 0.1); font-size: 12px;
     }
     .vitrin-banner.active { display: block; }
 
-    .app-shell { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 12px; max-width: 1480px; margin: 0 auto; }
+    .app-shell { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 10px 12px; max-width: 1480px; margin: 0 auto; }
     @media (min-width: 1020px) {
-      .app-shell { grid-template-columns: 375px minmax(400px, 1fr) 375px; align-items: start; }
+      .app-shell { grid-template-columns: 375px minmax(420px, 1fr) 375px; align-items: start; }
       .col-controls { order: 1; }
-      .col-viewport { order: 2; position: sticky; top: 66px; }
+      .col-viewport { order: 2; position: sticky; top: 60px; }
       .col-summary { order: 3; }
     }
 
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px; margin-bottom: 12px;
+      border-radius: 14px; padding: 11px; margin-bottom: 10px;
     }
 
     .card-title {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-weight: 700; font-size: 14px; margin-bottom: 10px;
+      font-weight: 700; font-size: 13px; margin-bottom: 8px;
     }
     .card-title span.tag {
       font-size: 11px; font-weight: 600; color: var(--cyan);
       background: var(--inner); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
     }
 
+    /* TEMİZ 3D SAHNE */
     .viewport-box {
-      position: relative; width: 100%; height: 320px; border-radius: 12px; overflow: hidden;
-      background: radial-gradient(circle at 50% 25%, #1d2838, #0d1117 78%);
-      border: 1px solid var(--border); touch-action: none;
+      position: relative; width: 100%; height: 295px; border-radius: 12px; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1d2838, #0b0f15 82%);
+      border: 1px solid var(--border); touch-action: none; user-select: none;
     }
-    body.day-mode .viewport-box { background: radial-gradient(circle at 50% 25%, #dbeafe, #cbd5e1 80%); }
-    @media (min-width: 1020px) { .viewport-box { height: 430px; } }
+    body.day-mode .viewport-box { background: radial-gradient(circle at 50% 35%, #f1f5f9, #cbd5e1 85%); }
+    @media (min-width: 1020px) { .viewport-box { height: 420px; } }
 
-    #fallbackCanvas, #threeMount { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-    #fallbackCanvas { z-index: 2; }
-    #threeMount { z-index: 3; }
+    #sceneCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
     .vp-hud-top {
       position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5;
-      display: flex; justify-content: space-between; gap: 6px; pointer-events: none; flex-wrap: wrap;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none;
     }
     .vp-pill {
-      pointer-events: auto; background: rgba(18, 22, 29, 0.86); color: #e2e8f0;
-      border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 11px;
+      background: rgba(15, 20, 28, 0.78); color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 7px; padding: 3px 7px; font-size: 10.5px;
     }
-    .vp-controls-bottom {
-      position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 5;
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px;
+
+    /* SAĞ ALT HIZLI AÇI KÜPÜ */
+    .vp-angle-cube {
+      position: absolute; right: 8px; bottom: 8px; z-index: 6;
+      display: flex; gap: 3px; background: rgba(15, 20, 28, 0.82);
+      padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14);
     }
-    .vp-btn-group { display: flex; flex-wrap: wrap; gap: 4px; }
+    .vp-angle-cube button {
+      min-height: 24px; padding: 2px 6px; font-size: 10px; border-radius: 5px;
+      background: transparent; color: #e2e8f0; border: 1px solid transparent;
+    }
+    .vp-angle-cube button.active-angle {
+      border-color: #00e5ff; color: #00e5ff; background: rgba(0, 229, 255, 0.14);
+    }
+
+    .vp-hint-left {
+      position: absolute; left: 8px; bottom: 8px; z-index: 5;
+      font-size: 10px; color: rgba(226, 232, 240, 0.82);
+      background: rgba(15, 20, 28, 0.68); padding: 3px 7px; border-radius: 6px; pointer-events: none;
+    }
+
+    /* SAHNE ALTI YATAY KAYDIRILABİLİR TEK SATIR ARAÇ ÇUBUĞU */
+    .vp-toolbar-strip {
+      display: flex; gap: 5px; overflow-x: auto; padding: 7px 1px 2px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .vp-toolbar-strip::-webkit-scrollbar { display: none; }
+    .vp-toolbar-strip button {
+      flex: 0 0 auto; min-height: 30px; padding: 4px 9px; font-size: 11px; border-radius: 8px;
+    }
+
+    /* KOMPAKT ÖZET & TEK SATIR AKSİYONLAR */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 7px; }
+    .kpi { background: var(--inner); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; min-width: 0; }
+    .kpi .k-lbl { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi .k-val { font-size: 13.5px; font-weight: 800; color: var(--cyan); margin-top: 2px; white-space: nowrap; }
+    .kpi .k-sub { font-size: 10px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .export-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 7px;
+    }
+    .export-strip button {
+      min-height: 32px; padding: 4px 4px; font-size: 10.5px; text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
 
     .field { margin-bottom: 9px; }
     .field-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 12px; color: var(--muted); }
     .field-head strong { color: var(--text); font-weight: 600; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 
     input[type="text"], input[type="number"], input[type="password"], input[type="date"], input[type="file"], select, textarea {
       width: 100%; min-height: 36px; padding: 6px 9px; border-radius: 9px;
@@ -159,26 +205,21 @@
       font-size: 11px; font-weight: 600; cursor: pointer;
     }
     button:active { transform: scale(0.98); }
-    button.primary { background: linear-gradient(135deg, #00b8d4, #00e5ff); color: #071016; border-color: transparent; }
-    button.accent { background: rgba(180, 0, 255, 0.18); border-color: rgba(180, 0, 255, 0.55); color: #e9d5ff; }
+    button.primary { background: linear-gradient(135deg, #00b8d4, #00e5ff); color: #06121a; border-color: transparent; font-weight: 800; }
+    button.accent { background: rgba(180, 0, 255, 0.16); border-color: rgba(180, 0, 255, 0.55); color: var(--text); }
     button.active-chip { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 229, 255, 0.12); }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 8px; }
-    .kpi { background: var(--inner); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; }
-    .kpi .k-lbl { font-size: 10px; color: var(--muted); }
-    .kpi .k-val { font-size: 14px; font-weight: 800; color: var(--cyan); margin-top: 2px; }
-    .kpi .k-sub { font-size: 10px; color: var(--muted); }
-
-    .alert-box { padding: 7px 10px; border-radius: 9px; font-size: 11px; margin-bottom: 6px; border: 1px solid var(--border); background: var(--inner); }
+    .alert-box { padding: 7px 9px; border-radius: 9px; font-size: 11px; margin-top: 7px; border: 1px solid var(--border); background: var(--inner); }
     .alert-warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; background: rgba(245, 158, 11, 0.1); }
     .alert-ok { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; background: rgba(34, 197, 94, 0.08); }
-    body.day-mode .alert-warn { color: #92400e; }
-    body.day-mode .alert-ok { color: #166534; }
+    body.day-mode .alert-warn { color: #92400e; background: #fef3c7; }
+    body.day-mode .alert-ok { color: #166534; background: #dcfce7; }
 
     .table-wrap { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); background: var(--inner); margin-bottom: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th, td { padding: 6px 7px; border-bottom: 1px solid rgba(42, 52, 65, 0.65); text-align: left; white-space: nowrap; }
-    th { background: rgba(12, 17, 24, 0.6); color: var(--muted); font-weight: 700; }
+    th, td { padding: 6px 7px; border-bottom: 1px solid rgba(42, 52, 65, 0.55); text-align: left; white-space: nowrap; }
+    th { background: rgba(12, 17, 24, 0.55); color: var(--muted); font-weight: 700; }
+    body.day-mode th { background: #e2e8f0; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tr.total-row td { font-weight: 800; color: var(--cyan); background: rgba(0, 229, 255, 0.07); }
 
@@ -196,16 +237,16 @@
 
     .nav-btn {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-height: 46px; border: none; background: transparent; color: var(--muted); font-size: 11px;
+      min-height: 44px; border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
     }
-    .nav-btn.active { color: var(--cyan); background: rgba(0, 229, 255, 0.1); border-radius: 10px; }
+    .nav-btn.active { color: var(--cyan); background: rgba(0, 229, 255, 0.12); border-radius: 10px; }
 
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
 
     .toast {
-      position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 60;
-      background: #0b1118; color: #f8fafc; border: 1px solid var(--cyan); border-radius: 10px;
+      position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: #0b1118; color: #f8fafc; border: 1px solid #00e5ff; border-radius: 10px;
       padding: 8px 14px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
       transition: opacity 0.2s ease; max-width: 92vw; text-align: center;
     }
@@ -214,7 +255,7 @@
     .vitrin-locked .edit-only { display: none !important; }
 
     @media print {
-      .topbar, .bottom-nav, .vp-controls-bottom, .edit-only, .toast { display: none !important; }
+      .topbar, .bottom-nav, .vp-toolbar-strip, .vp-angle-cube, .vp-hint-left, .export-strip, .edit-only, .toast { display: none !important; }
       body { background: #fff; color: #111; padding: 0; }
       .card, .table-wrap, .kpi, .job-item { background: #fff; color: #111; border-color: #bbb; }
       .kpi .k-val, tr.total-row td { color: #0b5394; }
@@ -226,8 +267,8 @@
     <div class="brand">
       <div class="brand-mark">KX</div>
       <div style="min-width:0">
-        <div class="brand-title">KRAX · Stüdyo3D &amp; ASES</div>
-        <div class="brand-sub" id="topStatusText">iPhone 11 PWA · Yerel + Supabase Hazır</div>
+        <div class="brand-title">KRAX · 3D Kanal Harf &amp; ASES</div>
+        <div class="brand-sub" id="topStatusText">360° 3D Önizleme · Slicer · Maliyet</div>
       </div>
     </div>
     <div class="top-actions">
@@ -243,46 +284,48 @@
   </div>
 
   <main class="app-shell">
-    <!-- ORTA / ÜST: 3D ÖNİZLEME, GÖRÜNÜMLER & ÇIKTILAR -->
+    <!-- ORTA / ÜST: TEMİZ 360° 3D SAHNE & KOMPAKT ÖZET -->
     <section class="col-viewport">
       <div class="card">
-        <div class="card-title">
-          <span>3D Harf, Neon &amp; Tabla Sahnesi</span>
-          <span class="tag" id="previewModeTag">Canlı Sahne</span>
-        </div>
-
         <div class="viewport-box" id="viewportBox">
-          <canvas id="fallbackCanvas"></canvas>
-          <div id="threeMount"></div>
+          <canvas id="sceneCanvas"></canvas>
 
           <div class="vp-hud-top">
-            <div class="vp-pill" id="vpDimsHud">240×160×60 mm · 256×256 Tabla</div>
-            <div class="vp-pill" id="vpPartsHud">1 Parça · 0 Pim · 1 Tabla</div>
+            <div class="vp-pill" id="vpDimsHud">240×160×60 mm · 256 Tabla</div>
+            <div class="vp-pill" id="vpRotHud">360° · Yaw 32° · Pitch 22°</div>
           </div>
 
-          <div class="vp-controls-bottom">
-            <div class="vp-btn-group">
-              <button id="btnLedToggle" class="active-chip" onclick="toggleSceneFlag('ledOn','btnLedToggle','LED')">LED: Açık</button>
-              <button id="btnExplodeToggle" onclick="toggleSceneFlag('exploded','btnExplodeToggle','Patlatılmış')">Patlatılmış: Kapalı</button>
-              <button id="btnSectionToggle" onclick="toggleSceneFlag('sectionView','btnSectionToggle','Kesit')">Kesit: Kapalı</button>
-              <button id="btnLayerToggle" onclick="toggleSceneFlag('layerView','btnLayerToggle','Katman')">Katman: Kapalı</button>
-              <button id="btnHumanRef" onclick="toggleSceneFlag('humanRef','btnHumanRef','175cm Referans')">175cm Referans: Kapalı</button>
-              <button id="btnMeasureToggle" onclick="toggleSceneFlag('measureMode','btnMeasureToggle','Ölçüm')">Ölçüm: Kapalı</button>
-            </div>
-            <div class="vp-btn-group">
-              <button onclick="zoomStep(1.18)">+</button>
-              <button onclick="zoomStep(0.85)">-</button>
-              <button onclick="resetCameraView()">Sıfırla</button>
-              <button onclick="exportSnapshotPng()">PNG</button>
-            </div>
+          <div class="vp-hint-left">Parmağınla 360° çevir · 2 parmak yakınlaştır</div>
+
+          <div class="vp-angle-cube" title="Hızlı 3D Bakış Açıları">
+            <button id="angIso" class="active-angle" onclick="setCameraPreset('iso')">3D</button>
+            <button id="angFront" onclick="setCameraPreset('front')">Ön</button>
+            <button id="angSide" onclick="setCameraPreset('side')">Yan</button>
+            <button id="angTop" onclick="setCameraPreset('top')">Üst</button>
+            <button id="angBack" onclick="setCameraPreset('back')">Arka</button>
           </div>
         </div>
 
-        <div class="kpi-grid" style="margin-top:10px">
+        <!-- SAHNE ALTI TEK SATIR KAYDIRILABİLİR ARAÇLAR -->
+        <div class="vp-toolbar-strip">
+          <button id="btnAutoSpin" onclick="toggleAutoSpin()">360° Tur: Kapalı</button>
+          <button id="btnLedToggle" class="active-chip" onclick="toggleSceneFlag('ledOn','btnLedToggle','LED')">LED: Açık</button>
+          <button id="btnExplodeToggle" onclick="toggleSceneFlag('exploded','btnExplodeToggle','Patlatılmış')">Patlatılmış: Kapalı</button>
+          <button id="btnSectionToggle" onclick="toggleSceneFlag('sectionView','btnSectionToggle','Kesit')">Kesit: Kapalı</button>
+          <button id="btnLayerToggle" onclick="toggleSceneFlag('layerView','btnLayerToggle','Katman')">Katman: Kapalı</button>
+          <button id="btnHumanRef" onclick="toggleSceneFlag('humanRef','btnHumanRef','175cm')">175cm: Kapalı</button>
+          <button id="btnMeasureToggle" onclick="toggleSceneFlag('measureMode','btnMeasureToggle','Ölçüm')">Ölçüm: Kapalı</button>
+          <button onclick="zoomStep(1.18)">Yakın +</button>
+          <button onclick="zoomStep(0.85)">Uzak -</button>
+          <button onclick="resetCameraView()">Sıfırla</button>
+          <button onclick="exportSnapshotPng()">PNG</button>
+        </div>
+
+        <div class="kpi-grid">
           <div class="kpi">
             <div class="k-lbl">Parça / Pim</div>
             <div class="k-val" id="kpiParts">1 P · 0 Pim</div>
-            <div class="k-sub" id="kpiPlates">1 Tabla · 0.25mm</div>
+            <div class="k-sub" id="kpiPlates">1 Tabla · 0,25mm</div>
           </div>
           <div class="kpi">
             <div class="k-lbl">Birim Net Maliyet</div>
@@ -290,7 +333,7 @@
             <div class="k-sub" id="kpiFxSub">$0.00 · €0.00</div>
           </div>
           <div class="kpi">
-            <div class="k-lbl">Genel Teklif (KDV Dahil)</div>
+            <div class="k-lbl">Genel Teklif (KDV)</div>
             <div class="k-val" id="kpiGrandTotal">₺0,00</div>
             <div class="k-sub" id="kpiMethodSub">Tam Maliyet</div>
           </div>
@@ -298,12 +341,12 @@
 
         <div id="drcWarnings"></div>
 
-        <div class="check-row edit-only" style="margin-top:8px">
-          <button class="primary" onclick="exportStl()">STL İndir</button>
-          <button onclick="export3mf()">3MF İndir</button>
-          <button onclick="exportDxf()">DXF İndir</button>
-          <button onclick="exportSvgCut()">SVG Kesim İndir</button>
-          <button class="accent" onclick="exportAssemblyTemplate()">1:1 Montaj Şablonu</button>
+        <div class="export-strip edit-only">
+          <button class="primary" onclick="exportStl()">STL</button>
+          <button onclick="export3mf()">3MF</button>
+          <button onclick="exportDxf()">DXF</button>
+          <button onclick="exportSvgCut()">SVG</button>
+          <button class="accent" onclick="exportAssemblyTemplate()">1:1 Şablon</button>
         </div>
       </div>
     </section>
@@ -313,27 +356,55 @@
       <!-- SEKME 1: TASARIM -->
       <div id="tab-tasarim" class="tab-pane active">
         <div class="card">
-          <div class="card-title"><span>Harf, Dosya &amp; Ölçü</span><span class="tag">Tasarım</span></div>
-
-          <div class="field">
-            <div class="field-head"><strong>Metin ile Harf Oluşturma</strong><span>Büyük harf / tabela</span></div>
-            <input type="text" id="signText" value="KRAX" maxlength="32" oninput="onParamInput()" />
-          </div>
+          <div class="card-title"><span>Harf, Yazı Tipi &amp; Ölçü</span><span class="tag">Tasarım</span></div>
 
           <div class="grid-2">
             <div class="field">
-              <div class="field-head"><strong>SVG Yükleme</strong><span id="svgFileName">Yok</span></div>
-              <input type="file" id="svgUpload" accept=".svg,image/svg+xml" onchange="handleAssetFile('svg', this)" />
+              <div class="field-head"><strong>Metin / Harf</strong></div>
+              <input type="text" id="signText" value="KRAX" maxlength="24" oninput="onParamInput()" />
             </div>
             <div class="field">
-              <div class="field-head"><strong>STL / 3MF İçe Aktar</strong><span id="meshFileName">Yok</span></div>
-              <input type="file" id="meshUpload" accept=".stl,.3mf" onchange="handleAssetFile('mesh', this)" />
+              <div class="field-head"><strong>Yazı Fontu (22 Hazır)</strong></div>
+              <select id="fontFamily" onchange="onParamInput()">
+                <option value="Montserrat" selected>1. Montserrat ExtraBold (Modern Tabela)</option>
+                <option value="Bebas Neue">2. Bebas Neue (Dar Uzun Kutu Harf)</option>
+                <option value="Anton">3. Anton (Kalın Blok Tabela)</option>
+                <option value="Oswald">4. Oswald Bold (Dik Mimari)</option>
+                <option value="Arial Black">5. Arial Black (Klasik Kalın)</option>
+                <option value="Impact">6. Impact (Yüksek Vurgu)</option>
+                <option value="Poppins">7. Poppins ExtraBold (Yuvarlak Modern)</option>
+                <option value="Roboto">8. Roboto Black (Kurumsal Net)</option>
+                <option value="Barlow Condensed">9. Barlow Condensed (Kompakt)</option>
+                <option value="Teko">10. Teko Bold (Endüstriyel)</option>
+                <option value="Orbitron">11. Orbitron (Teknoloji / Gamer)</option>
+                <option value="Audiowide">12. Audiowide (Neon / Oto / Ses)</option>
+                <option value="Michroma">13. Michroma (Geniş Fütüristik)</option>
+                <option value="Exo 2">14. Exo 2 ExtraBold (Dinamik Spor)</option>
+                <option value="Rajdhani">15. Rajdhani Bold (Köşeli Teknik)</option>
+                <option value="Righteous">16. Righteous (Retro Neon)</option>
+                <option value="Cinzel">17. Cinzel Bold (Lüks / Otel / Kuyumcu)</option>
+                <option value="Playfair Display">18. Playfair Display (Klasik Serif)</option>
+                <option value="Lobster">19. Lobster (El Yazısı / Kafe)</option>
+                <option value="Pacifico">20. Pacifico (Akıcı Neon Script)</option>
+                <option value="Courier Prime">21. Courier Prime (Stensil / Daktilo)</option>
+                <option value="sans-serif">22. Sistem Kalın Sans</option>
+              </select>
             </div>
           </div>
 
-          <div class="field">
-            <div class="field-head"><strong>TTF / OTF Yazı Tipi Yükleme</strong><span id="fontFileName">Varsayılan</span></div>
-            <input type="file" id="fontUpload" accept=".ttf,.otf" onchange="handleFontFile(this)" />
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Özel TTF/OTF</strong><span id="fontFileName">Yok</span></div>
+              <input type="file" id="fontUpload" accept=".ttf,.otf" onchange="handleFontFile(this)" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>SVG Yükle</strong><span id="svgFileName">Yok</span></div>
+              <input type="file" id="svgUpload" accept=".svg,image/svg+xml" onchange="handleAssetFile('svg', this)" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>STL / 3MF</strong><span id="meshFileName">Yok</span></div>
+              <input type="file" id="meshUpload" accept=".stl,.3mf" onchange="handleAssetFile('mesh', this)" />
+            </div>
           </div>
 
           <div class="grid-2">
@@ -373,12 +444,12 @@
               <input type="number" id="qty" inputmode="numeric" min="1" max="500" step="1" value="2" oninput="onParamInput()" />
             </div>
             <div class="field">
-              <div class="field-head"><strong>Ana Renk</strong></div>
+              <div class="field-head"><strong>LED / Ön Renk</strong></div>
               <input type="color" id="ledColor" value="#00e5ff" oninput="onParamInput()" />
             </div>
             <div class="field">
-              <div class="field-head"><strong>Yan Bant Rengi</strong></div>
-              <input type="color" id="trimColor" value="#b400ff" oninput="onParamInput()" />
+              <div class="field-head"><strong>Yan Gövde Rengi</strong></div>
+              <input type="color" id="trimColor" value="#334155" oninput="onParamInput()" />
             </div>
           </div>
 
@@ -391,14 +462,14 @@
               </select>
             </div>
             <div class="field">
-              <div class="field-head"><strong>LED Modül Yerleşimi &amp; Gücü</strong></div>
+              <div class="field-head"><strong>LED Yerleşimi &amp; Gücü (W)</strong></div>
               <div class="grid-2" style="gap:4px">
                 <select id="ledPlacement" onchange="onParamInput()">
                   <option value="backlit" selected>Arka/İç Modül</option>
                   <option value="front">Ön Difüzör</option>
                   <option value="edge">Kenar/Yan</option>
                 </select>
-                <input type="number" id="ledWatts" inputmode="decimal" min="1" max="500" step="1" value="24" title="LED Gücü (W)" oninput="onParamInput()" />
+                <input type="number" id="ledWatts" inputmode="decimal" min="1" max="500" step="1" value="24" oninput="onParamInput()" />
               </div>
             </div>
           </div>
@@ -412,7 +483,7 @@
             <label class="check-chip"><input type="checkbox" id="cableHole" checked onchange="onParamInput()" /> Kablo Deliği</label>
             <label class="check-chip"><input type="checkbox" id="neonFlex" onchange="onParamInput()" /> Neon Flex</label>
             <label class="check-chip"><input type="checkbox" id="neonChannel" onchange="onParamInput()" /> Neon Kanal</label>
-            <label class="check-chip"><input type="checkbox" id="multiTrim" onchange="onParamInput()" /> Çok Renkli Yan Bant</label>
+            <label class="check-chip"><input type="checkbox" id="multiTrim" checked onchange="onParamInput()" /> Çift Renk Gövde</label>
           </div>
         </div>
       </div>
@@ -437,11 +508,11 @@
 
           <div class="grid-3">
             <div class="field">
-              <div class="field-head"><strong>Parça Adedi (0=Oto)</strong></div>
+              <div class="field-head"><strong>Parça (0=Oto)</strong></div>
               <input type="number" id="manualParts" inputmode="numeric" min="0" max="32" step="1" value="0" oninput="onParamInput()" />
             </div>
             <div class="field">
-              <div class="field-head"><strong>Geçme Pimi / Ek</strong></div>
+              <div class="field-head"><strong>Geçme Pimi</strong></div>
               <input type="number" id="pinsPerJoint" inputmode="numeric" min="0" max="8" step="1" value="2" oninput="onParamInput()" />
             </div>
             <div class="field">
@@ -458,7 +529,7 @@
             <label class="check-chip"><input type="checkbox" id="dovetailJoint" onchange="onParamInput()" /> Kırlangıç Geçme</label>
             <label class="check-chip"><input type="checkbox" id="autoFitPlate" checked onchange="onParamInput()" /> Tablaya Sığdırma</label>
             <label class="check-chip"><input type="checkbox" id="autoArrange" checked onchange="onParamInput()" /> Oto Dizme</label>
-            <label class="check-chip"><input type="checkbox" id="keepoutZone" onchange="onParamInput()" /> Yasak Bölge (Kablo/Pim)</label>
+            <label class="check-chip"><input type="checkbox" id="keepoutZone" onchange="onParamInput()" /> Yasak Bölge</label>
             <label class="check-chip"><input type="checkbox" id="supportPreview" onchange="onParamInput()" /> Destek Önizleme</label>
             <label class="check-chip"><input type="checkbox" id="brimPreview" checked onchange="onParamInput()" /> Brim Önizleme</label>
           </div>
@@ -479,7 +550,7 @@
         </div>
       </div>
 
-      <!-- SEKME 3: ASES MALİYET, ETÜV, KARGO & FİYATLAMA -->
+      <!-- SEKME 3: ASES MALİYET -->
       <div id="tab-maliyet" class="tab-pane">
         <div class="card">
           <div class="card-title"><span>ASES Maliyet, Tavlama &amp; Fiyatlama</span><span class="tag">ASES</span></div>
@@ -558,7 +629,7 @@
               <input type="number" id="laborCost" inputmode="decimal" min="0" max="50000" step="10" value="140" oninput="onParamInput()" />
             </div>
             <div class="field">
-              <div class="field-head"><strong>Son İşlem Süre (dk)</strong></div>
+              <div class="field-head"><strong>Son İşlem (dk)</strong></div>
               <input type="number" id="postProcMins" inputmode="numeric" min="0" max="600" step="5" value="20" oninput="onParamInput()" />
             </div>
             <div class="field">
@@ -599,11 +670,11 @@
 
           <div class="grid-3">
             <div class="field">
-              <div class="field-head"><strong>Aylık Sabit Gider (₺)</strong></div>
+              <div class="field-head"><strong>Aylık Sabit (₺)</strong></div>
               <input type="number" id="monthlyOverhead" inputmode="decimal" min="0" max="500000" step="500" value="18000" oninput="onParamInput()" />
             </div>
             <div class="field">
-              <div class="field-head"><strong>Aylık İş Payı (₺)</strong></div>
+              <div class="field-head"><strong>İş Sabit Payı (₺)</strong></div>
               <input type="number" id="fixedOverhead" inputmode="decimal" min="0" max="200000" step="25" value="250" oninput="onParamInput()" />
             </div>
             <div class="field">
@@ -612,7 +683,7 @@
             </div>
           </div>
 
-          <div class="grid-4-wrap grid-3">
+          <div class="grid-3">
             <div class="field">
               <div class="field-head"><strong>İskonto (%)</strong></div>
               <input type="number" id="discountPct" inputmode="decimal" min="0" max="80" step="1" value="0" oninput="onParamInput()" />
@@ -640,7 +711,7 @@
         </div>
       </div>
 
-      <!-- SEKME 4: TEKLİF, İŞ TAKİBİ & VİTRİN -->
+      <!-- SEKME 4: TEKLİF & İŞ TAKİBİ -->
       <div id="tab-teklif" class="tab-pane">
         <div class="card">
           <div class="card-title"><span>İş Kaydı, Takip &amp; Vitrin</span><span class="tag">Takip</span></div>
@@ -699,7 +770,7 @@
         </div>
       </div>
 
-      <!-- SEKME 5: AYARLAR, KURLAR & SUPABASE -->
+      <!-- SEKME 5: AYARLAR -->
       <div id="tab-ayarlar" class="tab-pane">
         <div class="card">
           <div class="card-title"><span>Kurlar, PIN, Yedek &amp; Supabase</span><span class="tag">Ayarlar</span></div>
@@ -749,7 +820,7 @@
       </div>
     </section>
 
-    <!-- SAĞ / ALT: TİTİZ ASES MALİYET, SENARYO & BAŞABAŞ TABLOLARI -->
+    <!-- SAĞ / ALT: ASES MALİYET & SENARYO -->
     <section class="col-summary">
       <div class="card">
         <div class="card-title"><span>ASES Maliyet Dökümü (TRY)</span><span class="tag" id="fxSummaryBadge">-</span></div>
@@ -796,13 +867,13 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js" onload="initThreeIfAvailable()" onerror="renderFallbackOnly()"></script>
   <script>
-    const STORAGE_KEY = 'KRAX_3D_STATE_V2';
-    const JOBS_KEY = 'KRAX_3D_JOBS_V2';
+    const STORAGE_KEY = 'KRAX_3D_STATE_V3';
+    const JOBS_KEY = 'KRAX_3D_JOBS_V3';
 
     const DEFAULT_STATE = {
       signText: 'KRAX',
+      fontFamily: 'Montserrat',
       heightMm: 160,
       widthMm: 240,
       depthMm: 60,
@@ -810,7 +881,7 @@
       frontMm: 2.0,
       qty: 2,
       ledColor: '#00e5ff',
-      trimColor: '#b400ff',
+      trimColor: '#334155',
       bodyFillMode: 'hollow',
       ledPlacement: 'backlit',
       ledWatts: 24,
@@ -822,7 +893,7 @@
       cableHole: true,
       neonFlex: false,
       neonChannel: false,
-      multiTrim: false,
+      multiTrim: true,
 
       plateSize: 256,
       toleranceMm: 0.25,
@@ -892,7 +963,7 @@
 
     let state = loadState();
     let localJobs = loadJobs();
-    let threeCtx = { scene: null, camera: null, renderer: null, group: null, ready: false, rotX: 0.52, rotY: -0.45, zoom: 1.0 };
+    let cam = { yaw: 0.56, pitch: 0.38, zoom: 1.0, autoSpin: false, preset: 'iso' };
 
     function fmtTry(v) {
       const n = Number.isFinite(v) ? v : 0;
@@ -909,7 +980,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
     }
 
     function loadState() {
@@ -978,7 +1049,7 @@
     ];
 
     const TEXT_FIELDS = [
-      'signText','ledColor','trimColor','bodyFillMode','ledPlacement','printOrder',
+      'signText','fontFamily','ledColor','trimColor','bodyFillMode','ledPlacement','printOrder',
       'pricingMethod','filamentType','quoteCode','jobStatus','customerName','jobTitle',
       'dueDate','customerNote','userRole','pinCode','sbUrl','sbKey'
     ];
@@ -1017,6 +1088,7 @@
 
     function readInputsToState() {
       state.signText = (document.getElementById('signText').value || 'KRAX').trim();
+      state.fontFamily = document.getElementById('fontFamily').value || 'Montserrat';
       state.heightMm = Math.max(20, readNum('heightMm', 160));
       state.widthMm = Math.max(20, readNum('widthMm', 240));
       state.depthMm = Math.max(10, readNum('depthMm', 60));
@@ -1024,7 +1096,7 @@
       state.frontMm = Math.max(0.4, readNum('frontMm', 2.0));
       state.qty = Math.max(1, Math.round(readNum('qty', 1)));
       state.ledColor = document.getElementById('ledColor').value || '#00e5ff';
-      state.trimColor = document.getElementById('trimColor').value || '#b400ff';
+      state.trimColor = document.getElementById('trimColor').value || '#334155';
       state.bodyFillMode = document.getElementById('bodyFillMode').value;
       state.ledPlacement = document.getElementById('ledPlacement').value;
       state.ledWatts = Math.max(0, readNum('ledWatts', 24));
@@ -1120,7 +1192,6 @@
 
       const unitNetCost = subtotalCost / Math.max(1, state.qty);
 
-      // 5 Fiyatlama Yöntemi
       const method = state.pricingMethod;
       const wholesaleMult = state.qty >= 20 ? 0.78 : state.qty >= 10 ? 0.86 : state.qty >= 5 ? 0.93 : 1.0;
       let preDiscountPrice = subtotalCost * (1 + state.profitPct / 100);
@@ -1179,10 +1250,11 @@
       const roleMap = { admin: 'Yönetici', staff: 'Operatör', customer: 'Müşteri' };
       document.getElementById('roleBadge').textContent = roleMap[state.userRole] || 'Yönetici';
 
+      const yawDeg = Math.round(((cam.yaw * 180 / Math.PI) % 360 + 360) % 360);
+      const pitchDeg = Math.round(cam.pitch * 180 / Math.PI);
       document.getElementById('vpDimsHud').textContent =
-        `${state.widthMm}×${state.heightMm}×${state.depthMm} mm · ${state.plateSize}×${state.plateSize} Tabla`;
-      document.getElementById('vpPartsHud').textContent =
-        `${m.totalParts} Parça · ${m.totalPins} Pim · ${m.platesCount} Tabla`;
+        `${state.widthMm}×${state.heightMm}×${state.depthMm} mm · ${state.plateSize} Tabla`;
+      document.getElementById('vpRotHud').textContent = `360° · Y:${yawDeg}° E:${pitchDeg}°`;
 
       document.getElementById('kpiParts').textContent = `${m.totalParts} P · ${m.totalPins} Pim`;
       document.getElementById('kpiPlates').textContent = `${m.platesCount} Tabla · ${fmtNum(state.toleranceMm, 2)}mm`;
@@ -1194,29 +1266,27 @@
       document.getElementById('fxSummaryBadge').textContent =
         `$${fmtNum(m.grandTotal / state.usdRate, 1)} | €${fmtNum(m.grandTotal / state.eurRate, 1)}`;
 
-      // Üretim kontrolleri uyarıları
       const warns = [];
       if (state.wallMm < 1.2 || state.frontMm < 1.0) {
-        warns.push('Minimum et kalınlığı / ince duvar uyarısı: Duvar veya ön panel çok ince; kırılma ve ışık sızması riski var.');
+        warns.push('İnce duvar uyarısı: Et kalınlığı 1.2 mm altında; kırılma ve ışık sızması riski.');
       }
       if (!state.backCover && state.ledOn) {
-        warns.push('Işık sızması uyarısı: Arka kapak kapalı; arka yüzeyden kontrolsüz ışık sızabilir.');
+        warns.push('Işık sızması uyarısı: Arka kapak kapalı değil; arkadan ışık sızabilir.');
       }
       if (state.depthMm > 85 && !state.supportPreview) {
-        warns.push('Sarkma riski: Harf derinliği 85 mm üzerinde; iç/yan çıkıntılarda sarkma ihtimali bulunuyor.');
+        warns.push('Sarkma riski: Derinlik 85 mm üzerinde; destek önizlemesi önerilir.');
       }
       if ((state.widthMm > state.plateSize || state.heightMm > state.plateSize) && !state.autoFitPlate) {
-        warns.push('Tablaya sığmama uyarısı: Ölçü tablayı aşıyor; "Tablaya Sığdırma" açık tutularak parçalara bölünmelidir.');
+        warns.push('Tablaya sığmıyor: Tablaya Sığdırma seçeneğini açın.');
       } else if (m.partsPerUnit > 1) {
-        warns.push(`Büyük harf bölme: ${m.partsPerUnit} parça, ${m.pinsPerUnit} pim/adet ve ${fmtNum(state.toleranceMm, 2)} mm tolerans uygulandı.`);
+        warns.push(`Büyük harf bölme: ${m.partsPerUnit} parça, ${m.pinsPerUnit} pim/ad ve ${fmtNum(state.toleranceMm, 2)} mm tolerans.`);
       }
 
       const drcBox = document.getElementById('drcWarnings');
       drcBox.innerHTML = warns.length
         ? warns.map(w => `<div class="alert-box alert-warn">${w}</div>`).join('')
-        : '<div class="alert-box alert-ok" style="margin-bottom:0">Üretim kontrolü temiz: Et kalınlığı, tabla sınırı ve tolerans uyumlu.</div>';
+        : '<div class="alert-box alert-ok">Üretim kontrolü uygun: Et kalınlığı, tabla ve tolerans uyumlu.</div>';
 
-      // Tabla tablosu
       const pBody = document.getElementById('plateTableBody');
       const gPlate = m.billableGrams / m.platesCount;
       const hPlate = m.totalPrintHours / m.platesCount;
@@ -1239,7 +1309,6 @@
       </tr>`;
       pBody.innerHTML = pHtml;
 
-      // ASES maliyet döküm tablosu (Satır ve toplam tutarlı)
       const rows = [
         ['Filament + Pim + Fire', m.filamentCost],
         ['Baskı Enerjisi', m.printerEnergyCost],
@@ -1259,7 +1328,6 @@
       cHtml += `<tr class="total-row"><td>Genel Toplam</td><td class="num">${fmtTry(m.grandTotal)}</td><td class="num">Net Kâr: ${fmtTry(m.netProfit)}</td></tr>`;
       document.getElementById('costBreakdownBody').innerHTML = cHtml;
 
-      // Senaryo tablosu
       const scenarios = [
         ['Mevcut Baz Plan', 1.0, 1.0],
         ['Filament & Enerji +%25', 1.25, 1.0],
@@ -1276,185 +1344,356 @@
       document.getElementById('breakEvenBox').textContent =
         `Başa Baş Noktası: Sabit gideri (${fmtTry(m.fixedTotal)}) karşılamak için en az ${m.breakEvenUnits} adet satış gerekir (Birim katkı: ${fmtTry(m.unitContribution)}).`;
 
-      drawFallbackScene(m);
-      updateThreeScene(m);
+      draw3DScene(m);
     }
 
-    function drawFallbackScene(m) {
-      const canvas = document.getElementById('fallbackCanvas');
+    // GERÇEK 360° PERSPEKTİF 3D MOTORU (HARİCİ KÜTÜPHANEYE BAĞIMSIZ, SIFIR GECİKME)
+    function project3D(x, y, z, cx, cy, scale) {
+      const cyaw = Math.cos(cam.yaw), syaw = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+
+      // Y ekseni etrafında 360° yatay dönüş
+      const rx = x * cyaw - z * syaw;
+      const rz1 = x * syaw + z * cyaw;
+
+      // X ekseni etrafında dikey eğim
+      const ry = y * cp - rz1 * sp;
+      const rz = y * sp + rz1 * cp;
+
+      const fov = 760;
+      const persp = fov / Math.max(180, fov + rz);
+      return {
+        x: cx + rx * scale * persp,
+        y: cy - ry * scale * persp,
+        z: rz,
+        p: persp
+      };
+    }
+
+    function draw3DBox(ctx, cx, cy, scale, box, fillStyle, strokeStyle, lineWidth = 1.2) {
+      const { x0, x1, y0, y1, z0, z1 } = box;
+      const corners = [
+        [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+        [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+      ].map(([x, y, z]) => project3D(x, y, z, cx, cy, scale));
+
+      const faces = [
+        { idx: [4, 5, 6, 7], shade: 1.0 },   // Ön (+Z)
+        { idx: [1, 0, 3, 2], shade: 0.72 },  // Arka (-Z)
+        { idx: [3, 2, 6, 7], shade: 0.92 },  // Üst (+Y)
+        { idx: [0, 1, 5, 4], shade: 0.65 },  // Alt (-Y)
+        { idx: [1, 2, 6, 5], shade: 0.82 },  // Sağ (+X)
+        { idx: [0, 4, 7, 3], shade: 0.78 }   // Sol (-X)
+      ];
+
+      faces.sort((a, b) => {
+        const za = a.idx.reduce((s, i) => s + corners[i].z, 0) / 4;
+        const zb = b.idx.reduce((s, i) => s + corners[i].z, 0) / 4;
+        return zb - za;
+      });
+
+      faces.forEach(f => {
+        ctx.beginPath();
+        f.idx.forEach((ci, k) => {
+          const pt = corners[ci];
+          if (k === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+      });
+
+      return corners;
+    }
+
+    function draw3DScene(m) {
+      const canvas = document.getElementById('sceneCanvas');
       const box = document.getElementById('viewportBox');
       if (!canvas || !box) return;
+
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = box.clientWidth || 340;
-      const h = box.clientHeight || 300;
+      const h = box.clientHeight || 295;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
       }
+
       const ctx = canvas.getContext('2d');
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
       const cx = w * 0.5;
-      const cy = h * 0.62;
-      const scale = Math.min((w * 0.62) / Math.max(120, state.widthMm), (h * 0.4) / Math.max(90, state.heightMm)) * threeCtx.zoom;
-      const pHalf = (state.plateSize * scale) * 0.5;
+      const cy = h * 0.56;
+      const maxDim = Math.max(state.widthMm, state.heightMm, state.plateSize, 160);
+      const scale = (Math.min(w, h) * 0.68 / maxDim) * cam.zoom;
 
-      // 256x256 tabla referansı
-      ctx.strokeStyle = state.dayMode ? 'rgba(15,23,42,0.35)' : 'rgba(0,229,255,0.28)';
-      ctx.lineWidth = 1.2;
+      // 1. 256x256 BASKI TABLASI IZGARASI
+      const pHalf = state.plateSize * 0.5;
+      const gridStep = state.plateSize / 8;
+      ctx.strokeStyle = state.dayMode ? 'rgba(15,23,42,0.16)' : 'rgba(0,229,255,0.16)';
+      ctx.lineWidth = 1;
+      for (let g = -pHalf; g <= pHalf + 0.1; g += gridStep) {
+        const a1 = project3D(g, -state.heightMm * 0.5, -pHalf, cx, cy, scale);
+        const a2 = project3D(g, -state.heightMm * 0.5, pHalf, cx, cy, scale);
+        ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+
+        const b1 = project3D(-pHalf, -state.heightMm * 0.5, g, cx, cy, scale);
+        const b2 = project3D(pHalf, -state.heightMm * 0.5, g, cx, cy, scale);
+        ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+      }
+
+      // Tabla Dış Çerçevesi
+      const pCorners = [
+        project3D(-pHalf, -state.heightMm * 0.5, -pHalf, cx, cy, scale),
+        project3D(pHalf, -state.heightMm * 0.5, -pHalf, cx, cy, scale),
+        project3D(pHalf, -state.heightMm * 0.5, pHalf, cx, cy, scale),
+        project3D(-pHalf, -state.heightMm * 0.5, pHalf, cx, cy, scale)
+      ];
+      ctx.strokeStyle = state.dayMode ? 'rgba(2,132,199,0.55)' : 'rgba(0,229,255,0.48)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx, cy - pHalf * 0.55);
-      ctx.lineTo(cx + pHalf, cy);
-      ctx.lineTo(cx, cy + pHalf * 0.55);
-      ctx.lineTo(cx - pHalf, cy);
+      pCorners.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
       ctx.closePath();
       ctx.stroke();
 
-      // 175 cm insan referansı
+      // 2. 175 CM İNSAN REFERANSI
       if (state.humanRef) {
-        const refH = 175 * scale * 0.65;
-        const rx = cx - pHalf - 22;
-        const ry = cy;
+        const baseX = -pHalf - 34;
+        const baseY = -state.heightMm * 0.5;
+        const pFoot = project3D(baseX, baseY, 0, cx, cy, scale);
+        const pHead = project3D(baseX, baseY + 175, 0, cx, cy, scale);
         ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(rx, ry);
-        ctx.lineTo(rx, ry - refH);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(rx, ry - refH - 6, 5, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(pFoot.x, pFoot.y); ctx.lineTo(pHead.x, pHead.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(pHead.x, pHead.y - 6, 5, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#f59e0b';
-        ctx.font = '10px sans-serif';
-        ctx.fillText('175cm', rx - 14, ry - refH - 14);
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('175 cm', pHead.x - 16, pHead.y - 14);
       }
 
-      const hw = (state.widthMm * scale) * 0.5;
-      const hh = (state.heightMm * scale) * 0.45;
-      const explodeGap = state.exploded ? 22 : (state.layerView ? 12 : 4);
-      const layers = state.backCover ? [-explodeGap, 0, explodeGap] : [0, explodeGap];
+      // 3. 3D KANAL HARF KATMANLARI (ARKA KAPAK + GÖVDE + ÖN DİFÜZÖR + NEON)
+      const hw = (state.sectionView ? state.widthMm * 0.25 : state.widthMm * 0.5);
+      const hh = state.heightMm * 0.5;
+      const hd = state.depthMm * 0.5;
+      const explode = state.exploded ? 32 : (state.layerView ? 14 : 0);
 
-      layers.forEach((offY, idx) => {
+      const activeFont = state.customFontName ? `"${state.customFontName}"` : `"${state.fontFamily}"`;
+      const textStr = (state.signText || 'KRAX').slice(0, 14);
+
+      // Arka Kapak
+      if (state.backCover) {
+        draw3DBox(
+          ctx, cx, cy, scale,
+          { x0: -hw, x1: hw, y0: -hh, y1: hh, z0: -hd - explode - 4, z1: -hd - explode },
+          state.dayMode ? 'rgba(71,85,105,0.45)' : 'rgba(148,163,184,0.28)',
+          state.dayMode ? '#475569' : '#94a3b8',
+          1.1
+        );
+      }
+
+      // Yan Gövde (Kanal Duvarı)
+      const bodyFill = state.multiTrim
+        ? (state.dayMode ? 'rgba(51,65,85,0.34)' : 'rgba(51,65,85,0.52)')
+        : 'rgba(0,229,255,0.18)';
+      const bodyStroke = state.multiTrim ? state.trimColor : state.ledColor;
+      draw3DBox(
+        ctx, cx, cy, scale,
+        { x0: -hw, x1: hw, y0: -hh, y1: hh, z0: -hd, z1: hd },
+        bodyFill,
+        bodyStroke,
+        Math.max(1.2, state.wallMm * 0.45)
+      );
+
+      // Parça Bölme Çizgileri ve Pim Noktaları (Çoklu parça varsa)
+      if (m.partsPerUnit > 1) {
+        const splitX = 0;
+        const sTop = project3D(splitX, hh, hd, cx, cy, scale);
+        const sBot = project3D(splitX, -hh, hd, cx, cy, scale);
         ctx.save();
-        ctx.translate(cx, cy - hh * 0.45 + offY);
-        ctx.strokeStyle = state.multiTrim ? state.trimColor : (idx === layers.length - 1 && state.ledOn ? state.ledColor : '#94a3b8');
-        ctx.lineWidth = Math.max(1.5, state.wallMm * 0.55);
-        if (state.sectionView) {
-          ctx.strokeRect(-hw, -hh * 0.5, hw, hh);
-        } else {
-          ctx.strokeRect(-hw, -hh * 0.5, hw * 2, hh);
-        }
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(sTop.x, sTop.y); ctx.lineTo(sBot.x, sBot.y); ctx.stroke();
+        ctx.restore();
+      }
 
-        if (state.ledOn && idx === layers.length - 1) {
-          ctx.shadowColor = state.ledColor;
-          ctx.shadowBlur = state.neonFlex || state.neonChannel ? 20 : 10;
-        }
-        ctx.fillStyle = state.ledOn ? state.ledColor : (state.dayMode ? '#0f172a' : '#e2e8f0');
-        ctx.font = `800 ${Math.max(18, Math.min(44, hh * 0.52))}px "${state.customFontName || 'sans-serif'}", sans-serif`;
+      // Ön Panel / Difüzör + 3D Yazı Katmanı
+      const frontZ = hd + explode;
+      draw3DBox(
+        ctx, cx, cy, scale,
+        { x0: -hw, x1: hw, y0: -hh, y1: hh, z0: frontZ, z1: frontZ + Math.max(2, state.frontMm) },
+        state.ledOn ? 'rgba(0,229,255,0.14)' : 'rgba(148,163,184,0.12)',
+        state.ledOn ? state.ledColor : (state.dayMode ? '#334155' : '#cbd5e1'),
+        1.4
+      );
+
+      // 3D Derinlikli Harf Katmanları (Ekstrüzyon Dilimleri)
+      const slices = state.layerView ? 7 : 5;
+      for (let s = 0; s < slices; s++) {
+        const t = s / Math.max(1, slices - 1);
+        const zPos = (-hd + t * (state.depthMm)) + (t > 0.7 ? explode : 0);
+        const pCenter = project3D(0, 0, zPos, cx, cy, scale);
+        const pRight = project3D(hw * 0.88, 0, zPos, cx, cy, scale);
+        const pTop = project3D(0, hh * 0.68, zPos, cx, cy, scale);
+
+        const perspW = Math.max(20, Math.abs(pRight.x - pCenter.x) * 2);
+        const perspH = Math.max(16, Math.abs(pTop.y - pCenter.y) * 2);
+        const isFront = s === slices - 1;
+
+        ctx.save();
+        ctx.translate(pCenter.x, pCenter.y);
+        // Perspektif yatay sıkıştırma (360° dönüş hissi)
+        const cosFacing = Math.cos(cam.yaw);
+        ctx.scale(Math.max(0.14, Math.abs(cosFacing)), 1);
+
+        ctx.font = `900 ${Math.round(perspH * 0.78)}px ${activeFont}, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(state.signText.slice(0, 12), 0, 0);
 
-        if (state.measureMode) {
-          ctx.fillStyle = '#00e5ff';
-          ctx.font = '11px sans-serif';
-          ctx.fillText(`${state.widthMm}×${state.heightMm}mm`, 0, hh * 0.5 + 12);
+        if (isFront) {
+          if (state.ledOn) {
+            ctx.shadowColor = state.ledColor;
+            ctx.shadowBlur = (state.neonFlex || state.neonChannel) ? 24 : 13;
+          }
+          ctx.fillStyle = state.ledOn ? state.ledColor : (state.dayMode ? '#0f172a' : '#f1f5f9');
+          ctx.fillText(textStr, 0, 0, perspW * 1.45);
+          ctx.strokeStyle = state.dayMode ? '#0f172a' : '#ffffff';
+          ctx.lineWidth = state.neonFlex ? 1.8 : 0.8;
+          ctx.strokeText(textStr, 0, 0, perspW * 1.45);
+        } else {
+          ctx.fillStyle = state.multiTrim ? state.trimColor : (state.dayMode ? '#475569' : '#334155');
+          ctx.globalAlpha = 0.55;
+          ctx.fillText(textStr, 0, 0, perspW * 1.45);
         }
         ctx.restore();
-      });
+      }
+
+      // Ölçüm Çizgileri
+      if (state.measureMode) {
+        const mLeft = project3D(-hw, -hh - 14, hd, cx, cy, scale);
+        const mRight = project3D(hw, -hh - 14, hd, cx, cy, scale);
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(mLeft.x, mLeft.y); ctx.lineTo(mRight.x, mRight.y); ctx.stroke();
+        ctx.fillStyle = state.dayMode ? '#0284c7' : '#00e5ff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${state.widthMm} × ${state.heightMm} × ${state.depthMm} mm`, (mLeft.x + mRight.x) * 0.5, mLeft.y + 14);
+      }
 
       ctx.restore();
     }
 
-    function initThreeIfAvailable() {
-      if (!window.THREE) { renderFallbackOnly(); return; }
-      try {
-        const box = document.getElementById('viewportBox');
-        const mount = document.getElementById('threeMount');
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(42, box.clientWidth / Math.max(1, box.clientHeight), 1, 2000);
-        camera.position.set(0, 180, 320);
-        camera.lookAt(0, 40, 0);
+    // 360° DOKUNMATİK DÖNDÜRME + İKİ PARMAK PINCH YAKINLAŞTIRMA
+    function setup3DTouchControls() {
+      const box = document.getElementById('viewportBox');
+      let isDrag = false;
+      let lastX = 0, lastY = 0;
+      let pinchStartDist = 0, pinchStartZoom = 1;
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-        renderer.setSize(box.clientWidth, box.clientHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        mount.innerHTML = '';
-        mount.appendChild(renderer.domElement);
-
-        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-        const dir = new THREE.DirectionalLight(0x00e5ff, 0.85);
-        dir.position.set(120, 220, 160);
-        scene.add(dir);
-
-        const group = new THREE.Group();
-        scene.add(group);
-        threeCtx = { ...threeCtx, scene, camera, renderer, group, ready: true };
-        attachPointerOrbit(box);
-        document.getElementById('previewModeTag').textContent = 'Three.js 3D';
-        updateThreeScene(computeModel());
-      } catch {
-        renderFallbackOnly();
-      }
-    }
-
-    function renderFallbackOnly() {
-      threeCtx.ready = false;
-      document.getElementById('previewModeTag').textContent = '2D/3D Sahne';
-      drawFallbackScene(computeModel());
-    }
-
-    function updateThreeScene() {
-      if (!threeCtx.ready || !threeCtx.group) return;
-      const g = threeCtx.group;
-      while (g.children.length > 0) g.remove(g.children[0]);
-
-      const pSize = state.plateSize * 0.45;
-      g.add(new THREE.Mesh(
-        new THREE.BoxGeometry(pSize, 3, pSize),
-        new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true })
-      ));
-
-      const sW = state.widthMm * 0.45;
-      const sH = Math.max(16, state.heightMm * 0.35);
-      const sD = Math.max(8, state.depthMm * 0.45);
-      const gap = state.exploded ? 18 : 2;
-
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(sW, sH, sD),
-        new THREE.MeshStandardMaterial({
-          color: state.ledOn ? state.ledColor : 0x64748b,
-          emissive: state.ledOn ? state.ledColor : 0x000000,
-          emissiveIntensity: state.ledOn ? 0.35 : 0,
-          roughness: 0.4
-        })
-      );
-      mesh.position.set(0, sH * 0.5 + gap, 0);
-      g.add(mesh);
-
-      g.rotation.x = threeCtx.rotX;
-      g.rotation.y = threeCtx.rotY;
-      threeCtx.camera.position.z = 320 / threeCtx.zoom;
-      threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
-    }
-
-    function attachPointerOrbit(box) {
-      let dragging = false, lx = 0, ly = 0;
-      box.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
-      window.addEventListener('pointerup', () => { dragging = false; });
-      box.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        const dx = e.clientX - lx;
-        const dy = e.clientY - ly;
-        lx = e.clientX; ly = e.clientY;
-        threeCtx.rotY += dx * 0.01;
-        threeCtx.rotX = Math.max(-1.2, Math.min(1.2, threeCtx.rotX + dy * 0.01));
-        const m = computeModel();
-        drawFallbackScene(m);
-        updateThreeScene(m);
+      box.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        isDrag = true;
+        cam.autoSpin = false;
+        updateSpinBtn();
+        lastX = e.clientX;
+        lastY = e.clientY;
+        box.setPointerCapture?.(e.pointerId);
       });
+
+      box.addEventListener('pointermove', e => {
+        if (!isDrag) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        cam.yaw += dx * 0.013;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + dy * 0.011));
+        clearActiveAngle();
+        renderAll(computeModel());
+      });
+
+      const stopDrag = () => { isDrag = false; };
+      box.addEventListener('pointerup', stopDrag);
+      box.addEventListener('pointercancel', stopDrag);
+
+      box.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          isDrag = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartZoom = cam.zoom;
+        }
+      }, { passive: true });
+
+      box.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          cam.zoom = Math.max(0.5, Math.min(2.6, pinchStartZoom * (dist / pinchStartDist)));
+          renderAll(computeModel());
+        }
+      }, { passive: true });
+
+      box.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoomStep(e.deltaY < 0 ? 1.1 : 0.9);
+      }, { passive: false });
+    }
+
+    function clearActiveAngle() {
+      document.querySelectorAll('.vp-angle-cube button').forEach(b => b.classList.remove('active-angle'));
+    }
+
+    function setCameraPreset(preset) {
+      cam.autoSpin = false;
+      updateSpinBtn();
+      clearActiveAngle();
+      const map = {
+        iso:   { yaw: 0.56, pitch: 0.38, id: 'angIso' },
+        front: { yaw: 0.0,  pitch: 0.04, id: 'angFront' },
+        side:  { yaw: 1.57, pitch: 0.12, id: 'angSide' },
+        top:   { yaw: 0.0,  pitch: 1.12, id: 'angTop' },
+        back:  { yaw: 3.14, pitch: 0.12, id: 'angBack' }
+      };
+      const cfg = map[preset] || map.iso;
+      cam.yaw = cfg.yaw;
+      cam.pitch = cfg.pitch;
+      document.getElementById(cfg.id)?.classList.add('active-angle');
+      renderAll(computeModel());
+    }
+
+    function updateSpinBtn() {
+      const b = document.getElementById('btnAutoSpin');
+      if (!b) return;
+      b.textContent = `360° Tur: ${cam.autoSpin ? 'Açık' : 'Kapalı'}`;
+      b.classList.toggle('active-chip', cam.autoSpin);
+    }
+
+    function toggleAutoSpin() {
+      cam.autoSpin = !cam.autoSpin;
+      updateSpinBtn();
+      if (cam.autoSpin) {
+        const step = () => {
+          if (!cam.autoSpin) return;
+          cam.yaw += 0.025;
+          renderAll(computeModel());
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
     }
 
     function toggleSceneFlag(prop, btnId, label) {
@@ -1476,22 +1715,20 @@
     }
 
     function zoomStep(factor) {
-      threeCtx.zoom = Math.max(0.5, Math.min(2.5, threeCtx.zoom * factor));
+      cam.zoom = Math.max(0.5, Math.min(2.6, cam.zoom * factor));
       renderAll(computeModel());
     }
 
     function resetCameraView() {
-      threeCtx.rotX = 0.52;
-      threeCtx.rotY = -0.45;
-      threeCtx.zoom = 1.0;
-      renderAll(computeModel());
+      cam.zoom = 1.0;
+      setCameraPreset('iso');
     }
 
     function exportSnapshotPng() {
-      const fb = document.getElementById('fallbackCanvas');
+      const c = document.getElementById('sceneCanvas');
       const a = document.createElement('a');
-      a.download = `${state.quoteCode || 'KRAX'}-sahne.png`;
-      a.href = fb.toDataURL('image/png');
+      a.download = `${state.quoteCode || 'KRAX'}-3d-sahne.png`;
+      a.href = c.toDataURL('image/png');
       a.click();
       showToast('PNG sahne görüntüsü indirildi.');
     }
@@ -1528,14 +1765,14 @@
     }
 
     function exportSvgCut() {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${state.widthMm}mm" height="${state.heightMm}mm" viewBox="0 0 ${state.widthMm} ${state.heightMm}"><rect x="1" y="1" width="${Math.max(1, state.widthMm - 2)}" height="${Math.max(1, state.heightMm - 2)}" fill="none" stroke="#000" stroke-width="0.5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="${Math.min(state.heightMm * 0.55, 80)}" font-family="sans-serif">${state.signText}</text></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${state.widthMm}mm" height="${state.heightMm}mm" viewBox="0 0 ${state.widthMm} ${state.heightMm}"><rect x="1" y="1" width="${Math.max(1, state.widthMm - 2)}" height="${Math.max(1, state.heightMm - 2)}" fill="none" stroke="#000" stroke-width="0.5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="${Math.min(state.heightMm * 0.55, 80)}" font-family="${state.fontFamily}, sans-serif">${state.signText}</text></svg>`;
       downloadTextFile(`${state.quoteCode || 'KRAX'}-kesim.svg`, svg, 'image/svg+xml');
       showToast('SVG kesim dosyası indirildi.');
     }
 
     function exportAssemblyTemplate() {
       const m = computeModel();
-      const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>KRAX 1:1 Montaj Şablonu</title></head><body style="font-family:sans-serif;padding:24px"><h2>KRAX 1:1 Montaj &amp; Yerleşim Şablonu</h2><p>Kod: <strong>${state.quoteCode}</strong> | Metin: <strong>${state.signText}</strong> | Ölçü: <strong>${state.widthMm}×${state.heightMm}×${state.depthMm} mm</strong></p><p>Parça Sayısı: <strong>${m.totalParts}</strong> | Geçme Pimi: <strong>${m.totalPins}</strong> | Tolerans: <strong>${state.toleranceMm} mm</strong> | Tabla: <strong>${state.plateSize}×${state.plateSize} mm</strong></p><svg width="320" height="200" viewBox="0 0 320 200" style="border:1px dashed #333"><rect x="20" y="20" width="280" height="160" fill="none" stroke="#000"/><text x="160" y="108" text-anchor="middle" font-size="36" font-weight="bold">${state.signText}</text></svg><script>window.print()<\/script></body></html>`;
+      const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>KRAX 1:1 Montaj Şablonu</title></head><body style="font-family:sans-serif;padding:24px"><h2>KRAX 1:1 Montaj &amp; Yerleşim Şablonu</h2><p>Kod: <strong>${state.quoteCode}</strong> | Metin: <strong>${state.signText}</strong> (${state.fontFamily}) | Ölçü: <strong>${state.widthMm}×${state.heightMm}×${state.depthMm} mm</strong></p><p>Parça: <strong>${m.totalParts}</strong> | Geçme Pimi: <strong>${m.totalPins}</strong> | Tolerans: <strong>${state.toleranceMm} mm</strong> | Tabla: <strong>${state.plateSize}×${state.plateSize} mm</strong></p><svg width="320" height="200" viewBox="0 0 320 200" style="border:1px dashed #333"><rect x="20" y="20" width="280" height="160" fill="none" stroke="#000"/><text x="160" y="108" text-anchor="middle" font-size="36" font-weight="bold" font-family="${state.fontFamily}, sans-serif">${state.signText}</text></svg><script>window.print()<\/script></body></html>`;
       downloadTextFile(`${state.quoteCode || 'KRAX'}-montaj-sablonu.html`, html, 'text/html');
       showToast('1:1 montaj şablonu hazırlandı.');
     }
@@ -1544,7 +1781,7 @@
       const file = input.files?.[0];
       if (!file) return;
       if (type === 'svg') {
-        document.getElementById('svgFileName').textContent = file.name.slice(0, 14);
+        document.getElementById('svgFileName').textContent = file.name.slice(0, 12);
         const reader = new FileReader();
         reader.onload = () => {
           const txt = String(reader.result || '');
@@ -1560,7 +1797,7 @@
         reader.readAsText(file);
       } else {
         state.importedAssetName = file.name;
-        document.getElementById('meshFileName').textContent = file.name.slice(0, 14);
+        document.getElementById('meshFileName').textContent = file.name.slice(0, 12);
         saveState();
         renderAll(computeModel());
         showToast(`${file.name} içe aktarıldı.`);
@@ -1576,11 +1813,11 @@
         const face = new FontFace(fontName, buf);
         await face.load();
         document.fonts.add(face);
-        state.customFontName = file.name;
-        document.getElementById('fontFileName').textContent = file.name.slice(0, 14);
+        state.customFontName = fontName;
+        document.getElementById('fontFileName').textContent = file.name.slice(0, 12);
         saveState();
         renderAll(computeModel());
-        showToast(`Yazı tipi yüklendi: ${file.name}`);
+        showToast(`Özel font yüklendi: ${file.name}`);
       } catch {
         showToast('Yazı tipi yüklenemedi.');
       }
@@ -1747,20 +1984,16 @@
       }
     }
 
-    window.addEventListener('resize', () => {
-      if (threeCtx.ready && threeCtx.renderer && threeCtx.camera) {
-        const box = document.getElementById('viewportBox');
-        threeCtx.camera.aspect = box.clientWidth / Math.max(1, box.clientHeight);
-        threeCtx.camera.updateProjectionMatrix();
-        threeCtx.renderer.setSize(box.clientWidth, box.clientHeight);
-      }
-      drawFallbackScene(computeModel());
-    });
+    window.addEventListener('resize', () => draw3DScene(computeModel()));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => draw3DScene(computeModel()));
+    }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
+    setup3DTouchControls();
     applyStateToInputs();
     renderAll(computeModel());
     renderJobsList();
