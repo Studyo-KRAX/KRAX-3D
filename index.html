@@ -635,6 +635,100 @@ body.light .quote-paper { border: 1px solid var(--border); }
             </div>
           </div>
         </div>
+
+        <!-- KART 5: Gövde Profili, Yüzey Deseni & Kapak Donanımı -->
+        <div class="card no-print" id="cardProfile">
+          <div class="card-head">
+            <div class="card-title"><span class="step-num">5</span> Gövde Kesiti, Yüzey Deseni & Kapak Donanımı</div>
+            <span class="card-hint">Ön izleme + baskı</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Gövde Profili</label>
+              <select id="inpBodyProfile" onchange="onDesignChanged()"></select>
+            </div>
+            <div class="field">
+              <label>Biçim Etkisi (%) <strong id="lblProfileEffect">100</strong></label>
+              <input type="range" id="rngProfileEffect" min="0" max="100" value="100" oninput="syncProfileEffect(this.value)">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Yüzey Deseni (Kabartma)</label>
+              <select id="inpPattern" onchange="onDesignChanged()"></select>
+            </div>
+            <div class="field">
+              <label>Kabartma (mm)</label>
+              <input type="number" id="inpPatternDepth" inputmode="decimal" min="0" max="2.5" step="0.1" value="0.8" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Desen Aralığı (mm)</label>
+              <input type="number" id="inpPatternScale" inputmode="decimal" min="4" max="60" step="1" value="14" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Kapak Malzemesi</label>
+              <select id="inpCapMaterial" onchange="onDesignChanged()">
+                <option value="pleksi">Pleksi (3 mm)</option>
+                <option value="akrilik">Dökme Akrilik (2 mm)</option>
+                <option value="abs">ABS (2.5 mm)</option>
+                <option value="forex">Forex (3 mm)</option>
+                <option value="mdf">MDF (3 mm)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tırnak Sayısı</label>
+              <input type="number" id="inpToothCount" inputmode="numeric" min="0" max="8" value="4" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Tırnak Boyu (mm)</label>
+              <input type="number" id="inpToothLength" inputmode="decimal" min="2" max="12" step="0.5" value="5" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Tırnak Kalınlığı (mm)</label>
+              <input type="number" id="inpToothThick" inputmode="decimal" min="1" max="4" step="0.2" value="2.4" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Montaj Ayağı Adedi</label>
+              <input type="number" id="inpFeetCount" inputmode="numeric" min="0" max="6" value="2" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Vida Ölçüsü</label>
+              <select id="inpScrewSize" onchange="onDesignChanged()">
+                <option value="M4">M4</option>
+                <option value="M5">M5</option>
+                <option value="M6">M6</option>
+                <option value="M8">M8</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Ayak Yüksekliği (mm)</label>
+              <input type="number" id="inpFootHeight" inputmode="decimal" min="8" max="80" step="1" value="18" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>LED Modül Aralığı (cm)</label>
+              <input type="number" id="inpLedSpacing" inputmode="decimal" min="4" max="40" step="1" value="12" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Modül Gücü (W)</label>
+              <input type="number" id="inpLedWatt" inputmode="decimal" min="0.24" max="3" step="0.12" value="1.2" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="grid-2">
+            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
+              <input type="checkbox" id="inpBelt" checked onchange="onDesignChanged()"> Birleştirici Kuşak
+            </label>
+            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
+              <input type="checkbox" id="inpWallRing" onchange="onDesignChanged()"> Duvar Halkası
+            </label>
+          </div>
+          <div id="patternHint" class="alert-box ok" style="margin-top:8px;">Düz gövde, desensiz ön yüz.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -706,6 +800,28 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
       </div>
 
+      <div class="grid-3" style="margin-top:6px;">
+        <div class="field">
+          <label>Yazıcı Profili</label>
+          <select id="inpPrinter" onchange="onPrinterChanged()"></select>
+        </div>
+        <div class="field">
+          <label>Katman Kalınlığı (mm)</label>
+          <select id="inpLayerHeight" onchange="recalcAll();draw3DScene()">
+            <option value="0.12">0.12 — İnce / Yavaş</option>
+            <option value="0.16">0.16 — Kaliteli</option>
+            <option value="0.20" selected>0.20 — Standart</option>
+            <option value="0.24">0.24 — Hızlı</option>
+            <option value="0.28">0.28 — Taslak</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Sarkma Açısı (°)</label>
+          <input type="number" id="inpOverhangAngle" inputmode="numeric" min="20" max="75" value="55" oninput="recalcAll()">
+        </div>
+      </div>
+      <div id="riskBox" style="margin-top:8px;"></div>
+
       <div class="kpi-grid" style="margin-top:8px;">
         <div class="kpi">
           <div class="k-lbl">Toplam Tabla</div>
@@ -742,6 +858,29 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <tbody id="plateTableBody"></tbody>
         </table>
       </div>
+    </div>
+
+    <!-- KART: Lazer / CNC Pleksi Kesim Yerleşimi (Nesting) -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">+</span> Lazer / CNC Pleksi Kesim Yerleşimi</div>
+        <span class="card-hint">Levha Nesting</span>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Levha Ölçüsü (mm)</label>
+          <select id="inpSheetSize" onchange="updateNestInfo()">
+            <option value="1000x600">1000 × 600</option>
+            <option value="1000x2000" selected>1000 × 2000</option>
+            <option value="600x400">600 × 400</option>
+          </select>
+        </div>
+        <label class="icon-btn" style="justify-content:center;cursor:pointer;">
+          <input type="checkbox" id="inpNestRotate" checked onchange="updateNestInfo()"> 90° Döndürerek Yerleştir
+        </label>
+        <button type="button" class="btn btn-secondary" onclick="exportNestSvg()">Yerleşim .SVG İndir</button>
+      </div>
+      <div id="nestInfo" class="alert-box ok" style="margin-top:8px;">Yerleşim hesaplanıyor…</div>
     </div>
 
     <!-- KART 2: Gerçek İçi Boş Kabuk (Hollow) STL, ZIP .3MF, SVG & DXF Üretimi -->
@@ -1197,15 +1336,15 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
 <script>
 /* ============================================================================
-   KRAX 3D STUDIO — v2.1.0
+   KRAX 3D STUDIO — v2.2.0
    P0: güncelleme akışı, kâr/komisyon, sıfır girişi, ikon/manifest, XSS, yedek
    P1: su sızdırmaz STL, vektör lazer/DXF, SVG-STL yükleme, yeni proje,
        otomatik kayıt, sürüm notları, gerçek 3B dönüş, vitrin, senaryo
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.1.0';
-const SW_CACHE = 'krax-3d-v14';
+const APP_VERSION = '2.2.0';
+const SW_CACHE = 'krax-3d-v15';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1219,6 +1358,13 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.2.0 — 17 gövde profili (eğimli, bombeli, kum saati, çan, S kıvrım…) + biçim etkisi.',
+  '2.2.0 — 7 yüzey deseni (petek, zikzak, kabarcık, balık pulu, baklava, ızgara, dalga) gerçek kapak kabartması olarak basılır.',
+  '2.2.0 — Kapak malzemesi, tırnak sayısı/boyu/kalınlığı; tırnaklar STL kapağına eklenir.',
+  '2.2.0 — Montaj ayakları (aded, M4–M8 vida, yükseklik), birleştirici kuşak ve duvar halkası.',
+  '2.2.0 — LED modül aralığı/gücü ve adaptör akımı hesabı.',
+  '2.2.0 — Yazıcı profilleri, katman kalınlığı ve sarkma risk haritası.',
+  '2.2.0 — Lazer/CNC pleksi levha yerleşimi (nesting): 1000×600, 1000×2000, 600×400 + 90° döndürme.',
   '2.1.0 — Harf stili kartları: 6 hazır stil tek dokunuşta kapak, LED, derinlik ve duvarı kurar.',
   '2.1.0 — Tasarım sekmesine adım şeridi eklendi (Yazı & Stil → Ölçü → Montaj → Ön İzleme).',
   '2.1.0 — Ön izlemede genişlik/yükseklik ölçü çizgileri ve tam ekran modu.',
@@ -1391,6 +1537,81 @@ function applyPreset(preset, btn) {
   onFilamentChanged();
   onDesignChanged();
 }
+
+/* --- GÖVDE PROFİLLERİ (17): derinlik boyunca kesit çarpanı --- */
+const BODY_PROFILES = {
+  flat:       { name: 'Düz Kutu / Silindirik', f: t => 1 },
+  taper:      { name: 'Eğimli (öne daralan)', f: t => 0.78 + 0.22 * t },
+  bulge:      { name: 'Bombeli', f: t => 0.80 + 0.20 * Math.sin(Math.PI * t) },
+  stepped:    { name: 'Kademeli', f: t => 0.82 + 0.18 * Math.round(t * 3) / 3 },
+  hourglass:  { name: 'Kum Saati', f: t => 0.78 + 0.22 * Math.abs(2 * t - 1) },
+  wave:       { name: 'Dalgalı', f: t => 0.90 + 0.10 * Math.sin(2 * Math.PI * t) },
+  flute:      { name: 'Yivli', f: t => 0.90 + 0.10 * Math.abs(Math.sin(3 * Math.PI * t)) },
+  bell:       { name: 'Çan', f: t => 0.75 + 0.25 * Math.pow(t, 2) },
+  scurve:     { name: 'S Kıvrım', f: t => 0.84 + 0.16 * (t * t * (3 - 2 * t)) },
+  round:      { name: 'Yuvarlatılmış', f: t => 0.86 + 0.14 * Math.sin(Math.PI * t) },
+  bevel:      { name: 'Pahlı (ön)', f: t => 0.80 + 0.20 * Math.min(1, t * 2) },
+  backTaper:  { name: 'Ters Eğim (arkaya daralan)', f: t => 0.78 + 0.22 * (1 - t) },
+  pillow:     { name: 'Yastık', f: t => 0.84 + 0.16 * Math.pow(Math.sin(Math.PI * t), 0.7) },
+  conic:      { name: 'Konik Kademe', f: t => 0.80 + 0.20 * (1 - Math.abs(2 * t - 1)) },
+  barrel:     { name: 'Fıçı', f: t => 0.85 + 0.15 * Math.sin(Math.PI * t) },
+  slim:       { name: 'İnce Hat', f: t => 1 - 0.12 * Math.sin(Math.PI * t) },
+  doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) }
+};
+
+function profileScale(t, effect) {
+  const el = $('inpBodyProfile');
+  const p = BODY_PROFILES[el ? el.value : 'flat'] || BODY_PROFILES.flat;
+  const e = clamp(effect == null ? 100 : effect, 0, 100) / 100;
+  return 1 + (p.f(clamp(t, 0, 1)) - 1) * e;
+}
+/* Profil ortalaması: baskı gramı tahmini için */
+function profileAvg(effect) {
+  let s = 0;
+  const N = 24;
+  for (let i = 0; i < N; i++) s += profileScale((i + 0.5) / N, effect);
+  return s / N;
+}
+
+/* --- YÜZEY DESENLERİ: kapak kabartması (0..1 yükseklik birimi) --- */
+const SURFACE_PATTERNS = {
+  none:     { name: 'Desensiz (düz)' },
+  honeycomb:{ name: 'Petek' },
+  zigzag:   { name: 'Zikzak' },
+  bubble:   { name: 'Kabarcık' },
+  scales:   { name: 'Balık Pulu' },
+  diamond:  { name: 'Baklava' },
+  grid:     { name: 'Izgara' },
+  wave:     { name: 'Dalga' }
+};
+
+function patternUnit(id, xMm, yMm, scaleMm) {
+  if (!id || id === 'none' || !scaleMm) return 0;
+  const u = xMm / scaleMm, v = yMm / scaleMm;
+  const frac = z => z - Math.floor(z);
+  const tri = z => Math.abs(2 * frac(z / 2) - 1);
+  switch (id) {
+    case 'honeycomb': return Math.min(1, Math.abs(Math.sin(Math.PI * (u + 0.577 * v))) * 1.35);
+    case 'zigzag': return tri(u + 0.5 * Math.floor(v));
+    case 'bubble': return Math.abs(Math.sin(Math.PI * u) * Math.sin(Math.PI * v));
+    case 'scales': return Math.abs(Math.sin(Math.PI * (u + 0.5 * Math.floor(v))));
+    case 'diamond': return Math.min(1, Math.abs(frac(u) + frac(v) - 1) * 2);
+    case 'grid': return (Math.min(frac(u), 1 - frac(u)) < 0.16 || Math.min(frac(v), 1 - frac(v)) < 0.16) ? 1 : 0;
+    case 'wave': return Math.abs(Math.sin(Math.PI * (u + 0.4 * Math.sin(Math.PI * v))));
+    default: return 0;
+  }
+}
+
+/* --- YAZICI PROFİLLERİ --- */
+const PRINTER_PROFILES = {
+  h2s:    { name: 'Bambu Lab H2S (320)', bed: 320, watt: 350 },
+  x1c:    { name: 'Bambu Lab X1C / P1S (256)', bed: 256, watt: 350 },
+  prusa:  { name: 'Prusa MK4 (250)', bed: 250, watt: 300 },
+  ender3: { name: 'Creality Ender 3 (220)', bed: 220, watt: 250 },
+  voron:  { name: 'Voron 350', bed: 350, watt: 500 },
+  xl:     { name: 'Büyük Tabla (420)', bed: 420, watt: 600 },
+  custom: { name: 'Özel / Elle Ayar', bed: 0, watt: 0 }
+};
 
 /* --- HARF STİLLERİ (tek dokunuşta parametre seti) --- */
 const LETTER_STYLES = {
@@ -1566,8 +1787,77 @@ function getDesign() {
     ledType: $('inpLedType').value,
     mountType: $('inpMountType').value,
     cableExit: $('inpCableExit').value,
-    qty: Math.max(1, Math.round(numVal('inpQty', 1)))
+    qty: Math.max(1, Math.round(numVal('inpQty', 1))),
+    profile: $('inpBodyProfile') ? $('inpBodyProfile').value : 'flat',
+    profileEffect: clamp(numVal('rngProfileEffect', 100), 0, 100),
+    pattern: $('inpPattern') ? $('inpPattern').value : 'none',
+    patternDepth: clamp(numVal('inpPatternDepth', 0.8), 0, 2.5),
+    patternScale: clamp(numVal('inpPatternScale', 14), 4, 60),
+    capMaterial: $('inpCapMaterial') ? $('inpCapMaterial').value : 'pleksi',
+    toothCount: clamp(Math.round(numVal('inpToothCount', 4)), 0, 8),
+    toothLength: clamp(numVal('inpToothLength', 5), 2, 12),
+    toothThick: clamp(numVal('inpToothThick', 2.4), 1, 4),
+    feetCount: clamp(Math.round(numVal('inpFeetCount', 2)), 0, 6),
+    screwSize: $('inpScrewSize') ? $('inpScrewSize').value : 'M4',
+    footHeight: clamp(numVal('inpFootHeight', 18), 8, 80),
+    belt: $('inpBelt') ? $('inpBelt').checked : true,
+    wallRing: $('inpWallRing') ? $('inpWallRing').checked : false,
+    ledSpacing: clamp(numVal('inpLedSpacing', 12), 4, 40),
+    ledWattEach: clamp(numVal('inpLedWatt', 1.2), 0.24, 3)
   };
+}
+
+/* Yeni kontrolleri doldur */
+function initNewControls() {
+  const pd = $('inpBodyProfile');
+  if (pd && pd.options.length === 0) {
+    Object.entries(BODY_PROFILES).forEach(([k, v]) => pd.add(new Option(v.name, k)));
+  }
+  const pt = $('inpPattern');
+  if (pt && pt.options.length === 0) {
+    Object.entries(SURFACE_PATTERNS).forEach(([k, v]) => pt.add(new Option(v.name, k)));
+  }
+  const pr = $('inpPrinter');
+  if (pr && pr.options.length === 0) {
+    Object.entries(PRINTER_PROFILES).forEach(([k, v]) => pr.add(new Option(v.name, k)));
+    pr.value = 'h2s';
+  }
+  syncProfileEffect(numVal('rngProfileEffect', 100));
+}
+
+function syncProfileEffect(val) {
+  const l = $('lblProfileEffect');
+  if (l) l.textContent = Math.round(val) + '%';
+  onDesignChanged();
+}
+
+function onPrinterChanged() {
+  const p = PRINTER_PROFILES[$('inpPrinter').value] || null;
+  if (p && p.bed) {
+    const sel = $('inpBedSize');
+    if (sel && !Array.from(sel.options).some(o => Number(o.value) === p.bed)) {
+      sel.add(new Option(`${p.bed} × ${p.bed} mm`, String(p.bed)));
+    }
+    if (sel) sel.value = String(p.bed);
+    if (p.watt) $('inpPrinterWatt').value = p.watt;
+  }
+  recalcAll();
+  drawOrcaBed();
+  updateNestInfo();
+}
+
+function updatePatternHint() {
+  const d = getDesign();
+  const box = $('patternHint');
+  if (!box) return;
+  const prof = (BODY_PROFILES[d.profile] || BODY_PROFILES.flat).name;
+  const pat = (SURFACE_PATTERNS[d.pattern] || SURFACE_PATTERNS.none).name;
+  const parts = [`Profil: ${prof} (%${Math.round(d.profileEffect)})`];
+  parts.push(`Desen: ${pat}${d.pattern === 'none' ? '' : ` (${d.patternDepth} mm / ${d.patternScale} mm)`}`);
+  parts.push(`Tırnak: ${d.toothCount} adet`);
+  parts.push(`Ayak: ${d.feetCount} adet ${d.screwSize}`);
+  box.className = 'alert-box ok';
+  box.textContent = parts.join(' • ');
 }
 
 let _recalcTimer = null;
@@ -1598,6 +1888,7 @@ function onDesignChanged() {
   } else {
     wBox.innerHTML = warns.map(w => `<div class="alert-box ${esc(w.cls)}">${esc(w.msg)}</div>`).join('');
   }
+  updatePatternHint();
   scheduleRecalc();
   schedulePersist();
 }
@@ -1707,7 +1998,8 @@ function draw3DScene() {
   const gap = appState.flags.explode ? Math.max(12, depthCm * 1.4) : 0;
   const chars = d.text.split('');
   const step = d.widthCm / Math.max(1, chars.length);
-  const totalLayers = Math.max(10, Math.round(d.depthMm / 0.2));
+  const layerH = numVal('inpLayerHeight', 0.2);
+  const totalLayers = Math.max(10, Math.round(d.depthMm / Math.max(0.08, layerH)));
   const orcaPct = appState.flags.orca ? (Number($('orcaLayerSlider').value) / 100) : 1.0;
   if (appState.flags.orca) {
     const curL = Math.max(1, Math.round(totalLayers * orcaPct));
@@ -1717,7 +2009,7 @@ function draw3DScene() {
   const slices = appState.flags.orca ? 18 : 11;
   const z0 = -depthCm * 0.5;
 
-  renderTextPlane(chars, step, d, cx, cy, sc, z0 - gap, '#0f172a', false, 1.0);
+  renderTextPlane(chars, step, d, cx, cy, sc, z0 - gap, '#0f172a', false, profileScale(0, d.profileEffect));
 
   const maxSlice = Math.max(1, Math.floor(slices * orcaPct));
   for (let i = 0; i <= maxSlice; i++) {
@@ -1726,7 +2018,7 @@ function draw3DScene() {
     const zPos = z0 + t * depthCm;
     let col = shadeColor(d.bodyColor, -15 + i * 2);
     if (appState.flags.orca) col = (i === maxSlice) ? '#ff9100' : (i % 2 === 0 ? '#ffee58' : '#ff5252');
-    renderTextPlane(chars, step, d, cx, cy, sc, zPos, col, false, 1.0);
+    renderTextPlane(chars, step, d, cx, cy, sc, zPos, col, false, profileScale(t, d.profileEffect));
   }
 
   if (c && c.partsPerChar > 1) {
@@ -1752,7 +2044,7 @@ function draw3DScene() {
     cadCtx.save();
     cadCtx.shadowColor = d.ledColor;
     cadCtx.shadowBlur = appState.cam.day ? 6 : 18;
-    renderTextPlane(chars, step, d, cx, cy, sc, zLed, d.ledColor, true, 0.72);
+    renderTextPlane(chars, step, d, cx, cy, sc, zLed, d.ledColor, true, 0.72 * profileScale(0.56, d.profileEffect));
     cadCtx.restore();
   }
 
@@ -1763,10 +2055,12 @@ function draw3DScene() {
       cadCtx.shadowColor = d.ledColor;
       cadCtx.shadowBlur = appState.cam.day ? 4 : 22;
     }
-    renderTextPlane(chars, step, d, cx, cy, sc, zFront, d.faceColor, false, 1.0);
+    renderTextPlane(chars, step, d, cx, cy, sc, zFront, d.faceColor, false, profileScale(1, d.profileEffect));
     cadCtx.restore();
+    if (d.pattern && d.pattern !== 'none') drawSurfacePattern(d, cx, cy, sc, zFront, chars, step);
   }
 
+  drawMountHardware(d, cx, cy, sc, z0 - gap);
   drawSvgLogoOverlay(d, cx, cy, sc, z0, depthCm, gap);
   drawModelWireframe(d, cx, cy, sc);
   if (appState.flags.dims) drawDims(d, cx, cy, sc, z0 - gap);
@@ -1804,6 +2098,71 @@ function drawDims(d, cx, cy, sc, zRef) {
   cadCtx.stroke();
   cadCtx.textAlign = 'right';
   cadCtx.fillText(`${d.heightCm} cm`, a2.x - 8, (a2.y + b2.y) / 2);
+  cadCtx.restore();
+}
+
+/* Yüzey deseni: ön yüzde kabartma noktaları (STL kapağında gerçek kabartma) */
+function drawSurfacePattern(d, cx, cy, sc, zFront, chars, step) {
+  const gapMm = Math.max(3, d.patternScale);
+  const cols = Math.max(2, Math.floor((d.widthCm * 10) / gapMm));
+  const rows = Math.max(2, Math.floor((d.heightCm * 10) / gapMm));
+  cadCtx.save();
+  cadCtx.globalAlpha = appState.cam.day ? 0.30 : 0.42;
+  cadCtx.fillStyle = d.faceColor;
+  const rBase = Math.max(0.8, Math.min(3.2, (sc * gapMm) / 26));
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      const xMm = (i + 0.5) * gapMm - (d.widthCm * 10) / 2;
+      const yMm = (d.heightCm * 10) / 2 - (j + 0.5) * gapMm;
+      const u = patternUnit(d.pattern, xMm, yMm, gapMm);
+      if (u < 0.18) continue;
+      const p = proj(xMm / 10, yMm / 10, zFront + 0.05, cx, cy, sc);
+      cadCtx.beginPath();
+      cadCtx.arc(p.x, p.y, rBase * (0.45 + u * 0.75), 0, Math.PI * 2);
+      cadCtx.fill();
+    }
+  }
+  cadCtx.restore();
+}
+
+/* Montaj ayakları, birleştirici kuşak ve duvar halkası (arka görünüm) */
+function drawMountHardware(d, cx, cy, sc, zBack) {
+  if (d.feetCount <= 0 && !d.wallRing && !d.belt) return;
+  const ink = appState.cam.day ? 'rgba(15,23,42,0.55)' : 'rgba(148,163,184,0.7)';
+  cadCtx.save();
+  cadCtx.strokeStyle = ink;
+  cadCtx.fillStyle = appState.cam.day ? 'rgba(15,23,42,0.12)' : 'rgba(0,229,255,0.10)';
+  cadCtx.lineWidth = 1.2;
+  const zf = zBack - 0.4;
+  const footW = Math.max(4, d.heightCm * 0.16);
+  const footH = d.footHeight / 10;
+  const yFoot = -d.heightCm * 0.5 - footH * 0.5;
+  for (let i = 0; i < d.feetCount; i++) {
+    const fx = -d.widthCm * 0.5 + (d.widthCm * (i + 0.5)) / d.feetCount;
+    const corners = [
+      proj(fx - footW / 2, yFoot - footH / 2, zf, cx, cy, sc),
+      proj(fx + footW / 2, yFoot - footH / 2, zf, cx, cy, sc),
+      proj(fx + footW / 2, yFoot + footH / 2, zf, cx, cy, sc),
+      proj(fx - footW / 2, yFoot + footH / 2, zf, cx, cy, sc)
+    ];
+    cadCtx.beginPath();
+    cadCtx.moveTo(corners[0].x, corners[0].y);
+    for (let k = 1; k < 4; k++) cadCtx.lineTo(corners[k].x, corners[k].y);
+    cadCtx.closePath();
+    cadCtx.fill(); cadCtx.stroke();
+  }
+  if (d.belt) {
+    const a = proj(-d.widthCm * 0.5, d.heightCm * 0.1, zf, cx, cy, sc);
+    const b = proj(d.widthCm * 0.5, d.heightCm * 0.1, zf, cx, cy, sc);
+    cadCtx.setLineDash([6, 4]);
+    cadCtx.beginPath(); cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.stroke();
+    cadCtx.setLineDash([]);
+  }
+  if (d.wallRing) {
+    const r = Math.min(d.widthCm, d.heightCm) * 0.16;
+    const c0 = proj(d.widthCm * 0.5 - r - 4, d.heightCm * 0.5 - r - 4, zf, cx, cy, sc);
+    cadCtx.beginPath(); cadCtx.arc(c0.x, c0.y, Math.max(3, r * sc * c0.p * 0.5), 0, Math.PI * 2); cadCtx.stroke();
+  }
   cadCtx.restore();
 }
 
@@ -2047,16 +2406,24 @@ function recalcAll() {
   const filKey = $('inpFilament').value;
   const fil = FILAMENTS[filKey] || FILAMENTS.ASA;
   const perimCm = charCount * (d.heightCm * 2.65);
-  const wallVol = perimCm * (d.depthMm / 10) * (d.wallMm / 10);
-  const capVol = charCount * (d.heightCm * (avgCharW / 10) * 0.42) * ((d.faceMm + 1.4) / 10);
-  const netGramSet = Math.round((wallVol + capVol + pinCount * 0.45) * fil.density);
-  const hoursSet = Number(((netGramSet / 38) + platesPerSet * 0.35).toFixed(1));
+  const profF = profileAvg(d.profileEffect);
+  const wallVol = perimCm * (d.depthMm / 10) * (d.wallMm / 10) * profF;
+  const relief = (d.pattern && d.pattern !== 'none') ? d.patternDepth : 0;
+  const capVol = charCount * (d.heightCm * (avgCharW / 10) * 0.42) * ((d.faceMm + 1.4 + relief * 0.5) / 10);
+  const toothVolCm3 = d.toothCount * (d.toothLength / 10) * (Math.max(6, d.heightCm * 0.3) / 10) * (d.toothThick / 10);
+  const netGramSet = Math.round((wallVol + capVol + pinCount * 0.45 + toothVolCm3) * fil.density);
+  const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
+  const hoursSet = Number(((netGramSet / 38) * (0.2 / layerH) + platesPerSet * 0.35).toFixed(1));
 
-  const ledMods = d.ledType === 'none' ? 0 : Math.max(charCount * 2, Math.round((d.widthCm * d.heightCm) / 145));
-  const ledWatts = d.ledType === 'none' ? 0 : Number((ledMods * 1.2).toFixed(1));
+  const ledMods = d.ledType === 'none' ? 0
+    : Math.max(charCount, Math.round((charCount * d.heightCm * 2.65) / Math.max(4, d.ledSpacing)));
+  const ledWatts = d.ledType === 'none' ? 0 : Number((ledMods * d.ledWattEach).toFixed(1));
+  const ledAmps = d.ledType === 'none' ? 0 : Number(((ledWatts * 1.25) / 12).toFixed(1));
 
   $('hudDimText').textContent = `${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm`;
-  $('hudLedText').textContent = d.ledType === 'none' ? 'Işıksız Model' : `LED: ${ledMods} Modül (${ledWatts}W)`;
+  $('hudLedText').textContent = d.ledType === 'none'
+    ? 'Işıksız Model'
+    : `LED: ${ledMods} Modül (${ledWatts}W) • Trafo: ${ledAmps}A / 12V`;
   syncStyleHighlight();
 
   const totalPlates = platesPerSet * d.qty;
@@ -2169,6 +2536,7 @@ function recalcAll() {
   renderTierPrices(unitCost, profitPct, discPct, commPct, vatPct, fmt);
   renderActualDeviation(netGramSet, hoursSet, d);
   renderPriceReminder();
+  renderRiskBox(computeOverhangRisk(d, profF, layerH));
 
   appState.calc = {
     partsPerChar, totalPlates, netGramSet, hoursSet, ledMods, ledWatts, desi,
@@ -2176,6 +2544,39 @@ function recalcAll() {
     netProfit, marginPct, qty, fmt
   };
   renderQuote();
+}
+
+/* Sarkma / üretim risk haritası (destek açısı, katman, profil) */
+function computeOverhangRisk(d, profF, layerH) {
+  const angle = numVal('inpOverhangAngle', 55);
+  const items = [];
+  let score = 0;
+
+  const profile = BODY_PROFILES[d.profile] || BODY_PROFILES.flat;
+  if (d.profile !== 'flat' && d.profileEffect > 0) {
+    const drop = Math.round((1 - profF) * 100);
+    score += Math.min(30, Math.max(0, drop));
+    items.push(`Profil “${profile.name}” kesiti %${drop} daraltıyor: üst bölgede ${((d.heightCm * 10) * 0.12).toFixed(0)} mm'e kadar destek gerekebilir.`);
+  }
+  if (layerH > 0.24) { score += 12; items.push(`Katman ${layerH} mm: yüksek katmanda yapışma zayıflar, destek izleri belirginleşir.`); }
+  if (d.wallMm < 1.6) { score += 18; items.push(`Duvar ${d.wallMm} mm: ince bacaklarda kırılma ve ışık sızması riski.`); }
+  const support = $('inpSupport') ? $('inpSupport').value : 'brim';
+  if (support === 'none') { score += 10; items.push('Sadece etek seçili: geniş tabanlı parçalarda köşe kalkması olabilir.'); }
+  if (angle > 65) { score += 8; items.push(`Destek açısı ${angle}°: çok dik bölgeler desteksiz kalabilir.`); }
+  const tall = (d.heightCm * 10) / Math.max(1, d.depthMm);
+  if (tall > 6) { score += 10; items.push('Yükseklik/derinlik oranı yüksek: baskı sırasında devrilme riski, brim önerilir.'); }
+
+  if (!items.length) items.push('Sarkma riski düşük: mevcut açı, katman ve duvar değerleri uygun.');
+  return { score: clamp(Math.round(score), 0, 100), items };
+}
+
+function renderRiskBox(risk) {
+  const box = $('riskBox');
+  if (!box || !risk) return;
+  const cls = risk.score >= 45 ? 'err' : (risk.score >= 20 ? '' : 'ok');
+  const label = risk.score >= 45 ? 'Yüksek risk' : (risk.score >= 20 ? 'Orta risk' : 'Düşük risk');
+  box.innerHTML = `<div class="alert-box ${cls}"><strong>Sarkma Risk Haritası: %${risk.score} (${label})</strong><br>` +
+    risk.items.map(t => '• ' + esc(t)).join('<br>') + '</div>';
 }
 
 /* Toptan kademe fiyat tablosu */
@@ -2294,6 +2695,14 @@ function generateHollowChannelTriangles() {
 
   const hBody = (x, y) => (isBoundary(x, y) ? d.depthMm : Math.min(d.depthMm, 1.6));
   const hCap = d.faceMm;
+  const relief = (d.pattern && d.pattern !== 'none') ? d.patternDepth : 0;
+  /* Desen varsa kapak kalınlığı hücre hücre değişir: gerçek kabartma */
+  const capH = (x, y) => {
+    if (!relief) return hCap;
+    const xm = (x + 0.5) * cellW;
+    const ym = (gH - y - 0.5) * cellH;
+    return hCap + relief * patternUnit(d.pattern, xm, ym, d.patternScale);
+  };
 
   for (let y = 0; y < gH; y++) {
     for (let x = 0; x < gW; x++) {
@@ -2316,11 +2725,34 @@ function generateHollowChannelTriangles() {
         const inR = filled(x + 1, y) ? 0 : tol / 2;
         const inT = filled(x, y - 1) ? 0 : tol / 2;
         const inB = filled(x, y + 1) ? 0 : tol / 2;
-        box(x0 + inL, x1 - inR, y0 + inB + yOff, y1 - inT + yOff, 0, hCap, hCap,
-          filled(x - 1, y) ? hCap : 0,
-          filled(x + 1, y) ? hCap : 0,
-          filled(x, y - 1) ? hCap : 0,
-          filled(x, y + 1) ? hCap : 0);
+        const ch = capH(x, y);
+        box(x0 + inL, x1 - inR, y0 + inB + yOff, y1 - inT + yOff, 0, ch, ch,
+          filled(x - 1, y) ? capH(x - 1, y) : 0,
+          filled(x + 1, y) ? capH(x + 1, y) : 0,
+          filled(x, y - 1) ? capH(x, y - 1) : 0,
+          filled(x, y + 1) ? capH(x, y + 1) : 0);
+      }
+    }
+  }
+
+  /* Kapak tırnakları: alt kenar boyunca boydan boya geçen kapalı kutular */
+  if ((partMode === 'cap' || partMode === 'both') && d.toothCount > 0) {
+    const yOff = partMode === 'both' ? (d.heightCm * 10 + 18) : 0;
+    const bottoms = [];
+    for (let x = 0; x < gW; x++) {
+      for (let y = gH - 1; y >= 0; y--) {
+        if (filled(x, y)) { if (!filled(x, y + 1)) bottoms.push({ x, y }); break; }
+      }
+    }
+    bottoms.sort((a, b) => a.x - b.x);
+    const toothW = Math.max(cellW * 1.2, d.toothThick * 1.6);
+    if (bottoms.length) {
+      for (let i = 0; i < d.toothCount; i++) {
+        const idx = Math.round((i + 0.5) * (bottoms.length - 1) / d.toothCount);
+        const c = bottoms[Math.min(bottoms.length - 1, Math.max(0, idx))];
+        const cx0 = c.x * cellW + cellW / 2;
+        const yBottom = (gH - 1 - c.y) * cellH;
+        box(cx0 - toothW / 2, cx0 + toothW / 2, yBottom - d.toothLength + yOff, yBottom + yOff, 0, d.toothThick, d.toothThick, 0, 0, 0, 0);
       }
     }
   }
@@ -2495,6 +2927,140 @@ function exportCncDxf() {
   info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi, birim milimetre ($INSUNITS=4). CAD programında 1:1 açılır.`;
 }
 
+/* --- LAZER / CNC LEVHA YERLEŞİMİ (NESTING) --- */
+function glyphForNest(ch, d) {
+  const gW = 48, gH = 64;
+  const off = document.createElement('canvas');
+  off.width = gW; off.height = gH;
+  const ctx = off.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, gW, gH);
+  ctx.fillStyle = '#fff';
+  let px = Math.round(gH * 0.82);
+  ctx.font = `900 ${px}px "${d.font}", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let guard = 0;
+  while (ctx.measureText(ch).width > gW * 0.9 && px > 6 && guard++ < 40) {
+    px--;
+    ctx.font = `900 ${px}px "${d.font}", sans-serif`;
+  }
+  ctx.fillText(ch, gW / 2, gH / 2);
+  const data = ctx.getImageData(0, 0, gW, gH).data;
+  const filled = (x, y) => (x >= 0 && y >= 0 && x < gW && y < gH) ? data[(y * gW + x) * 4] > 128 : false;
+
+  let minX = gW, maxX = -1, minY = gH, maxY = -1;
+  for (let y = 0; y < gH; y++) for (let x = 0; x < gW; x++) {
+    if (filled(x, y)) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  }
+  if (maxX < 0) return null;
+  const n = Math.max(1, d.text.length);
+  const cwMm = (d.widthCm * 10) / n, chMm = d.heightCm * 10;
+  const cellW = cwMm / gW, cellH = chMm / gH;
+  const segs = [];
+  for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+    if (!filled(x, y)) continue;
+    const x0 = (x - minX) * cellW, x1 = (x - minX + 1) * cellW;
+    const y0 = (maxY - y) * cellH, y1 = (maxY - y + 1) * cellH;
+    if (!filled(x, y - 1)) segs.push([x0, y0, x1, y0]);
+    if (!filled(x, y + 1)) segs.push([x0, y1, x1, y1]);
+    if (!filled(x - 1, y)) segs.push([x0, y0, x0, y1]);
+    if (!filled(x + 1, y)) segs.push([x1, y0, x1, y1]);
+  }
+  return { ch, w: (maxX - minX + 1) * cellW, h: (maxY - minY + 1) * cellH, segs };
+}
+
+function packNest(items, sw, sh, rotate, margin, gap) {
+  const sheets = [];
+  let sheet = { items: [], used: 0 };
+  let x = margin, y = margin, rowH = 0;
+  const nextSheet = () => {
+    if (sheet.items.length) sheets.push(sheet);
+    sheet = { items: [], used: 0 };
+    x = margin; y = margin; rowH = 0;
+  };
+  items.forEach(it => {
+    const orients = rotate ? [[it.w, it.h, 0], [it.h, it.w, 90]] : [[it.w, it.h, 0]];
+    let placed = false;
+    for (const [w, h, rot] of orients) {
+      if (w > sw - margin * 2 || h > sh - margin * 2) continue;
+      if (x + w > sw - margin) { x = margin; y += rowH + gap; rowH = 0; }
+      if (y + h > sh - margin) nextSheet();
+      sheet.items.push({ ...it, x, y, w, h, rot });
+      sheet.used += w * h;
+      x += w + gap;
+      rowH = Math.max(rowH, h);
+      placed = true;
+      break;
+    }
+    if (!placed) {
+      nextSheet();
+      const w = it.w, h = it.h;
+      if (w <= sw - margin * 2 && h <= sh - margin * 2) {
+        sheet.items.push({ ...it, x, y, w, h, rot: 0 });
+        sheet.used += w * h;
+        x += w + gap;
+        rowH = h;
+      }
+    }
+  });
+  if (sheet.items.length) sheets.push(sheet);
+  return sheets;
+}
+
+function computeNest() {
+  const d = getDesign();
+  const parts = ($('inpSheetSize') ? $('inpSheetSize').value : '1000x2000').split('x').map(Number);
+  const sw = parts[0], sh = parts[1];
+  const rotate = $('inpNestRotate') ? $('inpNestRotate').checked : true;
+  const margin = 10, gap = 6;
+  const cache = {};
+  const items = [];
+  d.text.replace(/\s+/g, '').split('').forEach(ch => {
+    if (!cache[ch]) cache[ch] = glyphForNest(ch, d);
+    const g = cache[ch];
+    if (g && g.segs.length) items.push({ ch, w: g.w, h: g.h, segs: g.segs });
+  });
+  const sheets = packNest(items, sw, sh, rotate, margin, gap);
+  return { d, sw, sh, rotate, margin, gap, sheets, total: items.length };
+}
+
+function updateNestInfo() {
+  const box = $('nestInfo');
+  if (!box) return;
+  const n = computeNest();
+  if (!n.total) { box.className = 'alert-box err'; box.textContent = 'Kesim çizgisi üretilemedi; yazıyı kontrol edin.'; return; }
+  const area = n.sw * n.sh;
+  const occ = n.sheets.map(s => Math.round((s.used / area) * 100));
+  box.className = 'alert-box ok';
+  box.textContent = `${n.total} harf • ${n.sheets.length} levha (${n.sw}×${n.sh} mm) • doluluk: ${occ.join('%, ')}%`;
+}
+
+function exportNestSvg() {
+  const n = computeNest();
+  if (!n.total) { alert('Kesim çizgisi üretilemedi.'); return; }
+  const sheetGap = 40;
+  const totalH = n.sheets.length * n.sh + (n.sheets.length - 1) * sheetGap;
+  let body = '';
+  n.sheets.forEach((s, si) => {
+    const oy = si * (n.sh + sheetGap);
+    body += `<g transform="translate(0,${oy})"><rect x="0" y="0" width="${n.sw}" height="${n.sh}" fill="none" stroke="#0000ff" stroke-width="0.6"/>`;
+    body += `<text x="6" y="14" font-family="sans-serif" font-size="10" fill="#333">KRAX levha ${si + 1} • ${n.sw}×${n.sh} mm</text>`;
+    s.items.forEach(it => {
+      const path = it.segs.map(sg => `M${sg[0].toFixed(2)} ${sg[1].toFixed(2)}L${sg[2].toFixed(2)} ${sg[3].toFixed(2)}`).join('');
+      const tr = it.rot ? `translate(${it.x + it.w},${it.y}) rotate(90)` : `translate(${it.x},${it.y})`;
+      body += `<g transform="${tr}"><path d="${path}" fill="none" stroke="#ff0000" stroke-width="0.3"/></g>`;
+    });
+    body += '</g>';
+  });
+  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${n.sw}mm" height="${totalH}mm" viewBox="0 0 ${n.sw} ${totalH}">${body}</svg>`;
+  downloadBlob(svg, `KRAX-${n.d.text}-LevhaYerlesim.svg`, 'image/svg+xml');
+  const info = $('exportInfoBox');
+  if (info) {
+    info.style.display = 'block';
+    info.className = 'alert-box ok';
+    info.textContent = `Levha yerleşimi indirildi: ${n.sheets.length} levha, ${n.total} harf. Kırmızı = kesim hattı, mavi = levha kenarı (1:1 mm).`;
+  }
+}
+
 /* --- TEKLİF, MONTAJ ŞABLONU & VİTRİN --- */
 function renderQuote() {
   const d = getDesign(), c = appState.calc;
@@ -2536,7 +3102,16 @@ function downloadMountSvg() {
   });
   const segs = buildOutlineSegments(d);
   const path = segs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
-  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="0.5" stroke-dasharray="5,5"/><path d="${path}" fill="none" stroke="#94a3b8" stroke-width="0.4"/>${marks}<text x="8" y="12" font-family="sans-serif" font-size="7" fill="#000">KRAX 1:1 MONTAJ SABLONU | Kirmizi: M4 Saplama | Yesil: 8mm Kablo Cikisi</text></svg>`;
+  /* Montaj ayakları ve duvar halkası delikleri */
+  const drillMm = { M4: 4.5, M5: 5.5, M6: 6.6, M8: 9 }[d.screwSize] || 4.5;
+  let feet = '';
+  const footY = h * 0.5 + d.footHeight;
+  for (let i = 0; i < d.feetCount; i++) {
+    const fx = (w * (i + 0.5)) / Math.max(1, d.feetCount);
+    feet += `<circle cx="${fx.toFixed(2)}" cy="${footY.toFixed(2)}" r="${(drillMm / 2).toFixed(2)}" fill="none" stroke="#ff8800" stroke-width="0.4"/><rect x="${(fx - 15).toFixed(2)}" y="${footY.toFixed(2)}" width="30" height="${d.footHeight}" fill="none" stroke="#ff8800" stroke-width="0.3" stroke-dasharray="3,3"/>`;
+  }
+  const ring = d.wallRing ? `<circle cx="${(w - 40).toFixed(2)}" cy="${(40).toFixed(2)}" r="22" fill="none" stroke="#008800" stroke-width="0.5"/>` : '';
+  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h + d.footHeight + 10}mm" viewBox="0 0 ${w} ${h + d.footHeight + 10}"><rect x="0" y="0" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="0.5" stroke-dasharray="5,5"/><path d="${path}" fill="none" stroke="#94a3b8" stroke-width="0.4"/>${marks}${feet}${ring}<text x="8" y="12" font-family="sans-serif" font-size="7" fill="#000">KRAX 1:1 MONTAJ SABLONU | Kirmizi: ${esc(d.screwSize)} Saplama | Turuncu: Ayak | Yesil: Kablo/Halka</text></svg>`;
   downloadBlob(svg, `KRAX-${d.text}-1e1-Montaj.svg`, 'image/svg+xml');
 }
 
@@ -2577,7 +3152,7 @@ function getSnapshot() {
   const snap = {};
   document.querySelectorAll('input[id], select[id]').forEach(el => {
     if (el.type === 'file' || el.type === 'password') return;
-    snap[el.id] = el.value;
+    snap[el.id] = el.type === 'checkbox' ? el.checked : el.value;
   });
   delete snap.inpPinCheck;
   return snap;
@@ -2586,7 +3161,9 @@ function applySnapshot(snap) {
   if (!snap) return;
   Object.entries(snap).forEach(([id, v]) => {
     const el = $(id);
-    if (el && el.type !== 'file' && el.type !== 'password') el.value = v;
+    if (!el || el.type === 'file' || el.type === 'password') return;
+    if (el.type === 'checkbox') el.checked = !!v;
+    else el.value = v;
   });
   onDesignChanged();
 }
@@ -2872,8 +3449,10 @@ window.addEventListener('DOMContentLoaded', () => {
       openVitrinPreview();
     } catch (e) {}
   }
+  initNewControls();
   resizeCadCanvas();
   onDesignChanged();
+  updateNestInfo();
   renderJobs();
   renderVersionCard();
   renderPriceReminder();
