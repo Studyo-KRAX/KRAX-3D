@@ -338,6 +338,75 @@ td.num, th.num { text-align: right; }
   .tab-panel { display: none !important; }
   #tab-teklif { display: block !important; }
 }
+/* ===== v2.3.0 — Glassmorphism (cam yüzey) ===== */
+/* Arka planda sabit (animasyonsuz) ışık lekeleri: cam efekti görünür olsun */
+html, body {
+  background:
+    radial-gradient(circle at 12% -8%, rgba(0,229,255,0.20), transparent 42%),
+    radial-gradient(circle at 90% 6%, rgba(180,0,255,0.18), transparent 40%),
+    radial-gradient(circle at 50% 108%, rgba(0,229,255,0.10), transparent 55%),
+    #0b0f17;
+  background-attachment: fixed;
+}
+/* Ana cam yüzeyler */
+.card, .modal-card {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.3);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+}
+/* Üst çubuk / alt menü: cam katmanı + okunurluk için ince koyu taban */
+.topbar, .bottom-nav {
+  background: linear-gradient(rgba(255,255,255,0.15), rgba(255,255,255,0.15)), rgba(11,15,23,0.62);
+  border-color: rgba(255,255,255,0.3);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.topbar { border-bottom: 1px solid rgba(255,255,255,0.3); }
+.bottom-nav { border-top: 1px solid rgba(255,255,255,0.3); }
+/* Kart içindeki küçük yüzeyler: blur yok (mobil performans) */
+.kpi, .chip, .step-pill, .style-tile, .icon-btn, .btn-secondary, .orca-bar,
+.hud-pill, .hud-btn, input[type="text"], input[type="number"], input[type="password"],
+input[type="color"], select, textarea {
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.22);
+}
+.icon-btn:active, .chip:active { background: rgba(255,255,255,0.16); }
+.card-head { border-bottom-color: rgba(255,255,255,0.22); }
+th, td { border-bottom-color: rgba(255,255,255,0.16); }
+th { color: #b9c7dc; }
+:root { --muted: #a4b4cb; }
+.stage-box { border: 1px solid rgba(255,255,255,0.22); }
+/* Cam desteklemeyen tarayıcılar için okunur yedek */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .modal-card { background: rgba(30,38,51,0.94); }
+  .topbar, .bottom-nav { background: rgba(18,24,35,0.97); }
+}
+/* Açık tema */
+body.light .card, body.light .modal-card {
+  background: rgba(255,255,255,0.62);
+  border-color: rgba(15,23,42,0.14);
+}
+body.light .topbar, body.light .bottom-nav {
+  background: linear-gradient(rgba(255,255,255,0.75), rgba(255,255,255,0.75)), rgba(244,246,249,0.9);
+  border-color: rgba(15,23,42,0.14);
+}
+body.light .kpi, body.light .chip, body.light .step-pill, body.light .style-tile,
+body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
+  background: rgba(255,255,255,0.55);
+  border-color: rgba(15,23,42,0.12);
+}
+/* Hareket azaltma: animasyon ve geçiş yok */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Yazdırma: cam efektleri kapanır */
+@media print {
+  html, body { background: #fff !important; }
+  .card { background: #fff !important; border: none !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
 
 /* --- v2.0.0 eklemeleri --- */
 .brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
@@ -1343,8 +1412,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.2.0';
-const SW_CACHE = 'krax-3d-v15';
+const APP_VERSION = '2.3.0';
+const SW_CACHE = 'krax-3d-v16';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1358,6 +1427,8 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.3.0 — Cam (glassmorphism) arayüz: %15 beyaz yarı saydam kartlar, 12px bulanıklık, Safari için -webkit desteği.',
+  '2.3.0 — Mobil performans: yalnızca ana yüzeylerde bulanıklık, animasyon eklenmedi.',
   '2.2.0 — 17 gövde profili (eğimli, bombeli, kum saati, çan, S kıvrım…) + biçim etkisi.',
   '2.2.0 — 7 yüzey deseni (petek, zikzak, kabarcık, balık pulu, baklava, ızgara, dalga) gerçek kapak kabartması olarak basılır.',
   '2.2.0 — Kapak malzemesi, tırnak sayısı/boyu/kalınlığı; tırnaklar STL kapağına eklenir.',
