@@ -238,7 +238,7 @@ input[type="color"] {
 }
 .hud-pill {
   pointer-events: auto;
-  background: rgba(11, 15, 23, 0.82); backdrop-filter: blur(6px);
+  background: rgba(11, 15, 23, 0.82);
   border: 1px solid rgba(255,255,255,0.12);
   border-radius: 8px; padding: 4px 8px; font-size: 10.5px; color: #e2e8f0;
 }
@@ -349,7 +349,13 @@ html, body {
   background-attachment: fixed;
 }
 /* Ana cam yüzeyler */
-.card, .modal-card {
+.card {
+  /* "light glass": yarı saydam zemin var, bulanıklık YOK (iPhone'da kaydırma takılmasın) */
+  background: linear-gradient(160deg, rgba(255,255,255,0.18), rgba(255,255,255,0.12));
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.modal-card {
   background: rgba(255,255,255,0.15);
   border: 1px solid rgba(255,255,255,0.3);
   -webkit-backdrop-filter: blur(12px);
@@ -380,7 +386,8 @@ th { color: #b9c7dc; }
 .stage-box { border: 1px solid rgba(255,255,255,0.22); }
 /* Cam desteklemeyen tarayıcılar için okunur yedek */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card, .modal-card { background: rgba(30,38,51,0.94); }
+  .card { background: rgba(30,38,51,0.92); }
+  .modal-card { background: rgba(30,38,51,0.94); }
   .topbar, .bottom-nav { background: rgba(18,24,35,0.97); }
 }
 /* Açık tema */
@@ -1412,8 +1419,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.3.0';
-const SW_CACHE = 'krax-3d-v16';
+const APP_VERSION = '2.3.1';
+const SW_CACHE = 'krax-3d-v17';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1427,6 +1434,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.3.1 — Kartlarda bulanıklık kaldırıldı (iPhone 11 kaydırma performansı); cam zemin duruyor, blur sadece üst çubuk, alt menü ve modalda.',
   '2.3.0 — Cam (glassmorphism) arayüz: %15 beyaz yarı saydam kartlar, 12px bulanıklık, Safari için -webkit desteği.',
   '2.3.0 — Mobil performans: yalnızca ana yüzeylerde bulanıklık, animasyon eklenmedi.',
   '2.2.0 — 17 gövde profili (eğimli, bombeli, kum saati, çan, S kıvrım…) + biçim etkisi.',
