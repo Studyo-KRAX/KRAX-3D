@@ -161,6 +161,43 @@ input[type="color"] {
 .chip.purple.active {
   background: var(--purple-dim); border-color: var(--purple); color: #e28aff;
 }
+
+/* Adım şeridi */
+.step-strip {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 10px;
+  scrollbar-width: none;
+}
+.step-strip::-webkit-scrollbar { display: none; }
+.step-pill {
+  flex: 1 0 auto; white-space: nowrap;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  border-radius: 9px; padding: 7px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.step-pill.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+
+/* Harf stili döşemeleri */
+.style-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+@media (min-width: 768px) { .style-grid { grid-template-columns: repeat(3, 1fr); } }
+.style-tile {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 7px 8px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.style-tile .style-thumb {
+  flex: 0 0 34px; height: 34px; border-radius: 8px; display: grid; place-items: center;
+  font-family: Montserrat, Inter, sans-serif; font-weight: 800; font-size: 17px; line-height: 1;
+  color: #0b0f17; background: var(--c, #00e5ff);
+  box-shadow: 0 0 12px -3px var(--c, #00e5ff);
+}
+.style-tile .style-name { font-size: 11.5px; font-weight: 800; color: var(--text); line-height: 1.2; }
+.style-tile .style-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.2; }
+.style-tile.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
+
+/* Tam ekran ön izleme */
+.stage-box.full {
+  position: fixed; inset: 6px; width: auto; height: auto !important; z-index: 9999;
+  border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+}
 .btn {
   width: 100%; border: none; border-radius: 11px; padding: 11px 14px;
   font-size: 13px; font-weight: 800; cursor: pointer;
@@ -349,6 +386,12 @@ body.light .quote-paper { border: 1px solid var(--border); }
        BÖLÜM-TASARIM
   ======================================================================== -->
   <section id="tab-tasarim" class="tab-panel active">
+    <nav class="step-strip" aria-label="Tasarım adımları">
+      <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Yazı &amp; Stil</button>
+      <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">2 · Ölçü &amp; Malzeme</button>
+      <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">3 · Montaj &amp; Donanım</button>
+      <button type="button" class="step-pill" onclick="jumpToStep(this,'stageBox')">4 · Ön İzleme</button>
+    </nav>
     <div class="tablet-split">
       <!-- SOL / ÜST: 360° 3D CANLI STÜDYO & ORCA ÖNİZLEME -->
       <div>
@@ -362,6 +405,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
             <canvas id="cadCanvas"></canvas>
             <div class="stage-hud-top">
               <div class="hud-pill" id="hudDimText">120 × 30 cm • Derinlik: 60 mm</div>
+              <div class="hud-pill" id="hudStyleText">Stil: Standart Kutu Harf</div>
               <div class="hud-pill" id="hudLedText">LED: 24 Modül (28.8W)</div>
             </div>
             <div class="stage-hud-bottom">
@@ -374,6 +418,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <button type="button" class="hud-btn active" id="btnLed" onclick="toggleFlag('led',this)">LED</button>
               <button type="button" class="hud-btn" id="btnExplode" onclick="toggleFlag('explode',this)">Patlat</button>
               <button type="button" class="hud-btn" id="btnSection" onclick="toggleFlag('section',this)">Kesit</button>
+              <button type="button" class="hud-btn active" id="btnDims" onclick="toggleFlag('dims',this)">Ölçü</button>
+              <button type="button" class="hud-btn" id="btnFull" onclick="toggleStageFull(this)">Tam Ekran</button>
               <button type="button" class="hud-btn" id="btnOrca" onclick="toggleFlag('orca',this)">Orca Katman</button>
               <button type="button" class="hud-btn" id="btnHuman" onclick="toggleFlag('human',this)">175cm</button>
               <button type="button" class="hud-btn" id="btnDay" onclick="toggleDayMode(this)">Gece/Gündüz</button>
@@ -395,14 +441,37 @@ body.light .quote-paper { border: 1px solid var(--border); }
             </div>
           </div>
 
-          <!-- Tek Tık Atölye Reçeteleri -->
+          <!-- Harf Stili: hazır stiller tek dokunuşla tüm parametreleri kurar -->
           <div style="margin-top:10px;">
-            <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;">TEK TIK ATÖLYE REÇETELERİ</div>
-            <div class="chip-row">
-              <button type="button" class="chip active" onclick="applyPreset('indoor',this)">İç Mekan Standart</button>
-              <button type="button" class="chip" onclick="applyPreset('outdoor',this)">Dış Mekan (ASA UV)</button>
-              <button type="button" class="chip" onclick="applyPreset('halo',this)">Ters Işık (Halo)</button>
-              <button type="button" class="chip" onclick="applyPreset('desktop',this)">Masaüstü Kompakt</button>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;">
+              <span>HARF STİLİ SEÇ</span>
+              <span style="font-weight:600;">Derinlik, duvar, kapak ve LED birlikte ayarlanır</span>
+            </div>
+            <div class="style-grid" id="styleGrid">
+              <button type="button" class="style-tile active" data-style="std" onclick="applyLetterStyle('std',this)">
+                <span class="style-thumb" style="--c:#00e5ff;">A</span>
+                <span><span class="style-name">Standart Kutu</span><span class="style-desc">Geçme kapak · modül LED</span></span>
+              </button>
+              <button type="button" class="style-tile" data-style="backlit" onclick="applyLetterStyle('backlit',this)">
+                <span class="style-thumb" style="--c:#ffd54f;">A</span>
+                <span><span class="style-name">Arkadan Işık</span><span class="style-desc">Halo ters ışık · COB</span></span>
+              </button>
+              <button type="button" class="style-tile" data-style="neon" onclick="applyLetterStyle('neon',this)">
+                <span class="style-thumb" style="--c:#ff4d9d;">A</span>
+                <span><span class="style-name">Neon Flex</span><span class="style-desc">Sıfır kenar · neon kanal</span></span>
+              </button>
+              <button type="button" class="style-tile" data-style="acrylic" onclick="applyLetterStyle('acrylic',this)">
+                <span class="style-thumb" style="--c:#b400ff;">A</span>
+                <span><span class="style-name">Akrilik Yüz</span><span class="style-desc">3 mm yüz · geçme kapak</span></span>
+              </button>
+              <button type="button" class="style-tile" data-style="duo" onclick="applyLetterStyle('duo',this)">
+                <span class="style-thumb" style="--c:#00e676;">A</span>
+                <span><span class="style-name">Dış Mekan</span><span class="style-desc">ASA UV · vidalı kapak</span></span>
+              </button>
+              <button type="button" class="style-tile" data-style="organic" onclick="applyLetterStyle('organic',this)">
+                <span class="style-thumb" style="--c:#7dd3fc;">A</span>
+                <span><span class="style-name">Organik</span><span class="style-desc">Gizli kapak · askı montaj</span></span>
+              </button>
             </div>
           </div>
           <div id="designWarnings"></div>
@@ -412,7 +481,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
       <div>
         <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
-        <div class="card no-print">
+        <div class="card no-print" id="cardText">
           <div class="card-head">
             <div class="card-title"><span class="step-num">2</span> Metin, Tipografi & Dosya Girişi</div>
             <span class="card-hint">22 Font + Özel Yükleme</span>
@@ -468,7 +537,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 3: Boyut, Et Kalınlığı & Renkler -->
-        <div class="card no-print">
+        <div class="card no-print" id="cardSize">
           <div class="card-head">
             <div class="card-title"><span class="step-num">3</span> Boyut, Et Kalınlığı & Renk</div>
             <span class="card-hint">Gerçek Ölçek (cm / mm)</span>
@@ -518,7 +587,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 4: Kapak, LED & Montaj Donanımı -->
-        <div class="card no-print">
+        <div class="card no-print" id="cardMount">
           <div class="card-head">
             <div class="card-title"><span class="step-num">4</span> Kapak, LED & Montaj Donanımı</div>
             <span class="card-hint">İç Yapı & Kablo</span>
@@ -1128,15 +1197,15 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
 <script>
 /* ============================================================================
-   KRAX 3D STUDIO — v2.0.0
+   KRAX 3D STUDIO — v2.1.0
    P0: güncelleme akışı, kâr/komisyon, sıfır girişi, ikon/manifest, XSS, yedek
    P1: su sızdırmaz STL, vektör lazer/DXF, SVG-STL yükleme, yeni proje,
        otomatik kayıt, sürüm notları, gerçek 3B dönüş, vitrin, senaryo
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.0.0';
-const SW_CACHE = 'krax-3d-v13';
+const APP_VERSION = '2.1.0';
+const SW_CACHE = 'krax-3d-v14';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1150,6 +1219,10 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.1.0 — Harf stili kartları: 6 hazır stil tek dokunuşta kapak, LED, derinlik ve duvarı kurar.',
+  '2.1.0 — Tasarım sekmesine adım şeridi eklendi (Yazı & Stil → Ölçü → Montaj → Ön İzleme).',
+  '2.1.0 — Ön izlemede genişlik/yükseklik ölçü çizgileri ve tam ekran modu.',
+  '2.1.0 — Ön izleme rozeti aktif stili gösteriyor; elle ayar yapılınca “Özel ayar” yazıyor.',
   '2.0.0 — Güncelleme akışı düzeltildi (yeni sürüm artık telefona ulaşıyor).',
   '2.0.0 — Kâr hesabına komisyon gideri eklendi; marj artık doğru.',
   '2.0.0 — 0 değeri girilebiliyor (KDV %0, fire %0, kâr %0 dahil).',
@@ -1167,7 +1240,7 @@ const appState = {
   pendingAction: null,
   scenario: 'base',
   cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: false },
-  flags: { spin: false, led: true, explode: false, section: false, orca: false, human: false },
+  flags: { spin: false, led: true, explode: false, section: false, orca: false, human: false, dims: true },
   jobs: [],
   activeJobId: null,
   supaUrl: '',
@@ -1317,6 +1390,66 @@ function applyPreset(preset, btn) {
   }
   onFilamentChanged();
   onDesignChanged();
+}
+
+/* --- HARF STİLLERİ (tek dokunuşta parametre seti) --- */
+const LETTER_STYLES = {
+  std:     { name: 'Standart Kutu Harf', desc: 'Geçme kapak · modül LED',      filament: 'PLA',  depth: 50, wall: 1.6, face: 1.4, cap: 'snap',    led: 'module', mount: 'stud' },
+  backlit: { name: 'Arkadan Aydınlatma', desc: 'Halo ters ışık · COB şerit',   filament: 'PETG', depth: 65, wall: 2.0, face: 2.2, cap: 'halo',    led: 'cob',    mount: 'stud' },
+  neon:    { name: 'Neon Flex',          desc: 'Sıfır kenar · neon kanal',     filament: 'PLA',  depth: 40, wall: 1.6, face: 1.2, cap: 'rimless', led: 'neon',   mount: 'stud' },
+  acrylic: { name: 'Akrilik Yüz',        desc: '3 mm yüz · geçme kapak',       filament: 'PETG', depth: 55, wall: 2.0, face: 3.0, cap: 'snap',    led: 'module', mount: 'stud' },
+  duo:     { name: 'Dış Mekan',          desc: 'ASA UV dayanım · vidalı kapak', filament: 'ASA',  depth: 70, wall: 2.4, face: 2.0, cap: 'screw',   led: 'module', mount: 'stud' },
+  organic: { name: 'Organik',            desc: 'Gizli kapak · askı montaj',    filament: 'PETG', depth: 45, wall: 1.8, face: 1.6, cap: 'rimless', led: 'cob',    mount: 'hang' }
+};
+
+function applyLetterStyle(id, el) {
+  const s = LETTER_STYLES[id];
+  if (!s) return;
+  if ($('inpFilament')) $('inpFilament').value = s.filament;
+  $('inpDepth').value = s.depth;
+  $('inpWall').value = s.wall;
+  $('inpFace').value = s.face;
+  $('inpCapStyle').value = s.cap;
+  $('inpLedType').value = s.led;
+  $('inpMountType').value = s.mount;
+  if (el) el.classList.add('active');
+  if (typeof onFilamentChanged === 'function') onFilamentChanged();
+  onDesignChanged();
+}
+
+/* Hangi stil aktif: alanlar stille birebir eşleşiyorsa o stili işaretle */
+function syncStyleHighlight() {
+  const grid = document.getElementById('styleGrid');
+  if (!grid) return;
+  const d = getDesign();
+  let matchId = null;
+  Object.keys(LETTER_STYLES).forEach(id => {
+    const s = LETTER_STYLES[id];
+    const ok = Number(d.depthMm) === s.depth && Number(d.wallMm) === s.wall && Number(d.faceMm) === s.face &&
+               d.capStyle === s.cap && d.ledType === s.led;
+    if (ok && !matchId) matchId = id;
+    const tile = grid.querySelector(`[data-style="${id}"]`);
+    if (tile) tile.classList.toggle('active', ok);
+  });
+  const pill = document.getElementById('hudStyleText');
+  if (pill) pill.textContent = 'Stil: ' + (matchId ? LETTER_STYLES[matchId].name : 'Özel ayar');
+}
+
+/* Adım şeridi: ilgili karta kaydır */
+function jumpToStep(btn, id) {
+  document.querySelectorAll('.step-strip .step-pill').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* Ön izlemeyi tam ekran yap */
+function toggleStageFull(btn) {
+  const box = $('stageBox');
+  if (!box) return;
+  const on = box.classList.toggle('full');
+  if (btn) btn.textContent = on ? 'Kapat' : 'Tam Ekran';
+  resizeCadCanvas();
 }
 
 function handleFontUpload(e) {
@@ -1636,6 +1769,42 @@ function draw3DScene() {
 
   drawSvgLogoOverlay(d, cx, cy, sc, z0, depthCm, gap);
   drawModelWireframe(d, cx, cy, sc);
+  if (appState.flags.dims) drawDims(d, cx, cy, sc, z0 - gap);
+}
+
+/* Ön izlemede gerçek ölçü çizgileri (genişlik / yükseklik) */
+function drawDims(d, cx, cy, sc, zRef) {
+  const ink = appState.cam.day ? 'rgba(15,23,42,0.7)' : 'rgba(148,163,184,0.85)';
+  const half = d.widthCm / 2;
+  cadCtx.save();
+  cadCtx.strokeStyle = ink;
+  cadCtx.fillStyle = ink;
+  cadCtx.lineWidth = 1;
+  cadCtx.font = 'bold 10px Inter';
+
+  // Genişlik çizgisi (harflerin altında)
+  const yW = -d.heightCm * 0.5 - Math.max(6, d.heightCm * 0.12);
+  const a = proj(-half, yW, zRef, cx, cy, sc);
+  const b = proj(half, yW, zRef, cx, cy, sc);
+  cadCtx.beginPath();
+  cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y);
+  cadCtx.moveTo(a.x, a.y - 4); cadCtx.lineTo(a.x, a.y + 4);
+  cadCtx.moveTo(b.x, b.y - 4); cadCtx.lineTo(b.x, b.y + 4);
+  cadCtx.stroke();
+  cadCtx.textAlign = 'center';
+  cadCtx.fillText(`${d.widthCm} cm`, (a.x + b.x) / 2, a.y + 14);
+
+  // Yükseklik çizgisi (harflerin solunda)
+  const a2 = proj(-half - 4, -d.heightCm * 0.5, zRef, cx, cy, sc);
+  const b2 = proj(-half - 4, d.heightCm * 0.5, zRef, cx, cy, sc);
+  cadCtx.beginPath();
+  cadCtx.moveTo(a2.x, a2.y); cadCtx.lineTo(b2.x, b2.y);
+  cadCtx.moveTo(a2.x - 4, a2.y); cadCtx.lineTo(a2.x + 4, a2.y);
+  cadCtx.moveTo(b2.x - 4, b2.y); cadCtx.lineTo(b2.x + 4, b2.y);
+  cadCtx.stroke();
+  cadCtx.textAlign = 'right';
+  cadCtx.fillText(`${d.heightCm} cm`, a2.x - 8, (a2.y + b2.y) / 2);
+  cadCtx.restore();
 }
 
 /* Gerçek 3B dönüş: harf düzlemi yaw/pitch ile eğilir, sadece yatay daralma değil */
@@ -1888,6 +2057,7 @@ function recalcAll() {
 
   $('hudDimText').textContent = `${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm`;
   $('hudLedText').textContent = d.ledType === 'none' ? 'Işıksız Model' : `LED: ${ledMods} Modül (${ledWatts}W)`;
+  syncStyleHighlight();
 
   const totalPlates = platesPerSet * d.qty;
   $('kpiPlates').textContent = `${totalPlates} Plaka`;
