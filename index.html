@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@700;800;900&family=Orbitron:wght@700;900&family=Oswald:wght@700&family=Playfair+Display:wght@700;900&family=Poppins:wght@700;800;900&family=Rajdhani:wght@700&family=Roboto+Slab:wght@700;900&family=Rubik:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;600;700;800;900&family=Montserrat:wght@800;900&family=Orbitron:wght@700;900&family=Oswald:wght@700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #0b0f17;
@@ -301,6 +301,22 @@ td.num, th.num { text-align: right; }
   .tab-panel { display: none !important; }
   #tab-teklif { display: block !important; }
 }
+
+/* --- v2.0.0 eklemeleri --- */
+.brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
+body.vitrin-mode .bottom-nav,
+body.vitrin-mode .top-actions,
+body.vitrin-mode .work-only,
+body.vitrin-mode .no-print { display: none !important; }
+body.vitrin-mode input, body.vitrin-mode select, body.vitrin-mode textarea { pointer-events: none; opacity: 0.9; }
+body.light { --bg: #f4f6f9; --surface: #ffffff; --surface2: #eef2f7; --surface3: #e2e8f0;
+  --border: #cbd5e1; --text: #0f172a; --muted: #52627a; }
+body.light .topbar { background: rgba(244,246,249,0.95); }
+body.light .brand-title { color: #0f172a; }
+body.light .card { box-shadow: 0 4px 14px rgba(15,23,42,0.08); }
+body.light .card-title { color: #0f172a; }
+body.light .bottom-nav { background: rgba(255,255,255,0.97); }
+body.light .quote-paper { border: 1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -308,19 +324,7 @@ td.num, th.num { text-align: right; }
 <!-- ÜST BAŞLIK -->
 <header class="topbar no-print">
   <div class="brand">
-    <div class="brand-logo" aria-label="KRAX Karga Logosu">
-      <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
-        <defs>
-          <linearGradient id="kraxGrad" x1="0" y1="0" x2="64" y2="64">
-            <stop offset="0%" stop-color="#00e5ff"/>
-            <stop offset="50%" stop-color="#8b5cf6"/>
-            <stop offset="100%" stop-color="#b400ff"/>
-          </linearGradient>
-        </defs>
-        <path d="M10 42 L26 18 L38 22 L54 12 L44 28 L52 38 L34 36 L22 50 L24 38 Z" fill="url(#kraxGrad)"/>
-        <circle cx="31" cy="21" r="2.2" fill="#0b0f17"/>
-      </svg>
-    </div>
+    <div class="brand-logo" aria-label="KRAX Karga Logosu"><img src="assets/logo.png" alt="KRAX"></div>
     <div>
       <div class="brand-title"><span>KRAX</span> 3D STUDIO</div>
       <span class="brand-sub" id="activeJobSub">Yeni Proje • Çevrimdışı Hazır</span>
@@ -732,6 +736,7 @@ td.num, th.num { text-align: right; }
           <div class="k-sub" id="kpiDesi">0 Desi</div>
         </div>
       </div>
+      <div id="priceReminder" style="margin-top:8px;"></div>
     </div>
 
     <!-- KART 2: Hammadde, Enerji & Etüv/Tavlama -->
@@ -871,6 +876,21 @@ td.num, th.num { text-align: right; }
       </div>
     </div>
 
+    <!-- Toptan Kademe Fiyatları (v2) -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">+</span> Toptan Kademe Fiyatları</div>
+        <button type="button" class="icon-btn" onclick="markPricesUpdated()">Fiyatları Güncelledim</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Adet</th><th class="num">Birim (KDV Hariç)</th><th class="num">Birim (KDV Dahil)</th><th class="num">Kâr</th></tr></thead>
+          <tbody id="tierPriceBox"></tbody>
+        </table>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">Kademe fiyatları mevcut maliyet üzerinden hesaplanır; sabit gider payı adede göre değişebilir.</div>
+    </div>
+
     <!-- KART 4: "Ne Olursa?" Senaryo Simülatörü -->
     <div class="card">
       <div class="card-head">
@@ -884,6 +904,17 @@ td.num, th.num { text-align: right; }
         <button type="button" class="chip" onclick="setScenario('waste15',this)">Fire %15</button>
         <button type="button" class="chip" onclick="setScenario('qty3',this)">3 Takım Toptan</button>
       </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="field">
+          <label>Gerçek Baskı Gramı (g)</label>
+          <input type="number" id="inpActualGram" inputmode="decimal" min="0" value="0" oninput="recalcAll()">
+        </div>
+        <div class="field">
+          <label>Gerçek Baskı Süresi (sa)</label>
+          <input type="number" id="inpActualHours" inputmode="decimal" step="0.1" min="0" value="0" oninput="recalcAll()">
+        </div>
+      </div>
+      <div id="actualDeviation" style="font-size:11px;margin-top:6px;"></div>
       <div id="scenarioSummary" class="alert-box ok"></div>
     </div>
   </section>
@@ -922,7 +953,7 @@ td.num, th.num { text-align: right; }
     </div>
 
     <!-- KART 2: Müşteri Onay / Revizyon Akışı -->
-    <div class="card no-print">
+    <div class="card no-print work-only">
       <div class="card-head">
         <div class="card-title"><span class="step-num">2</span> Müşteri Onay & Revizyon Durumu</div>
         <span class="role-badge" id="approvalBadge">Onay Bekliyor</span>
@@ -950,7 +981,10 @@ td.num, th.num { text-align: right; }
     <div class="card">
       <div class="card-head">
         <div class="card-title"><span class="step-num">1</span> İş Takibi & Proje Arşivi</div>
-        <button type="button" class="icon-btn" onclick="saveCurrentJob()">+ İşi Kaydet</button>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="icon-btn" onclick="newProject()">+ Yeni Proje</button>
+          <button type="button" class="icon-btn" onclick="saveCurrentJob()">+ İşi Kaydet</button>
+        </div>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -1041,6 +1075,16 @@ td.num, th.num { text-align: right; }
         <button type="button" class="btn btn-primary" onclick="downloadCompanionPwaFiles()">manifest & sw.js</button>
       </div>
     </div>
+
+    <!-- KART 5: Sürüm & Notlar (v2) -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">5</span> Sürüm & Notlar</div>
+        <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()">Açık Tema</button>
+      </div>
+      <div id="versionLabel" style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:6px;">Sürüm 2.0.0</div>
+      <div id="changelogList"></div>
+    </div>
   </section>
 
 </main>
@@ -1084,9 +1128,18 @@ td.num, th.num { text-align: right; }
 
 <script>
 /* ============================================================================
-   KRAX 3D — TAM ENTEGRE MOTOR (FAZ 1 + FAZ 2 + FAZ 3 + FAZ 4)
+   KRAX 3D STUDIO — v2.0.0
+   P0: güncelleme akışı, kâr/komisyon, sıfır girişi, ikon/manifest, XSS, yedek
+   P1: su sızdırmaz STL, vektör lazer/DXF, SVG-STL yükleme, yeni proje,
+       otomatik kayıt, sürüm notları, gerçek 3B dönüş, vitrin, senaryo
+   P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
+   P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const STORAGE_KEY = 'KRAX_3D_STUDIO_V5';
+const APP_VERSION = '2.0.0';
+const SW_CACHE = 'krax-3d-v13';
+const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
+const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
+
 const FILAMENTS = {
   ASA:    { density: 1.07, price: 650,  name: 'ASA UV Dayanımlı' },
   PETG:   { density: 1.27, price: 520,  name: 'PETG Dış Mekan' },
@@ -1095,6 +1148,18 @@ const FILAMENTS = {
   PAHTCF: { density: 1.22, price: 1650, name: 'PAHT-CF Mühendislik' },
   PPSCF:  { density: 1.34, price: 2400, name: 'PPS-CF10 Yat/Endüstriyel' }
 };
+
+const CHANGELOG = [
+  '2.0.0 — Güncelleme akışı düzeltildi (yeni sürüm artık telefona ulaşıyor).',
+  '2.0.0 — Kâr hesabına komisyon gideri eklendi; marj artık doğru.',
+  '2.0.0 — 0 değeri girilebiliyor (KDV %0, fire %0, kâr %0 dahil).',
+  '2.0.0 — STL/3MF çıktısı su sızdırmaz hale getirildi.',
+  '2.0.0 — Lazer SVG ve DXF gerçek kesim hattı üretiyor.',
+  '2.0.0 — Yeni Proje, otomatik kayıt, sürüm notları eklendi.',
+  '2.0.0 — Müşteri vitrin ekranı gerçekten salt okunur ve fiyat gösteriyor.',
+  '2.0.0 — Güvenlik: XSS kapatıldı, yedekte anahtar/PIN yok.',
+  '2.0.0 — Logo, ikonlar ve manifest tek elden düzeltildi.'
+];
 
 const appState = {
   role: 'Yönetici',
@@ -1107,8 +1172,30 @@ const appState = {
   activeJobId: null,
   supaUrl: '',
   supaKey: '',
+  priceDate: null,
+  theme: 'dark',
+  svgLogo: null,
+  svgLogoImg: null,
+  model: null,
   calc: {}
 };
+
+/* --- KISA YARDIMCILAR --- */
+function $(id) { return document.getElementById(id); }
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+/* 0 artık geçerli bir değer: sadece boş/hatalı girişte varsayılana döner */
+function numVal(id, fallback) {
+  const el = $(id);
+  if (!el) return fallback;
+  const raw = String(el.value).trim().replace(',', '.');
+  if (raw === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+function fmtDate(d) { return d.toLocaleDateString('tr-TR'); }
 
 /* --- SEKME & ROL YÖNETİMİ --- */
 function switchTab(tabId, btn) {
@@ -1117,7 +1204,7 @@ function switchTab(tabId, btn) {
     return;
   }
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.getElementById(tabId).classList.add('active');
+  $(tabId).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   if (btn) btn.classList.add('active');
   else {
@@ -1127,47 +1214,44 @@ function switchTab(tabId, btn) {
   if (tabId === 'tab-tasarim') resizeCadCanvas();
   if (tabId === 'tab-uretim') drawOrcaBed();
   if (tabId === 'tab-teklif') renderQuote();
-  if (tabId === 'tab-ayarlar') renderJobs();
+  if (tabId === 'tab-ayarlar') { renderJobs(); renderVersionCard(); }
 }
 
 function toggleRoleAuth() {
-  if (appState.role === 'Yönetici') {
-    setRole('Operatör');
-  } else {
-    openPinModal(() => setRole('Yönetici'));
-  }
+  if (appState.role === 'Yönetici') setRole('Operatör');
+  else openPinModal(() => setRole('Yönetici'));
 }
 
 function onRoleSelectChanged(val) {
   if (val === appState.role) return;
   if (val === 'Operatör') setRole('Operatör');
   else {
-    document.getElementById('inpRoleSelect').value = 'Operatör';
+    $('inpRoleSelect').value = 'Operatör';
     openPinModal(() => setRole('Yönetici'));
   }
 }
 
 function setRole(role) {
   appState.role = role;
-  const badge = document.getElementById('roleBadgeBtn');
+  const badge = $('roleBadgeBtn');
   badge.textContent = role;
   badge.className = 'role-badge' + (role === 'Operatör' ? ' op' : '');
-  document.getElementById('inpRoleSelect').value = role;
+  $('inpRoleSelect').value = role;
   persistState();
 }
 
 function openPinModal(cb) {
   appState.pendingAction = cb;
-  document.getElementById('inpPinCheck').value = '';
-  document.getElementById('pinModal').classList.add('open');
-  setTimeout(() => document.getElementById('inpPinCheck').focus(), 60);
+  $('inpPinCheck').value = '';
+  $('pinModal').classList.add('open');
+  setTimeout(() => $('inpPinCheck').focus(), 60);
 }
 function closePinModal() {
   appState.pendingAction = null;
-  document.getElementById('pinModal').classList.remove('open');
+  $('pinModal').classList.remove('open');
 }
 function submitPinModal() {
-  if (document.getElementById('inpPinCheck').value.trim() === appState.pin) {
+  if ($('inpPinCheck').value.trim() === appState.pin) {
     const fn = appState.pendingAction;
     closePinModal();
     if (fn) fn();
@@ -1176,11 +1260,11 @@ function submitPinModal() {
   }
 }
 function changeAdminPin() {
-  const np = document.getElementById('inpNewPin').value.trim();
+  const np = $('inpNewPin').value.trim();
   if (!/^\d{4}$/.test(np)) { alert('PIN 4 rakamdan oluşmalıdır.'); return; }
   openPinModal(() => {
     appState.pin = np;
-    document.getElementById('inpNewPin').value = '';
+    $('inpNewPin').value = '';
     persistState();
     alert('Yönetici PIN kodu güncellendi.');
   });
@@ -1190,10 +1274,10 @@ function changeAdminPin() {
 function syncPair(key, val, fromInput) {
   const num = Number(val) || 0;
   if (fromInput) {
-    const rng = document.getElementById('rng' + key);
-    rng.value = Math.min(Number(rng.max), Math.max(Number(rng.min), num));
+    const rng = $('rng' + key);
+    rng.value = clamp(num, Number(rng.min), Number(rng.max));
   } else {
-    document.getElementById('inp' + key).value = num;
+    $('inp' + key).value = num;
   }
   onDesignChanged();
 }
@@ -1202,34 +1286,34 @@ function applyPreset(preset, btn) {
   document.querySelectorAll('#tab-tasarim .chip').forEach(c => c.classList.remove('active'));
   if (btn) btn.classList.add('active');
   if (preset === 'indoor') {
-    document.getElementById('inpFilament').value = 'PLA';
-    document.getElementById('inpWall').value = '1.6';
-    document.getElementById('inpFace').value = '1.4';
-    document.getElementById('inpDepth').value = '50';
-    document.getElementById('inpCapStyle').value = 'snap';
-    document.getElementById('inpLedType').value = 'module';
+    $('inpFilament').value = 'PLA';
+    $('inpWall').value = '1.6';
+    $('inpFace').value = '1.4';
+    $('inpDepth').value = '50';
+    $('inpCapStyle').value = 'snap';
+    $('inpLedType').value = 'module';
   } else if (preset === 'outdoor') {
-    document.getElementById('inpFilament').value = 'ASA';
-    document.getElementById('inpWall').value = '2.4';
-    document.getElementById('inpFace').value = '2.0';
-    document.getElementById('inpDepth').value = '70';
-    document.getElementById('inpCapStyle').value = 'screw';
-    document.getElementById('inpLedType').value = 'module';
+    $('inpFilament').value = 'ASA';
+    $('inpWall').value = '2.4';
+    $('inpFace').value = '2.0';
+    $('inpDepth').value = '70';
+    $('inpCapStyle').value = 'screw';
+    $('inpLedType').value = 'module';
   } else if (preset === 'halo') {
-    document.getElementById('inpFilament').value = 'PETG';
-    document.getElementById('inpWall').value = '2.0';
-    document.getElementById('inpFace').value = '2.2';
-    document.getElementById('inpDepth').value = '65';
-    document.getElementById('inpCapStyle').value = 'halo';
-    document.getElementById('inpMountType').value = 'stud';
-    document.getElementById('inpLedType').value = 'cob';
+    $('inpFilament').value = 'PETG';
+    $('inpWall').value = '2.0';
+    $('inpFace').value = '2.2';
+    $('inpDepth').value = '65';
+    $('inpCapStyle').value = 'halo';
+    $('inpMountType').value = 'stud';
+    $('inpLedType').value = 'cob';
   } else if (preset === 'desktop') {
     syncPair('Width', 38, true);
     syncPair('Height', 12, true);
-    document.getElementById('inpDepth').value = '35';
-    document.getElementById('inpWall').value = '1.6';
-    document.getElementById('inpMountType').value = 'stand';
-    document.getElementById('inpLedType').value = 'neon';
+    $('inpDepth').value = '35';
+    $('inpWall').value = '1.6';
+    $('inpMountType').value = 'stand';
+    $('inpLedType').value = 'neon';
   }
   onFilamentChanged();
   onDesignChanged();
@@ -1241,8 +1325,8 @@ function handleFontUpload(e) {
   r.onload = ev => {
     new FontFace('CustomFont', ev.target.result).load().then(loaded => {
       document.fonts.add(loaded);
-      document.getElementById('inpFont').value = 'CustomFont';
-      const tag = document.getElementById('importedAssetTag');
+      $('inpFont').value = 'CustomFont';
+      const tag = $('importedAssetTag');
       tag.style.display = 'block';
       tag.textContent = 'Özel Font Yüklendi: ' + f.name;
       onDesignChanged();
@@ -1250,77 +1334,147 @@ function handleFontUpload(e) {
   };
   r.readAsArrayBuffer(f);
 }
+
+/* SVG: <text> varsa yazıyı alır, her durumda vektör logoyu sahneye yerleştirir */
 function handleSvgUpload(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = ev => {
-    const m = ev.target.result.match(/<text[^>]*>([^<]+)<\/text>/i);
-    if (m && m[1].trim()) document.getElementById('inpText').value = m[1].trim().slice(0, 24);
-    const tag = document.getElementById('importedAssetTag');
-    tag.style.display = 'block';
-    tag.textContent = 'SVG Vektör Yüklendi: ' + f.name;
+    const txt = String(ev.target.result || '');
+    const m = txt.match(/<text[^>]*>([^<]+)<\/text>/i);
+    if (m && m[1].trim()) $('inpText').value = m[1].trim().slice(0, 24);
+    const pathCount = (txt.match(/<path/gi) || []).length;
+    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(txt);
+    const img = new Image();
+    img.onload = () => {
+      appState.svgLogo = dataUrl;
+      appState.svgLogoImg = img;
+      const tag = $('importedAssetTag');
+      tag.style.display = 'block';
+      tag.textContent = `SVG Logo Yüklendi: ${f.name} (${pathCount} çizim yolu)`;
+      draw3DScene();
+    };
+    img.onerror = () => {
+      const tag = $('importedAssetTag');
+      tag.style.display = 'block';
+      tag.textContent = 'SVG okunamadı: ' + f.name;
+    };
+    img.src = dataUrl;
     onDesignChanged();
   };
   r.readAsText(f);
 }
+
+/* STL/3MF: dosya gerçekten okunur, üçgen sayısı ve ölçüsü sahneye yansır */
 function handleModelUpload(e) {
   const f = e.target.files[0]; if (!f) return;
-  const tag = document.getElementById('importedAssetTag');
-  tag.style.display = 'block';
-  tag.textContent = `3D Model Yüklendi: ${f.name} (${Math.round(f.size / 1024)} KB)`;
-  onDesignChanged();
+  const isAscii = /\.stl$/i.test(f.name);
+  const r = new FileReader();
+  r.onload = ev => {
+    let parsed = null;
+    try { parsed = parseStlModel(ev.target.result, isAscii); } catch (err) { parsed = null; }
+    const tag = $('importedAssetTag');
+    tag.style.display = 'block';
+    if (parsed && parsed.triCount > 0) {
+      appState.model = { name: f.name, ...parsed };
+      const s = parsed.size;
+      tag.textContent = `Model Yüklendi: ${f.name} • ${parsed.triCount} üçgen • ${s.x.toFixed(1)}×${s.y.toFixed(1)}×${s.z.toFixed(1)} mm`;
+      draw3DScene();
+    } else {
+      appState.model = null;
+      tag.textContent = `Model okunamadı: ${f.name} (desteklenen: ASCII/Binary STL). Ölçüler için manuel girin.`;
+    }
+    onDesignChanged();
+  };
+  r.readAsArrayBuffer(f);
+}
+
+function parseStlModel(buffer, isStl) {
+  const dv = new DataView(buffer);
+  let triCount = 0, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const addV = (x, y, z) => {
+    min[0] = Math.min(min[0], x); min[1] = Math.min(min[1], y); min[2] = Math.min(min[2], z);
+    max[0] = Math.max(max[0], x); max[1] = Math.max(max[1], y); max[2] = Math.max(max[2], z);
+  };
+  const head = new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(80, buffer.byteLength)));
+  const binary = !(isStl && /^\s*solid/i.test(head) && head.indexOf('facet') >= 0);
+  if (binary && buffer.byteLength >= 84) {
+    triCount = dv.getUint32(80, true);
+    let off = 84;
+    for (let i = 0; i < triCount && off + 50 <= buffer.byteLength; i++, off += 50) {
+      for (let v = 0; v < 3; v++) {
+        addV(dv.getFloat32(off + 12 + v * 12, true), dv.getFloat32(off + 16 + v * 12, true), dv.getFloat32(off + 20 + v * 12, true));
+      }
+    }
+  } else {
+    const txt = new TextDecoder().decode(new Uint8Array(buffer));
+    const re = /vertex\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)/g;
+    let mm;
+    while ((mm = re.exec(txt))) { addV(+mm[1], +mm[2], +mm[3]); triCount++; }
+    triCount = Math.round(triCount / 3);
+  }
+  if (!isFinite(min[0])) return null;
+  return { triCount, bbox: { min, max }, size: { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] } };
 }
 
 function getDesign() {
   return {
-    text: (document.getElementById('inpText').value || 'KRAX').toUpperCase(),
-    font: document.getElementById('inpFont').value,
-    widthCm: Math.max(5, Number(document.getElementById('inpWidth').value) || 120),
-    heightCm: Math.max(5, Number(document.getElementById('inpHeight').value) || 30),
-    depthMm: Math.max(10, Number(document.getElementById('inpDepth').value) || 60),
-    wallMm: Math.max(0.6, Number(document.getElementById('inpWall').value) || 2.0),
-    faceMm: Math.max(0.6, Number(document.getElementById('inpFace').value) || 1.6),
-    bodyColor: document.getElementById('inpBodyColor').value,
-    faceColor: document.getElementById('inpFaceColor').value,
-    ledColor: document.getElementById('inpLedColor').value,
-    capStyle: document.getElementById('inpCapStyle').value,
-    ledType: document.getElementById('inpLedType').value,
-    mountType: document.getElementById('inpMountType').value,
-    cableExit: document.getElementById('inpCableExit').value,
-    qty: Math.max(1, Math.round(Number(document.getElementById('inpQty').value) || 1))
+    text: ($('inpText').value || 'KRAX').toUpperCase(),
+    font: $('inpFont').value,
+    widthCm: clamp(numVal('inpWidth', 120), 5, 600),
+    heightCm: clamp(numVal('inpHeight', 30), 5, 250),
+    depthMm: clamp(numVal('inpDepth', 60), 10, 200),
+    wallMm: clamp(numVal('inpWall', 2.0), 0.6, 8),
+    faceMm: clamp(numVal('inpFace', 1.6), 0.6, 6),
+    bodyColor: $('inpBodyColor').value,
+    faceColor: $('inpFaceColor').value,
+    ledColor: $('inpLedColor').value,
+    capStyle: $('inpCapStyle').value,
+    ledType: $('inpLedType').value,
+    mountType: $('inpMountType').value,
+    cableExit: $('inpCableExit').value,
+    qty: Math.max(1, Math.round(numVal('inpQty', 1)))
   };
+}
+
+let _recalcTimer = null;
+function scheduleRecalc() {
+  clearTimeout(_recalcTimer);
+  _recalcTimer = setTimeout(() => { recalcAll(); draw3DScene(); drawOrcaBed(); }, 110);
+}
+let _persistTimer = null;
+function schedulePersist() {
+  clearTimeout(_persistTimer);
+  _persistTimer = setTimeout(persistState, 700);
 }
 
 function onDesignChanged() {
   const d = getDesign();
-  document.getElementById('lblWidth').textContent = d.widthCm + ' cm';
-  document.getElementById('lblHeight').textContent = d.heightCm + ' cm';
+  $('lblWidth').textContent = d.widthCm + ' cm';
+  $('lblHeight').textContent = d.heightCm + ' cm';
 
-  // Atölye Akıllı Uyarılar
-  const fil = document.getElementById('inpFilament').value;
+  const fil = $('inpFilament').value;
   const warns = [];
   if (d.wallMm < 1.6) warns.push({ cls: 'err', msg: `Işık Sızması Uyarısı: Duvar (${d.wallMm} mm) 1.6 mm altında. Yan duvarlardan LED ışığı sızabilir.` });
   if (fil === 'PLA' && d.heightCm > 45) warns.push({ cls: '', msg: 'Dış Mekan Uyarısı: Büyük ebatlı PLA dış ortam ısısında eğilebilir; ASA veya PETG seçin.' });
   if (d.depthMm < 35 && d.ledType === 'module') warns.push({ cls: '', msg: 'Noktasal Gölge Uyarısı: 35 mm altı derinlikte 3 çipli modül LED iz yapabilir; COB şerit önerilir.' });
 
-  const wBox = document.getElementById('designWarnings');
+  const wBox = $('designWarnings');
   if (warns.length === 0) {
-    wBox.innerHTML = `<div class="alert-box ok">Geometri, et kalınlığı ve LED derinlik oranları atölye standartlarına tam uygun.</div>`;
+    wBox.innerHTML = '<div class="alert-box ok">Geometri, et kalınlığı ve LED derinlik oranları atölye standartlarına tam uygun.</div>';
   } else {
-    wBox.innerHTML = warns.map(w => `<div class="alert-box ${w.cls}">${w.msg}</div>`).join('');
+    wBox.innerHTML = warns.map(w => `<div class="alert-box ${esc(w.cls)}">${esc(w.msg)}</div>`).join('');
   }
-
-  recalcAll();
-  draw3DScene();
-  drawOrcaBed();
+  scheduleRecalc();
+  schedulePersist();
 }
 
-/* --- 360° 3D STÜDYO & ORCA KATMAN MOTORU --- */
-const cadCanvas = document.getElementById('cadCanvas');
+/* --- 3D STÜDYO --- */
+const cadCanvas = $('cadCanvas');
 const cadCtx = cadCanvas.getContext('2d');
 
 function resizeCadCanvas() {
-  const box = document.getElementById('stageBox');
+  const box = $('stageBox');
   if (!box) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   cadCanvas.width = box.clientWidth * dpr;
@@ -1333,7 +1487,7 @@ function setCamView(v, btn) {
   document.querySelectorAll('.stage-hud-bottom .hud-btn[data-view]').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   appState.flags.spin = false;
-  document.getElementById('btnSpin').classList.remove('active');
+  $('btnSpin').classList.remove('active');
   if (v === '3d')   { appState.cam.yaw = -0.42; appState.cam.pitch = 0.24; }
   if (v === 'front'){ appState.cam.yaw = 0;     appState.cam.pitch = 0; }
   if (v === 'side') { appState.cam.yaw = -1.48; appState.cam.pitch = 0.05; }
@@ -1345,15 +1499,13 @@ function setCamView(v, btn) {
 function toggleFlag(key, btn) {
   appState.flags[key] = !appState.flags[key];
   btn.classList.toggle('active', appState.flags[key]);
-  if (key === 'orca') {
-    document.getElementById('orcaSliderBox').style.display = appState.flags.orca ? 'block' : 'none';
-  }
+  if (key === 'orca') $('orcaSliderBox').style.display = appState.flags.orca ? 'block' : 'none';
   draw3DScene();
 }
 
 function toggleDayMode(btn) {
   appState.cam.day = !appState.cam.day;
-  document.getElementById('stageBox').classList.toggle('day-mode', appState.cam.day);
+  $('stageBox').classList.toggle('day-mode', appState.cam.day);
   btn.classList.toggle('active', appState.cam.day);
   draw3DScene();
 }
@@ -1378,7 +1530,7 @@ function proj(x, y, z, cx, cy, sc) {
 }
 
 function draw3DScene() {
-  const box = document.getElementById('stageBox');
+  const box = $('stageBox');
   if (!box) return;
   const W = box.clientWidth, H = box.clientHeight;
   cadCtx.clearRect(0, 0, W, H);
@@ -1423,32 +1575,27 @@ function draw3DScene() {
   const chars = d.text.split('');
   const step = d.widthCm / Math.max(1, chars.length);
   const totalLayers = Math.max(10, Math.round(d.depthMm / 0.2));
-  const orcaPct = appState.flags.orca ? (Number(document.getElementById('orcaLayerSlider').value) / 100) : 1.0;
+  const orcaPct = appState.flags.orca ? (Number($('orcaLayerSlider').value) / 100) : 1.0;
   if (appState.flags.orca) {
     const curL = Math.max(1, Math.round(totalLayers * orcaPct));
-    document.getElementById('orcaLayerLabel').textContent = `Katman: ${curL} / ${totalLayers} (${(d.depthMm * orcaPct).toFixed(1)} mm)`;
+    $('orcaLayerLabel').textContent = `Katman: ${curL} / ${totalLayers} (${(d.depthMm * orcaPct).toFixed(1)} mm)`;
   }
 
   const slices = appState.flags.orca ? 18 : 11;
   const z0 = -depthCm * 0.5;
 
-  // 1. Arka Kapak & Montaj Saplama İzi
   renderTextPlane(chars, step, d, cx, cy, sc, z0 - gap, '#0f172a', false, 1.0);
 
-  // 2. Gövde Duvarları (Orca Katman Modunda Renk Kodlu Takım Yolu)
   const maxSlice = Math.max(1, Math.floor(slices * orcaPct));
   for (let i = 0; i <= maxSlice; i++) {
     const t = i / slices;
     if (appState.flags.section && t > 0.55) continue;
     const zPos = z0 + t * depthCm;
     let col = shadeColor(d.bodyColor, -15 + i * 2);
-    if (appState.flags.orca) {
-      col = (i === maxSlice) ? '#ff9100' : (i % 2 === 0 ? '#ffee58' : '#ff5252');
-    }
+    if (appState.flags.orca) col = (i === maxSlice) ? '#ff9100' : (i % 2 === 0 ? '#ffee58' : '#ff5252');
     renderTextPlane(chars, step, d, cx, cy, sc, zPos, col, false, 1.0);
   }
 
-  // 3. Parça Bölme & Geçme Pim Göstergesi
   if (c && c.partsPerChar > 1) {
     const segs = Math.min(c.partsPerChar, 5);
     for (let s = 1; s < segs; s++) {
@@ -1467,7 +1614,6 @@ function draw3DScene() {
     }
   }
 
-  // 4. İç LED Modüller
   if (appState.flags.led && d.ledType !== 'none' && orcaPct > 0.5) {
     const zLed = z0 + depthCm * 0.56 + gap * 0.45;
     cadCtx.save();
@@ -1477,7 +1623,6 @@ function draw3DScene() {
     cadCtx.restore();
   }
 
-  // 5. Ön Kapak (Pleksi / Diffuser)
   if (!appState.flags.section && !appState.flags.orca) {
     const zFront = z0 + depthCm + gap;
     cadCtx.save();
@@ -1488,16 +1633,22 @@ function draw3DScene() {
     renderTextPlane(chars, step, d, cx, cy, sc, zFront, d.faceColor, false, 1.0);
     cadCtx.restore();
   }
+
+  drawSvgLogoOverlay(d, cx, cy, sc, z0, depthCm, gap);
+  drawModelWireframe(d, cx, cy, sc);
 }
 
+/* Gerçek 3B dönüş: harf düzlemi yaw/pitch ile eğilir, sadece yatay daralma değil */
 function renderTextPlane(chars, step, d, cx, cy, sc, zPos, color, isLed, scaleMul) {
+  const { yaw, pitch } = appState.cam;
+  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
   chars.forEach((ch, i) => {
     const wx = -d.widthCm * 0.5 + step * (i + 0.5);
     const pt = proj(wx, 0, zPos, cx, cy, sc);
-    const px = Math.max(12, d.heightCm * sc * pt.p * scaleMul);
+    const px = Math.max(6, d.heightCm * sc * pt.p * scaleMul);
     cadCtx.save();
-    cadCtx.translate(pt.x, pt.y);
-    cadCtx.scale(Math.max(0.16, Math.abs(Math.cos(appState.cam.yaw))), 1);
+    cadCtx.transform(cyaw, -syaw * sp, 0, cp, pt.x, pt.y);
     cadCtx.font = `900 ${px}px "${d.font}", sans-serif`;
     cadCtx.textAlign = 'center';
     cadCtx.textBaseline = 'middle';
@@ -1519,6 +1670,46 @@ function renderTextPlane(chars, step, d, cx, cy, sc, zPos, color, isLed, scaleMu
   });
 }
 
+/* Yüklenen SVG logo ön yüze yerleşir */
+function drawSvgLogoOverlay(d, cx, cy, sc, z0, depthCm, gap) {
+  const img = appState.svgLogoImg;
+  if (!img || appState.flags.orca || appState.flags.section) return;
+  const zFront = z0 + depthCm + gap + 0.15;
+  const p = proj(0, 0, zFront, cx, cy, sc);
+  const hPx = Math.max(18, d.heightCm * sc * p.p * 0.9);
+  const wPx = hPx * (img.width / Math.max(1, img.height));
+  cadCtx.save();
+  cadCtx.globalAlpha = 0.96;
+  cadCtx.drawImage(img, p.x - wPx / 2, p.y - hPx / 2, wPx, hPx);
+  cadCtx.restore();
+}
+
+/* Yüklenen STL/3MF modelinin gerçek ölçü kutusu */
+function drawModelWireframe(d, cx, cy, sc) {
+  const m = appState.model;
+  if (!m) return;
+  const s = m.size;
+  const k = Math.min(1, (d.widthCm * 10) / Math.max(1, s.x), (d.heightCm * 10) / Math.max(1, s.y));
+  const hx = (s.x * k) / 20, hy = (s.y * k) / 20, hz = (s.z * k) / 20;
+  const pts = [];
+  for (let ix = 0; ix < 8; ix++) {
+    pts.push(proj((ix & 1 ? 1 : -1) * hx, (ix & 2 ? 1 : -1) * hy, (ix & 4 ? 1 : -1) * hz, cx, cy, sc));
+  }
+  const edges = [[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];
+  cadCtx.save();
+  cadCtx.strokeStyle = appState.cam.day ? 'rgba(2,132,199,0.7)' : 'rgba(0,229,255,0.55)';
+  cadCtx.lineWidth = 1.2;
+  cadCtx.setLineDash([5, 4]);
+  edges.forEach(([a, b]) => {
+    cadCtx.beginPath(); cadCtx.moveTo(pts[a].x, pts[a].y); cadCtx.lineTo(pts[b].x, pts[b].y); cadCtx.stroke();
+  });
+  cadCtx.setLineDash([]);
+  cadCtx.fillStyle = appState.cam.day ? '#0369a1' : '#7dd3fc';
+  cadCtx.font = 'bold 9px Inter';
+  cadCtx.fillText('Yüklenen model: ' + s.x.toFixed(0) + '×' + s.y.toFixed(0) + '×' + s.z.toFixed(0) + ' mm', pts[4].x, pts[4].y - 6);
+  cadCtx.restore();
+}
+
 function shadeColor(hex, pct) {
   const n = parseInt(hex.replace('#', ''), 16);
   const r = Math.min(255, Math.max(0, (n >> 16) + pct));
@@ -1532,13 +1723,13 @@ let isDrag = false, lx = 0, ly = 0, pDist = 0;
 cadCanvas.addEventListener('pointerdown', e => {
   isDrag = true; lx = e.clientX; ly = e.clientY;
   appState.flags.spin = false;
-  document.getElementById('btnSpin').classList.remove('active');
+  $('btnSpin').classList.remove('active');
 });
 window.addEventListener('pointerup', () => isDrag = false);
 cadCanvas.addEventListener('pointermove', e => {
   if (!isDrag) return;
   appState.cam.yaw += (e.clientX - lx) * 0.012;
-  appState.cam.pitch = Math.max(-1.35, Math.min(1.35, appState.cam.pitch + (e.clientY - ly) * 0.01));
+  appState.cam.pitch = clamp(appState.cam.pitch + (e.clientY - ly) * 0.01, -1.35, 1.35);
   lx = e.clientX; ly = e.clientY;
   draw3DScene();
 });
@@ -1546,7 +1737,7 @@ cadCanvas.addEventListener('touchmove', e => {
   if (e.touches.length === 2) {
     const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     if (pDist > 0) {
-      appState.cam.zoom = Math.max(0.45, Math.min(2.6, appState.cam.zoom * (dist / pDist)));
+      appState.cam.zoom = clamp(appState.cam.zoom * (dist / pDist), 0.45, 2.6);
       draw3DScene();
     }
     pDist = dist;
@@ -1562,9 +1753,10 @@ function animLoop() {
   requestAnimationFrame(animLoop);
 }
 
-/* --- ORCA SLICER 2D TABLA YERLEŞİM TUVALİ --- */
+/* --- ORCA TABLA YERLEŞİMİ (gerçek yerleştirme) --- */
+let bedLayout = null;
 function drawOrcaBed() {
-  const cnv = document.getElementById('bedCanvas');
+  const cnv = $('bedCanvas');
   if (!cnv) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const W = cnv.clientWidth || 320, H = 220;
@@ -1573,14 +1765,13 @@ function drawOrcaBed() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  const bedMm = Number(document.getElementById('inpBedSize').value) || 320;
-  const keepout = Number(document.getElementById('inpKeepout').value) || 10;
+  const bedMm = numVal('inpBedSize', 320);
+  const keepout = numVal('inpKeepout', 10);
   const d = getDesign();
   const size = Math.min(W - 24, H - 20);
   const bx = (W - size) * 0.5, by = (H - size) * 0.5;
   const mmToPx = size / bedMm;
 
-  // Tabla Zemini & Izgara
   ctx.fillStyle = '#141c29';
   ctx.fillRect(bx, by, size, size);
   ctx.strokeStyle = '#263348';
@@ -1591,77 +1782,86 @@ function drawOrcaBed() {
     ctx.beginPath(); ctx.moveTo(bx, by + i); ctx.lineTo(bx + size, by + i); ctx.stroke();
   }
 
-  // Yasak Bölge Çerçevesi
   const kpPx = keepout * mmToPx;
   ctx.strokeStyle = 'rgba(255, 82, 82, 0.7)';
   ctx.setLineDash([4, 3]);
   ctx.strokeRect(bx + kpPx, by + kpPx, size - kpPx * 2, size - kpPx * 2);
   ctx.setLineDash([]);
 
-  // Yerleştirilen Harf / Parça Blokları
   const chars = d.text.split('');
-  const usable = bedMm - keepout * 2;
-  const charW = Math.min(usable * 0.85, (d.widthCm * 10) / Math.max(1, chars.length));
-  const charH = Math.min(usable * 0.85, d.heightCm * 10);
-  let curX = bx + kpPx + 6, curY = by + kpPx + 6;
-  const wPx = charW * mmToPx * 0.78;
-  const hPx = charH * mmToPx * 0.78;
+  const usable = Math.max(60, bedMm - keepout * 2);
+  const charW = Math.min(usable, (d.widthCm * 10) / Math.max(1, chars.length));
+  const charH = Math.min(usable, d.heightCm * 10);
 
-  chars.forEach((ch, idx) => {
-    if (curX + wPx > bx + size - kpPx) {
-      curX = bx + kpPx + 6;
-      curY += hPx + 8;
-    }
-    if (curY + hPx <= by + size - kpPx) {
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.18)';
-      ctx.strokeStyle = '#00e5ff';
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(curX, curY, wPx, hPx);
-      ctx.strokeRect(curX, curY, wPx, hPx);
-      ctx.fillStyle = '#fff';
-      ctx.font = `800 ${Math.max(11, Math.min(hPx * 0.65, 28))}px "${d.font}", sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(ch, curX + wPx * 0.5, curY + hPx * 0.5);
+  if (!bedLayout || bedLayout.key !== `${d.text}|${bedMm}|${keepout}|${d.heightCm}`) {
+    bedLayout = packBedLayout(chars, charW, charH, usable, bedMm, keepout);
+    bedLayout.key = `${d.text}|${bedMm}|${keepout}|${d.heightCm}`;
+  }
 
-      // Kırlangıç / Pim işareti
-      if ((d.heightCm * 10) > usable) {
-        ctx.strokeStyle = '#ff9100';
-        ctx.beginPath();
-        ctx.moveTo(curX, curY + hPx * 0.5);
-        ctx.lineTo(curX + wPx, curY + hPx * 0.5);
-        ctx.stroke();
-      }
-      curX += wPx + 6;
-    }
+  const plateCount = Math.max(1, ...bedLayout.map(o => o.plate + 1));
+  bedLayout.forEach(o => {
+    if (o.plate !== 0) return;
+    const x = bx + (keepout + o.x) * mmToPx;
+    const y = by + (keepout + o.y) * mmToPx;
+    const w = o.w * mmToPx, h = o.h * mmToPx;
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.18)';
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#fff';
+    ctx.font = `800 ${Math.max(11, Math.min(h * 0.65, 28))}px "${d.font}", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(o.ch, x + w * 0.5, y + h * 0.5);
   });
 
-  const plates = appState.calc?.totalPlates || 1;
-  document.getElementById('bedPlateSelectorLabel').textContent = `Aktif Tabla: Plaka 1 / ${plates} (${bedMm}×${bedMm} mm)`;
+  $('bedPlateSelectorLabel').textContent = `Aktif Tabla: Plaka 1 / ${plateCount} (${bedMm}×${bedMm} mm)`;
+}
+
+/* Parçaları gerçekten yasak bölgeye göre yerleştirir; sığmayan sonraki plakaya geçer */
+function packBedLayout(chars, charW, charH, usable, bedMm, keepout) {
+  const gap = 4;
+  const out = [];
+  let x = 0, y = 0, rowH = 0, plate = 0;
+  chars.forEach(ch => {
+    const w = Math.min(usable, charW), h = Math.min(usable, charH);
+    if (x + w > usable) { x = 0; y += rowH + gap; rowH = 0; }
+    if (y + h > usable) { plate++; x = 0; y = 0; rowH = 0; }
+    out.push({ ch, x, y, w, h, plate });
+    x += w + gap;
+    rowH = Math.max(rowH, h);
+  });
+  return out;
 }
 
 function autoPackBed() {
+  bedLayout = null;
   recalcAll();
   drawOrcaBed();
-  alert('Parçalar Orca Slicer yasak bölge kurallarına göre tablaya otomatik dizildi.');
+  const plates = Math.max(1, ...bedLayout.map(o => o.plate + 1));
+  alert(`Parçalar ${numVal('inpBedSize', 320)}×${numVal('inpBedSize', 320)} mm tablaya yerleştirildi. Toplam ${plates} plaka gerekli.`);
 }
 
-/* --- ASES MALİYET & DİLİMLEYİCİ HESAPLAMA MOTORU --- */
+/* --- ASES MALİYET MOTORU --- */
 function onFilamentChanged() {
-  const f = FILAMENTS[document.getElementById('inpFilament').value] || FILAMENTS.ASA;
-  document.getElementById('inpFilPrice').value = f.price;
+  const f = FILAMENTS[$('inpFilament').value] || FILAMENTS.ASA;
+  $('inpFilPrice').value = f.price;
+  appState.priceDate = new Date().toISOString();
   recalcAll();
+  persistState();
 }
 function setScenario(sc, btn) {
   appState.scenario = sc;
   document.querySelectorAll('#tab-maliyet .chip').forEach(c => c.classList.remove('active'));
   if (btn) btn.classList.add('active');
   recalcAll();
+  persistState();
 }
 
 function recalcAll() {
   const d = getDesign();
-  const bedMm = Number(document.getElementById('inpBedSize').value) || 320;
-  const keepout = Number(document.getElementById('inpKeepout').value) || 10;
+  const bedMm = numVal('inpBedSize', 320);
+  const keepout = numVal('inpKeepout', 10);
   const usable = Math.max(120, bedMm - keepout * 2);
 
   const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
@@ -1675,7 +1875,7 @@ function recalcAll() {
   const bedAreaCm2 = Math.pow(usable / 10, 2) * 0.72;
   const platesPerSet = Math.max(1, Math.ceil((charAreaCm2 * charCount * 1.45) / bedAreaCm2));
 
-  const filKey = document.getElementById('inpFilament').value;
+  const filKey = $('inpFilament').value;
   const fil = FILAMENTS[filKey] || FILAMENTS.ASA;
   const perimCm = charCount * (d.heightCm * 2.65);
   const wallVol = perimCm * (d.depthMm / 10) * (d.wallMm / 10);
@@ -1686,48 +1886,47 @@ function recalcAll() {
   const ledMods = d.ledType === 'none' ? 0 : Math.max(charCount * 2, Math.round((d.widthCm * d.heightCm) / 145));
   const ledWatts = d.ledType === 'none' ? 0 : Number((ledMods * 1.2).toFixed(1));
 
-  document.getElementById('hudDimText').textContent = `${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm`;
-  document.getElementById('hudLedText').textContent = d.ledType === 'none' ? 'Işıksız Model' : `LED: ${ledMods} Modül (${ledWatts}W)`;
+  $('hudDimText').textContent = `${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm`;
+  $('hudLedText').textContent = d.ledType === 'none' ? 'Işıksız Model' : `LED: ${ledMods} Modül (${ledWatts}W)`;
 
   const totalPlates = platesPerSet * d.qty;
-  document.getElementById('kpiPlates').textContent = `${totalPlates} Plaka`;
-  document.getElementById('kpiSplitSub').textContent = partsPerChar > 1 ? `Harf başı ${partsPerChar} parça` : 'Tek parça sığar';
-  document.getElementById('kpiGram').textContent = `${netGramSet * d.qty} g`;
-  document.getElementById('kpiFilamentSub').textContent = fil.name;
-  document.getElementById('kpiTime').textContent = `${(hoursSet * d.qty).toFixed(1)} sa`;
-  document.getElementById('kpiParts').textContent = `${charCount * partsPerChar * 2 * d.qty} Parça`;
-  document.getElementById('kpiPins').textContent = `${pinCount * d.qty} Geçme Pim`;
+  $('kpiPlates').textContent = `${totalPlates} Plaka`;
+  $('kpiSplitSub').textContent = partsPerChar > 1 ? `Harf başı ${partsPerChar} parça` : 'Tek parça sığar';
+  $('kpiGram').textContent = `${netGramSet * d.qty} g`;
+  $('kpiFilamentSub').textContent = fil.name;
+  $('kpiTime').textContent = `${(hoursSet * d.qty).toFixed(1)} sa`;
+  $('kpiParts').textContent = `${charCount * partsPerChar * 2 * d.qty} Parça`;
+  $('kpiPins').textContent = `${pinCount * d.qty} Geçme Pim`;
 
   let pRows = '';
   for (let p = 1; p <= Math.min(platesPerSet, 6); p++) {
     const gP = Math.round(netGramSet / platesPerSet);
     const hP = (hoursSet / platesPerSet).toFixed(1);
     const lbl = p <= Math.ceil(platesPerSet * 0.6) ? `Gövde Kanalı (${filKey}) ${pinCount ? '+ Pim' : ''}` : 'Ön Difüzör Kapak + Arka Taban';
-    pRows += `<tr><td><strong>Plaka #${p}</strong></td><td>${lbl}</td><td class="num">${gP} g</td><td class="num">${hP} sa</td></tr>`;
+    pRows += `<tr><td><strong>Plaka #${p}</strong></td><td>${esc(lbl)}</td><td class="num">${gP} g</td><td class="num">${hP} sa</td></tr>`;
   }
-  document.getElementById('plateTableBody').innerHTML = pRows;
+  $('plateTableBody').innerHTML = pRows;
 
-  // ASES Maliyet Hesabı
   let qty = d.qty;
-  let filKgPrice = Number(document.getElementById('inpFilPrice').value) || 650;
-  let waste = Number(document.getElementById('inpWaste').value) || 8;
-  let kwh = Number(document.getElementById('inpKwhPrice').value) || 4.2;
+  let filKgPrice = numVal('inpFilPrice', 650);
+  let waste = numVal('inpWaste', 8);
+  let kwh = numVal('inpKwhPrice', 4.2);
 
   if (appState.scenario === 'elec30') kwh *= 1.30;
   if (appState.scenario === 'fil25') filKgPrice *= 1.25;
   if (appState.scenario === 'waste15') waste = 15;
   if (appState.scenario === 'qty3') qty = Math.max(3, qty * 3);
 
-  const pWatt = Number(document.getElementById('inpPrinterWatt').value) || 180;
-  const oWatt = Number(document.getElementById('inpOvenWatt').value) || 1200;
-  const oHours = Number(document.getElementById('inpOvenHours').value) || 0;
-  const oBatch = Math.max(1, Number(document.getElementById('inpOvenBatch').value) || 4);
-  const ledCost = d.ledType === 'none' ? 0 : (Number(document.getElementById('inpLedCost').value) || 0);
-  const labor = Number(document.getElementById('inpLaborCost').value) || 0;
-  const nre = Number(document.getElementById('inpNreCost').value) || 0;
-  const amort = Number(document.getElementById('inpAmort').value) || 18;
-  const monthlyFixed = Number(document.getElementById('inpMonthlyFixed').value) || 12000;
-  const desiRate = Number(document.getElementById('inpDesiRate').value) || 14;
+  const pWatt = numVal('inpPrinterWatt', 180);
+  const oWatt = numVal('inpOvenWatt', 1200);
+  const oHours = numVal('inpOvenHours', 0);
+  const oBatch = Math.max(1, numVal('inpOvenBatch', 4));
+  const ledCost = d.ledType === 'none' ? 0 : numVal('inpLedCost', 0);
+  const labor = numVal('inpLaborCost', 0);
+  const nre = numVal('inpNreCost', 0);
+  const amort = numVal('inpAmort', 18);
+  const monthlyFixed = numVal('inpMonthlyFixed', 12000);
+  const desiRate = numVal('inpDesiRate', 14);
 
   const cFil = ((netGramSet * (1 + waste / 100)) / 1000) * filKgPrice;
   const cElec = ((pWatt * hoursSet) / 1000) * kwh;
@@ -1742,11 +1941,11 @@ function recalcAll() {
   const unitCost = cFil + cElec + cOven + cAmort + ledCost + labor + cShip + cFixedShare + cNreSet;
   const totalCost = unitCost * qty;
 
-  const mode = document.getElementById('inpPriceMode').value;
-  let profitPct = Number(document.getElementById('inpProfitPct').value) || 45;
-  const discPct = Number(document.getElementById('inpDiscountPct').value) || 0;
-  const commPct = Number(document.getElementById('inpCommPct').value) || 0;
-  const vatPct = Number(document.getElementById('inpVatPct').value) || 20;
+  const mode = $('inpPriceMode').value;
+  let profitPct = numVal('inpProfitPct', 45);
+  const discPct = numVal('inpDiscountPct', 0);
+  const commPct = numVal('inpCommPct', 0);
+  const vatPct = numVal('inpVatPct', 20);
 
   if (mode === 'wholesale') profitPct = qty >= 10 ? Math.max(18, profitPct - 15) : (qty >= 3 ? Math.max(22, profitPct - 8) : profitPct);
 
@@ -1755,27 +1954,30 @@ function recalcAll() {
   if (mode === 'market') netSaleUnit = Math.max(unitCost * 1.15, (cFil + ledCost) * 3.2);
 
   netSaleUnit *= (1 - discPct / 100);
+  /* Komisyon liste fiyatına eklenir; kazanç hesabında gider olarak düşülür */
   if (commPct > 0 && commPct < 80) netSaleUnit /= (1 - commPct / 100);
 
+  const unitCommission = netSaleUnit * (commPct / 100);
   const grossSaleUnit = netSaleUnit * (1 + vatPct / 100);
   const totalSaleGross = grossSaleUnit * qty;
-  const netProfit = (netSaleUnit * qty) - totalCost;
-  const marginPct = (netSaleUnit * qty) > 0 ? (netProfit / (netSaleUnit * qty)) * 100 : 0;
-  const breakeven = Math.ceil(monthlyFixed / Math.max(1, netSaleUnit - (unitCost - cFixedShare)));
+  const netRevenue = (netSaleUnit - unitCommission) * qty;
+  const netProfit = netRevenue - totalCost;
+  const marginPct = netRevenue > 0 ? (netProfit / netRevenue) * 100 : 0;
+  const breakeven = Math.ceil(monthlyFixed / Math.max(1, (netSaleUnit - unitCommission) - (unitCost - cFixedShare)));
 
-  const cur = document.getElementById('inpCurrency').value;
-  const usd = Number(document.getElementById('inpUsdRate').value) || 35.5;
-  const eur = Number(document.getElementById('inpEurRate').value) || 38.2;
+  const cur = $('inpCurrency').value;
+  const usd = numVal('inpUsdRate', 35.5);
+  const eur = numVal('inpEurRate', 38.2);
   const fmt = v => cur === 'USD' ? '$' + (v / usd).toFixed(2) : (cur === 'EUR' ? '€' + (v / eur).toFixed(2) : Math.round(v).toLocaleString('tr-TR') + ' ₺');
 
-  document.getElementById('kpiUnitCost').textContent = fmt(unitCost);
-  document.getElementById('kpiTotalCost').textContent = `Toplam (${qty} tk): ${fmt(totalCost)}`;
-  document.getElementById('kpiSalePrice').textContent = fmt(totalSaleGross);
-  document.getElementById('kpiFxSub').textContent = `$${(totalSaleGross / usd).toFixed(1)} • €${(totalSaleGross / eur).toFixed(1)}`;
-  document.getElementById('kpiProfit').textContent = fmt(netProfit);
-  document.getElementById('kpiMargin').textContent = `%${marginPct.toFixed(1)} Net Marj`;
-  document.getElementById('kpiBreakeven').textContent = `${breakeven} Takım/Ay`;
-  document.getElementById('kpiDesi').textContent = `${desi} Desi (${fmt(cShip)})`;
+  $('kpiUnitCost').textContent = fmt(unitCost);
+  $('kpiTotalCost').textContent = `Toplam (${qty} tk): ${fmt(totalCost)}`;
+  $('kpiSalePrice').textContent = fmt(totalSaleGross);
+  $('kpiFxSub').textContent = `$${(totalSaleGross / usd).toFixed(1)} • €${(totalSaleGross / eur).toFixed(1)}`;
+  $('kpiProfit').textContent = fmt(netProfit);
+  $('kpiMargin').textContent = `%${marginPct.toFixed(1)} Net Marj`;
+  $('kpiBreakeven').textContent = `${breakeven} Takım/Ay`;
+  $('kpiDesi').textContent = `${desi} Desi (${fmt(cShip)})`;
 
   const rows = [
     [`Filament + Fire (%${waste})`, cFil * qty],
@@ -1786,35 +1988,110 @@ function recalcAll() {
     ['Kargo Desi & Paketleme', cShip * qty],
     ['Tasarım / NRE Hazırlık', nre]
   ];
-  document.getElementById('costTableBody').innerHTML = rows.map(([n, val]) =>
-    `<tr><td>${n}</td><td class="num">${fmt(val)}</td><td class="num">%${totalCost > 0 ? ((val / totalCost) * 100).toFixed(1) : '0.0'}</td></tr>`
+  if (commPct > 0) rows.push([`Satış Komisyonu (%${commPct})`, unitCommission * qty]);
+  $('costTableBody').innerHTML = rows.map(([n, val]) =>
+    `<tr><td>${esc(n)}</td><td class="num">${fmt(val)}</td><td class="num">%${totalCost + unitCommission * qty > 0 ? ((val / (totalCost + unitCommission * qty)) * 100).toFixed(1) : '0.0'}</td></tr>`
   ).join('');
 
-  document.getElementById('scenarioSummary').innerHTML =
+  $('scenarioSummary').innerHTML =
     `<strong>Senaryo Sonucu (${qty} Takım):</strong> Net Maliyet <strong>${fmt(totalCost)}</strong> | KDV Dahil Satış <strong>${fmt(totalSaleGross)}</strong> | Net Kâr <strong>${fmt(netProfit)}</strong>`;
 
-  appState.calc = { partsPerChar, totalPlates, netGramSet, hoursSet, ledMods, ledWatts, desi, unitCost, totalCost, netSaleUnit, grossSaleUnit, totalSaleGross, qty, fmt };
+  renderTierPrices(unitCost, profitPct, discPct, commPct, vatPct, fmt);
+  renderActualDeviation(netGramSet, hoursSet, d);
+  renderPriceReminder();
+
+  appState.calc = {
+    partsPerChar, totalPlates, netGramSet, hoursSet, ledMods, ledWatts, desi,
+    unitCost, totalCost, netSaleUnit, unitCommission, grossSaleUnit, totalSaleGross,
+    netProfit, marginPct, qty, fmt
+  };
   renderQuote();
 }
 
-/* --- GERÇEK İÇİ BOŞ KABUK (HOLLOW) STL & GERÇEK ZIP .3MF ÜRETİMİ --- */
-function generateHollowChannelTriangles() {
-  const d = getDesign();
-  const partMode = document.getElementById('inpExportPart').value;
-  const tol = Number(document.getElementById('inpTolerance').value) || 0.25;
-  const gW = 150, gH = 48;
+/* Toptan kademe fiyat tablosu */
+function renderTierPrices(unitCost, baseProfit, discPct, commPct, vatPct, fmt) {
+  const box = $('tierPriceBox');
+  if (!box) return;
+  const tiers = [1, 10, 50, 100];
+  box.innerHTML = tiers.map(t => {
+    let p = baseProfit;
+    if (t >= 100) p = Math.max(12, baseProfit - 18);
+    else if (t >= 50) p = Math.max(15, baseProfit - 15);
+    else if (t >= 10) p = Math.max(18, baseProfit - 8);
+    let unit = unitCost * (1 + p / 100);
+    unit *= (1 - discPct / 100);
+    let list = unit;
+    if (commPct > 0 && commPct < 80) list = unit / (1 - commPct / 100);
+    return `<tr><td>${t} adet</td><td class="num">${fmt(list)}</td><td class="num">${fmt(list * (1 + vatPct / 100))}</td><td class="num">%${p.toFixed(0)} kâr</td></tr>`;
+  }).join('');
+}
+
+/* Gerçek baskı gramı/süresi girilince sapmayı gösterir */
+function renderActualDeviation(netGramSet, hoursSet, d) {
+  const box = $('actualDeviation');
+  if (!box) return;
+  const aG = numVal('inpActualGram', 0);
+  const aH = numVal('inpActualHours', 0);
+  if (!aG && !aH) {
+    box.innerHTML = '<span style="color:var(--muted);">Gerçek gram ve süre girerseniz tahminle farkı burada görürsünüz.</span>';
+    return;
+  }
+  const gEst = netGramSet * d.qty, hEst = hoursSet * d.qty;
+  const dG = aG ? (((aG - gEst) / Math.max(1, gEst)) * 100) : 0;
+  const dH = aH ? (((aH - hEst) / Math.max(0.1, hEst)) * 100) : 0;
+  box.innerHTML =
+    `<strong>Gerçek / Tahmin:</strong> ${aG || '-'} g (tahmin ${gEst} g, %${dG.toFixed(1)}) • ${aH || '-'} sa (tahmin ${hEst.toFixed(1)} sa, %${dH.toFixed(1)})`;
+}
+
+/* 90 günden eski fiyat uyarısı */
+function renderPriceReminder() {
+  const box = $('priceReminder');
+  if (!box) return;
+  const pd = appState.priceDate ? new Date(appState.priceDate) : null;
+  const days = pd ? Math.floor((Date.now() - pd.getTime()) / 86400000) : null;
+  if (days === null) {
+    box.innerHTML = '<div class="alert-box">Fiyat güncelleme tarihi bilinmiyor. Filament ve kur fiyatlarını kontrol edip <strong>Fiyatları Güncelledim</strong> deyin.</div>';
+  } else if (days > 90) {
+    box.innerHTML = `<div class="alert-box err">Fiyatlar ${days} gün önce güncellendi. Filament ve kur fiyatları eskimiş olabilir; kontrol edip <strong>Fiyatları Güncelledim</strong> deyin.</div>`;
+  } else {
+    box.innerHTML = `<div class="alert-box ok">Fiyatlar ${days} gün önce güncellendi (sağlıklı).</div>`;
+  }
+}
+function markPricesUpdated() {
+  appState.priceDate = new Date().toISOString();
+  persistState();
+  renderPriceReminder();
+}
+
+/* --- GERÇEK ÜRETİM DOSYALARI --- */
+/* Metni bitmap'e çevirir; tüm çıktılar aynı kaynaktan üretilir */
+function rasterizeText(d) {
+  const gW = 180, gH = 58;
   const off = document.createElement('canvas');
   off.width = gW; off.height = gH;
   const ctx = off.getContext('2d');
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, gW, gH);
   ctx.fillStyle = '#fff';
-  ctx.font = `900 ${Math.round(gH * 0.78)}px "${d.font}", sans-serif`;
+  let px = Math.round(gH * 0.8);
+  ctx.font = `900 ${px}px "${d.font}", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // Yazı sığana kadar küçült
+  let guard = 0;
+  while (ctx.measureText(d.text).width > gW * 0.96 && px > 8 && guard++ < 40) {
+    px -= 1;
+    ctx.font = `900 ${px}px "${d.font}", sans-serif`;
+  }
   ctx.fillText(d.text, gW / 2, gH / 2);
-
   const data = ctx.getImageData(0, 0, gW, gH).data;
   const filled = (x, y) => (x >= 0 && y >= 0 && x < gW && y < gH) ? data[(y * gW + x) * 4] > 128 : false;
-  // Sınır (duvar) hücresi kontrolü: kendisi dolu ama 4 komşusundan en az biri boşsa dış duvar!
+  return { gW, gH, filled };
+}
+
+function generateHollowChannelTriangles() {
+  const d = getDesign();
+  const partMode = $('inpExportPart').value;
+  const tol = numVal('inpTolerance', 0.25);
+  const { gW, gH, filled } = rasterizeText(d);
   const isBoundary = (x, y) => filled(x, y) && (!filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1));
 
   const cellW = (d.widthCm * 10) / gW;
@@ -1825,32 +2102,55 @@ function generateHollowChannelTriangles() {
     tris.push({ n, v: [p1, p3, p4] });
   };
 
-  const addPrism = (x0, x1, y0, y1, z0, z1, isLeftOpen, isRightOpen, isTopOpen, isBotOpen) => {
+  /* Kapalı hacim: her hücre kutu; komşuya bakan yüz sadece yükseklik farkı
+     varsa (basamak) üretilir. Böylece duvar ile taban arasında delik kalmaz. */
+  const box = (x0, x1, y0, y1, z0, z1, topH, nL, nR, nT, nB) => {
     addQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
     addQuad([x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [0, 0, -1]);
-    if (isLeftOpen)  addQuad([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0]);
-    if (isRightOpen) addQuad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
-    if (isTopOpen)   addQuad([x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [0, 1, 0]);
-    if (isBotOpen)   addQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    const side = (a, b, c, e, n) => addQuad(a, b, c, e, n);
+    // Sol (-X)
+    if (nL <= 0) side([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0]);
+    else if (nL < topH) side([x0, y1, nL], [x0, y0, nL], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0]);
+    // Sağ (+X)
+    if (nR <= 0) side([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
+    else if (nR < topH) side([x1, y0, nR], [x1, y1, nR], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
+    // Üst (+Y)
+    if (nT <= 0) side([x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [0, 1, 0]);
+    else if (nT < topH) side([x1, y1, nT], [x0, y1, nT], [x0, y1, z1], [x1, y1, z1], [0, 1, 0]);
+    // Alt (-Y)
+    if (nB <= 0) side([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    else if (nB < topH) side([x0, y0, nB], [x1, y0, nB], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
   };
+
+  const hBody = (x, y) => (isBoundary(x, y) ? d.depthMm : Math.min(d.depthMm, 1.6));
+  const hCap = d.faceMm;
 
   for (let y = 0; y < gH; y++) {
     for (let x = 0; x < gW; x++) {
       if (!filled(x, y)) continue;
       const x0 = x * cellW, x1 = (x + 1) * cellW;
       const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
-      const bnd = isBoundary(x, y);
 
       if (partMode === 'body' || partMode === 'both') {
-        // İçi oyuk kanal gövde: taban kalınlığı 1.6mm, dış duvar tam derinlik (d.depthMm)
-        const zTop = bnd ? d.depthMm : 1.6;
-        addPrism(x0, x1, y0, y1, 0, zTop, !filled(x - 1, y), !filled(x + 1, y), !filled(x, y - 1), !filled(x, y + 1));
+        const top = hBody(x, y);
+        box(x0, x1, y0, y1, 0, top, top,
+          filled(x - 1, y) ? hBody(x - 1, y) : 0,
+          filled(x + 1, y) ? hBody(x + 1, y) : 0,
+          filled(x, y - 1) ? hBody(x, y - 1) : 0,
+          filled(x, y + 1) ? hBody(x, y + 1) : 0);
       }
       if (partMode === 'cap' || partMode === 'both') {
-        // Ön ışık kapağı: yan yana yerleştirildiğinde Y ekseninde yukarı kaydırılır, geçme toleransı uygulanır
         const yOff = partMode === 'both' ? (d.heightCm * 10 + 18) : 0;
-        const inset = bnd ? tol : 0;
-        addPrism(x0 + inset, x1 - inset, y0 + yOff + inset, y1 + yOff - inset, 0, d.faceMm, !filled(x - 1, y), !filled(x + 1, y), !filled(x, y - 1), !filled(x, y + 1));
+        // Geçme toleransı: sadece dışa bakan kenarlar tol/2 kadar içeri çekilir
+        const inL = filled(x - 1, y) ? 0 : tol / 2;
+        const inR = filled(x + 1, y) ? 0 : tol / 2;
+        const inT = filled(x, y - 1) ? 0 : tol / 2;
+        const inB = filled(x, y + 1) ? 0 : tol / 2;
+        box(x0 + inL, x1 - inR, y0 + inB + yOff, y1 - inT + yOff, 0, hCap, hCap,
+          filled(x - 1, y) ? hCap : 0,
+          filled(x + 1, y) ? hCap : 0,
+          filled(x, y - 1) ? hCap : 0,
+          filled(x, y + 1) ? hCap : 0);
       }
     }
   }
@@ -1871,17 +2171,17 @@ function exportHollowStl() {
   const out = [`solid KRAX_HOLLOW_${d.text}`];
   for (const t of tris) {
     out.push(`  facet normal ${t.n[0]} ${t.n[1]} ${t.n[2]}`, `    outer loop`);
-    for (const v of t.v) out.push(`      vertex ${v[0].toFixed(2)} ${v[1].toFixed(2)} ${v[2].toFixed(2)}`);
+    for (const v of t.v) out.push(`      vertex ${v[0].toFixed(3)} ${v[1].toFixed(3)} ${v[2].toFixed(3)}`);
     out.push(`    endloop`, `  endfacet`);
   }
   out.push(`endsolid KRAX_HOLLOW_${d.text}`);
   downloadBlob(out.join('\n'), `KRAX-${d.text}-IcOyukKanal.stl`, 'application/sla');
-  const info = document.getElementById('exportInfoBox');
+  const info = $('exportInfoBox');
   info.style.display = 'block';
-  info.textContent = `İçi Oyuk LED Kanal STL İndirildi: ${tris.length} üçgen yüzey, tam ölçek (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm).`;
+  info.className = 'alert-box ok';
+  info.textContent = `İçi Oyuk LED Kanal STL İndirildi: ${tris.length} üçgen, kapalı hacim (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm). Basamak yüzleri eklendi, su sızdırmaz.`;
 }
 
-/* Sıfır Bağımlılıklı Gerçek ZIP (Store Method + CRC32) ile Bambu/Orca Uyumlu .3MF Paketleyici */
 function crc32(buf) {
   let c = 0 ^ (-1);
   for (let i = 0; i < buf.length; i++) {
@@ -1942,10 +2242,10 @@ function exportRealZip3mf() {
   const tris = generateHollowChannelTriangles();
   const vMap = new Map(), verts = [], triXml = [];
   const getIdx = v => {
-    const k = `${v[0].toFixed(2)},${v[1].toFixed(2)},${v[2].toFixed(2)}`;
+    const k = `${v[0].toFixed(3)},${v[1].toFixed(3)},${v[2].toFixed(3)}`;
     if (vMap.has(k)) return vMap.get(k);
     const idx = verts.length;
-    verts.push(`<vertex x="${v[0].toFixed(2)}" y="${v[1].toFixed(2)}" z="${v[2].toFixed(2)}" />`);
+    verts.push(`<vertex x="${v[0].toFixed(3)}" y="${v[1].toFixed(3)}" z="${v[2].toFixed(3)}" />`);
     vMap.set(k, idx);
     return idx;
   };
@@ -1953,7 +2253,7 @@ function exportRealZip3mf() {
 
   const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
-  const modelXml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="tr-TR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">KRAX 3D Studio</metadata><resources><object id="1" type="model" name="KRAX_${d.text}"><mesh><vertices>${verts.join('')}</vertices><triangles>${triXml.join('')}</triangles></mesh></object></resources><build><item objectid="1" /></build></model>`;
+  const modelXml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="tr-TR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">KRAX 3D Studio ${APP_VERSION}</metadata><resources><object id="1" type="model" name="KRAX_${esc(d.text)}"><mesh><vertices>${verts.join('')}</vertices><triangles>${triXml.join('')}</triangles></mesh></object></resources><build><item objectid="1" /></build></model>`;
 
   const zipBlob = buildZipBlob([
     { name: '[Content_Types].xml', content: contentTypes },
@@ -1961,43 +2261,88 @@ function exportRealZip3mf() {
     { name: '3D/3dmodel.model', content: modelXml }
   ]);
   downloadBlob(zipBlob, `KRAX-${d.text}-OrcaBambu.3mf`, 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml');
-  const info = document.getElementById('exportInfoBox');
+  const info = $('exportInfoBox');
   info.style.display = 'block';
+  info.className = 'alert-box ok';
   info.textContent = `Gerçek ZIP Arşivli .3MF Paketi İndirildi (${verts.length} köşe, ${tris.length} üçgen — Orca/Bambu Studio doğrudan açar).`;
+}
+
+/* Metnin gerçek dış hatlarını kesim segmentleri olarak üretir */
+function buildOutlineSegments(d) {
+  const { gW, gH, filled } = rasterizeText(d);
+  const cellW = (d.widthCm * 10) / gW;
+  const cellH = (d.heightCm * 10) / gH;
+  const segs = [];
+  for (let y = 0; y < gH; y++) {
+    for (let x = 0; x < gW; x++) {
+      if (!filled(x, y)) continue;
+      const x0 = x * cellW, x1 = (x + 1) * cellW;
+      const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
+      if (!filled(x, y - 1)) segs.push([x0, y0, x1, y0]);
+      if (!filled(x, y + 1)) segs.push([x0, y1, x1, y1]);
+      if (!filled(x - 1, y)) segs.push([x0, y0, x0, y1]);
+      if (!filled(x + 1, y)) segs.push([x1, y0, x1, y1]);
+    }
+  }
+  return segs;
 }
 
 function exportLaserSvg() {
   const d = getDesign();
   const w = d.widthCm * 10, h = d.heightCm * 10;
-  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.2"/><text x="${w / 2}" y="${h * 0.78}" font-family="${d.font}, sans-serif" font-weight="900" font-size="${h * 0.78}" text-anchor="middle" fill="none" stroke="#ff0000" stroke-width="0.25">${d.text}</text></svg>`;
+  const segs = buildOutlineSegments(d);
+  const path = segs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
+  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#ff0000" stroke-width="0.2"><path d="${path}"/></g><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.1"/></svg>`;
   downloadBlob(svg, `KRAX-${d.text}-Lazer.svg`, 'image/svg+xml');
+  const info = $('exportInfoBox');
+  info.style.display = 'block';
+  info.className = 'alert-box ok';
+  info.textContent = `Lazer SVG indirildi: ${segs.length} kesim çizgisi, 1:1 mm ölçek. Kırmızı = kesim hattı, mavi = dış çerçeve.`;
 }
 
 function exportCncDxf() {
   const d = getDesign();
   const w = d.widthCm * 10, h = d.heightCm * 10;
-  const dxf = ['0','SECTION','2','ENTITIES','0','LWPOLYLINE','8','CERCEVE','90','4','70','1','10','0','20','0','10',String(w),'20','0','10',String(w),'20',String(h),'10','0','20',String(h),'0','TEXT','8','HARF','10','10','20',String(h * 0.2),'40',String(h * 0.65),'1',d.text,'0','ENDSEC','0','EOF'].join('\n');
-  downloadBlob(dxf, `KRAX-${d.text}-CNC.dxf`, 'application/dxf');
+  const segs = buildOutlineSegments(d);
+  const lines = [
+    '0', 'SECTION', '2', 'HEADER',
+    '9', '$INSUNITS', '70', '4',
+    '9', '$MEASUREMENT', '70', '1',
+    '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'ENTITIES'
+  ];
+  segs.forEach(s => {
+    lines.push('0', 'LINE', '8', 'KESIM', '10', s[0].toFixed(2), '20', s[1].toFixed(2), '30', '0',
+      '11', s[2].toFixed(2), '21', s[3].toFixed(2), '31', '0');
+  });
+  lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
+    '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
+  lines.push('0', 'ENDSEC', '0', 'EOF');
+  downloadBlob(lines.join('\n'), `KRAX-${d.text}-CNC.dxf`, 'application/dxf');
+  const info = $('exportInfoBox');
+  info.style.display = 'block';
+  info.className = 'alert-box ok';
+  info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi, birim milimetre ($INSUNITS=4). CAD programında 1:1 açılır.`;
 }
 
-/* --- TEKLİF, 1:1 MONTAJ ŞABLONU & MÜŞTERİ VİTRİN LİNKİ --- */
+/* --- TEKLİF, MONTAJ ŞABLONU & VİTRİN --- */
 function renderQuote() {
   const d = getDesign(), c = appState.calc;
   if (!c || !c.fmt) return;
-  const client = document.getElementById('inpClient').value || 'Sayın Müşterimiz';
-  const deliv = document.getElementById('inpDelivery').value || '5 - 7 İş Günü';
-  const note = document.getElementById('inpNote').value || '';
-  const fil = FILAMENTS[document.getElementById('inpFilament').value]?.name || 'ASA';
-  document.getElementById('quotePaper').innerHTML = `
-    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
+  const client = $('inpClient').value || 'Sayın Müşterimiz';
+  const deliv = $('inpDelivery').value || '5 - 7 İş Günü';
+  const note = $('inpNote').value || '';
+  const fil = (FILAMENTS[$('inpFilament').value] || {}).name || 'ASA';
+  $('quotePaper').innerHTML = `
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;gap:8px;">
       <div><h2>KRAX 3D TABELA & ÜRETİM SİSTEMLERİ</h2><div style="font-size:11px;color:#475569;">Endüstriyel 3D Kutu Harf, LED Aydınlatma & Özel Üretim</div></div>
-      <div style="text-align:right;font-size:11px;"><strong>Tarih:</strong> ${new Date().toLocaleDateString('tr-TR')}<br><strong>Teklif No:</strong> KRX-${Date.now().toString().slice(-5)}</div>
+      <div style="text-align:right;font-size:11px;"><strong>Tarih:</strong> ${fmtDate(new Date())}<br><strong>Teklif No:</strong> KRX-${Date.now().toString().slice(-5)}</div>
     </div>
-    <div style="margin-bottom:10px;"><strong>Sayın / Firma:</strong> ${client} &nbsp;|&nbsp; <strong>Teslimat:</strong> ${deliv}</div>
+    <div style="margin-bottom:10px;"><strong>Sayın / Firma:</strong> ${esc(client)} &nbsp;|&nbsp; <strong>Teslimat:</strong> ${esc(deliv)}</div>
     <table>
       <thead><tr><th>Ürün / Teknik Detay</th><th class="num">Adet</th><th class="num">Birim</th><th class="num">Toplam</th></tr></thead>
       <tbody><tr>
-        <td><strong>"${d.text}" 3D Kutu Harf Tabela</strong><br>Ölçü: ${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm<br>Gövde: ${fil} • Aydınlatma: ${c.ledMods} Modül LED (${c.ledWatts}W)</td>
+        <td><strong>${esc(d.text)} 3D Kutu Harf Tabela</strong><br>Ölçü: ${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm<br>Gövde: ${esc(fil)} • Aydınlatma: ${c.ledMods} Modül LED (${c.ledWatts}W)</td>
         <td class="num">${c.qty}</td><td class="num">${c.fmt(c.netSaleUnit)}</td><td class="num">${c.fmt(c.netSaleUnit * c.qty)}</td>
       </tr></tbody>
     </table>
@@ -2005,7 +2350,8 @@ function renderQuote() {
       <div>Ara Toplam (KDV Hariç): <strong>${c.fmt(c.netSaleUnit * c.qty)}</strong></div>
       <div style="font-size:16px;color:#0284c7;margin-top:3px;">Genel Toplam (KDV Dahil): <strong>${c.fmt(c.totalSaleGross)}</strong></div>
     </div>
-    <div style="margin-top:10px;padding:8px;background:#f1f5f9;border-radius:8px;font-size:11px;color:#334155;"><strong>Not:</strong> ${note}</div>
+    <div style="margin-top:10px;padding:8px;background:#f1f5f9;border-radius:8px;font-size:11px;color:#334155;"><strong>Not:</strong> ${esc(note)}</div>
+    <div style="margin-top:10px;font-size:10px;color:#64748b;">Bu teklif ${APP_VERSION} sürümüyle hazırlanmıştır. Fiyatlar teklif tarihinden itibaren 15 gün geçerlidir.</div>
   `;
 }
 
@@ -2018,59 +2364,69 @@ function downloadMountSvg() {
     const cx = step * (i + 0.5), cy = h * 0.5;
     marks += `<circle cx="${cx}" cy="${cy - h * 0.22}" r="2.2" fill="none" stroke="#ff0000" stroke-width="0.4"/><circle cx="${cx}" cy="${cy + h * 0.22}" r="2.2" fill="none" stroke="#ff0000" stroke-width="0.4"/><circle cx="${cx + step * 0.22}" cy="${cy}" r="4" fill="none" stroke="#008800" stroke-width="0.4"/>`;
   });
-  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="0.5" stroke-dasharray="5,5"/><text x="${w / 2}" y="${h * 0.78}" font-family="${d.font}, sans-serif" font-weight="900" font-size="${h * 0.78}" text-anchor="middle" fill="none" stroke="#94a3b8" stroke-width="0.4">${d.text}</text>${marks}<text x="8" y="12" font-family="sans-serif" font-size="7" fill="#000">KRAX 1:1 MONTAJ SABLONU | Kirmizi: M4 Saplama | Yesil: 8mm Kablo Cikisi</text></svg>`;
+  const segs = buildOutlineSegments(d);
+  const path = segs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
+  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><rect x="0" y="0" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="0.5" stroke-dasharray="5,5"/><path d="${path}" fill="none" stroke="#94a3b8" stroke-width="0.4"/>${marks}<text x="8" y="12" font-family="sans-serif" font-size="7" fill="#000">KRAX 1:1 MONTAJ SABLONU | Kirmizi: M4 Saplama | Yesil: 8mm Kablo Cikisi</text></svg>`;
   downloadBlob(svg, `KRAX-${d.text}-1e1-Montaj.svg`, 'image/svg+xml');
 }
 
 function copyVitrinShareLink() {
   const d = getDesign();
-  const payload = btoa(encodeURIComponent(JSON.stringify({ t: d.text, f: d.font, w: d.widthCm, h: d.heightCm, dp: d.depthMm, bc: d.bodyColor, fc: d.faceColor, lc: d.ledColor })));
+  const payload = btoa(encodeURIComponent(JSON.stringify({
+    t: d.text, f: d.font, w: d.widthCm, h: d.heightCm, dp: d.depthMm,
+    bc: d.bodyColor, fc: d.faceColor, lc: d.ledColor, p: appState.calc.totalSaleGross || 0
+  })));
   const url = `${location.origin}${location.pathname}?vitrin=${payload}`;
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => alert('Müşteri Vitrin Linki kopyalandı! WhatsApp ile paylaşabilirsiniz.'));
   else prompt('Müşteri Vitrin Linki:', url);
 }
 
 function openVitrinPreview() {
-  document.getElementById('vitrinBanner').style.display = 'flex';
-  document.getElementById('bottomNav').style.display = 'none';
-  switchTab('tab-tasarim');
+  document.body.classList.add('vitrin-mode');
+  $('vitrinBanner').style.display = 'flex';
+  $('bottomNav').style.display = 'none';
+  switchTab('tab-teklif');
 }
 function closeVitrinPreview() {
-  document.getElementById('vitrinBanner').style.display = 'none';
-  document.getElementById('bottomNav').style.display = 'grid';
+  document.body.classList.remove('vitrin-mode');
+  $('vitrinBanner').style.display = 'none';
+  $('bottomNav').style.display = 'grid';
+  switchTab('tab-tasarim');
 }
 function setCustomerApproval(st) {
-  const b = document.getElementById('approvalBadge');
+  const b = $('approvalBadge');
   b.textContent = st;
   b.className = 'role-badge' + (st === 'Onaylandı' ? '' : ' op');
-  document.getElementById('inpJobStatus').value = st === 'Onaylandı' ? 'Üretimde' : 'Onay Bekliyor';
+  $('inpJobStatus').value = st === 'Onaylandı' ? 'Üretimde' : 'Onay Bekliyor';
   saveCurrentJob();
   alert('Müşteri durumu kaydedildi: ' + st);
 }
 
-/* --- İŞ KAYDI, LOCALSTORAGE, JSON YEDEK & SUPABASE --- */
+/* --- İŞ KAYDI, YEDEK, AUTOSAVE --- */
 function getSnapshot() {
   const snap = {};
   document.querySelectorAll('input[id], select[id]').forEach(el => {
-    if (el.type !== 'file' && el.type !== 'password') snap[el.id] = el.value;
+    if (el.type === 'file' || el.type === 'password') return;
+    snap[el.id] = el.value;
   });
+  delete snap.inpPinCheck;
   return snap;
 }
 function applySnapshot(snap) {
   if (!snap) return;
   Object.entries(snap).forEach(([id, v]) => {
-    const el = document.getElementById(id);
-    if (el && el.type !== 'file') el.value = v;
+    const el = $(id);
+    if (el && el.type !== 'file' && el.type !== 'password') el.value = v;
   });
   onDesignChanged();
 }
 
 function saveCurrentJob() {
-  const title = document.getElementById('inpJobName').value.trim() || 'İsimsiz Proje';
-  const status = document.getElementById('inpJobStatus').value;
-  const client = document.getElementById('inpClient').value.trim();
+  const title = $('inpJobName').value.trim() || 'İsimsiz Proje';
+  const status = $('inpJobStatus').value;
+  const client = $('inpClient').value.trim();
   const job = {
-    id: appState.activeJobId || ('krx_' + Date.now()),
+    id: appState.activeJobId || ('krx_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
     title, client, status,
     date: new Date().toLocaleString('tr-TR'),
     snap: getSnapshot()
@@ -2078,17 +2434,44 @@ function saveCurrentJob() {
   const i = appState.jobs.findIndex(x => x.id === job.id);
   if (i >= 0) appState.jobs[i] = job; else appState.jobs.unshift(job);
   appState.activeJobId = job.id;
-  document.getElementById('activeJobSub').textContent = `${title} • ${status}`;
+  $('activeJobSub').textContent = `${title} • ${status} • v${APP_VERSION}`;
   persistState();
   renderJobs();
+}
+
+function newProject() {
+  if (appState.jobs.length && !confirm('Yeni proje açılsın mı? Mevcut iş kayıtlı listede kalır, açık çalışma sıfırlanır.')) return;
+  appState.activeJobId = null;
+  $('inpJobName').value = 'Yeni Proje';
+  $('inpJobStatus').value = 'Taslak';
+  $('inpClient').value = '';
+  $('inpText').value = 'KRAX';
+  $('inpFont').value = 'Montserrat';
+  $('inpWidth').value = '120'; $('rngWidth').value = '120';
+  $('inpHeight').value = '30'; $('rngHeight').value = '30';
+  $('inpDepth').value = '60';
+  $('inpWall').value = '2.0';
+  $('inpFace').value = '1.6';
+  $('inpQty').value = '1';
+  $('inpBodyColor').value = '#1e293b';
+  $('inpFaceColor').value = '#00e5ff';
+  $('inpLedColor').value = '#00e5ff';
+  appState.svgLogo = null; appState.svgLogoImg = null; appState.model = null;
+  $('importedAssetTag').style.display = 'none';
+  $('activeJobSub').textContent = `Yeni Proje • Taslak • v${APP_VERSION}`;
+  onDesignChanged();
+  switchTab('tab-tasarim');
+  persistState();
 }
 
 function loadJob(id) {
   const j = appState.jobs.find(x => x.id === id);
   if (!j) return;
   appState.activeJobId = j.id;
+  $('inpJobName').value = j.title;
+  $('inpJobStatus').value = j.status;
   applySnapshot(j.snap);
-  document.getElementById('activeJobSub').textContent = `${j.title} • ${j.status}`;
+  $('activeJobSub').textContent = `${j.title} • ${j.status} • v${APP_VERSION}`;
   switchTab('tab-tasarim');
 }
 
@@ -2103,23 +2486,26 @@ function deleteJob(id) {
 }
 
 function renderJobs() {
-  const q = (document.getElementById('inpJobSearch').value || '').toLowerCase();
-  const flt = document.getElementById('inpJobFilter').value;
-  const box = document.getElementById('jobsListContainer');
-  const list = appState.jobs.filter(j => (j.title.toLowerCase().includes(q) || (j.client || '').toLowerCase().includes(q)) && (flt === 'ALL' || j.status === flt));
+  const q = ($('inpJobSearch').value || '').toLowerCase();
+  const flt = $('inpJobFilter').value;
+  const box = $('jobsListContainer');
+  const list = appState.jobs.filter(j =>
+    ((j.title || '').toLowerCase().includes(q) || (j.client || '').toLowerCase().includes(q)) &&
+    (flt === 'ALL' || j.status === flt)
+  );
   if (!list.length) {
-    box.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">Henüz kayıtlı proje yok.</div>`;
+    box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">Henüz kayıtlı proje yok.</div>';
     return;
   }
   box.innerHTML = list.map(j => `
     <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <div>
-        <strong style="font-size:13px;">${j.title}</strong> <span class="chip" style="padding:2px 7px;font-size:10px;">${j.status}</span>
-        <div style="font-size:11px;color:var(--muted);">${j.client || ''} • ${j.date}</div>
+        <strong style="font-size:13px;">${esc(j.title)}</strong> <span class="chip" style="padding:2px 7px;font-size:10px;">${esc(j.status)}</span>
+        <div style="font-size:11px;color:var(--muted);">${esc(j.client || '')} • ${esc(j.date)}</div>
       </div>
       <div style="display:flex;gap:5px;">
-        <button type="button" class="icon-btn" onclick="loadJob('${j.id}')">Aç</button>
-        <button type="button" class="icon-btn" style="color:var(--red);" onclick="deleteJob('${j.id}')">Sil</button>
+        <button type="button" class="icon-btn" onclick="loadJob('${esc(j.id)}')">Aç</button>
+        <button type="button" class="icon-btn" style="color:var(--red);" onclick="deleteJob('${esc(j.id)}')">Sil</button>
       </div>
     </div>
   `).join('');
@@ -2128,86 +2514,141 @@ function renderJobs() {
 function persistState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      role: appState.role, pin: appState.pin, jobs: appState.jobs,
-      activeJobId: appState.activeJobId, supaUrl: appState.supaUrl, supaKey: appState.supaKey,
+      version: APP_VERSION,
+      role: appState.role,
+      jobs: appState.jobs,
+      activeJobId: appState.activeJobId,
+      scenario: appState.scenario,
+      priceDate: appState.priceDate,
+      theme: appState.theme,
       snap: getSnapshot()
     }));
+    // Gizli bilgiler ayrı tutulur: yedeğe ve dışa aktarıma girmez
+    localStorage.setItem(SECRET_KEY, JSON.stringify({ pin: appState.pin, supaUrl: appState.supaUrl, supaKey: appState.supaKey }));
   } catch (e) {}
 }
 
 function restoreState() {
   try {
+    const sec = JSON.parse(localStorage.getItem(SECRET_KEY) || '{}');
+    if (sec.pin) appState.pin = sec.pin;
+    if (sec.supaUrl) { appState.supaUrl = sec.supaUrl; $('inpSupaUrl').value = sec.supaUrl; }
+    if (sec.supaKey) { appState.supaKey = sec.supaKey; $('inpSupaKey').value = sec.supaKey; }
+
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const p = JSON.parse(raw);
-    if (p.pin) appState.pin = p.pin;
     if (Array.isArray(p.jobs)) appState.jobs = p.jobs;
     if (p.activeJobId) appState.activeJobId = p.activeJobId;
-    if (p.supaUrl) { appState.supaUrl = p.supaUrl; document.getElementById('inpSupaUrl').value = p.supaUrl; }
-    if (p.supaKey) { appState.supaKey = p.supaKey; document.getElementById('inpSupaKey').value = p.supaKey; }
+    if (p.scenario) { appState.scenario = p.scenario; }
+    if (p.priceDate) appState.priceDate = p.priceDate;
+    if (p.theme === 'light') toggleTheme(true);
     if (p.role) setRole(p.role);
     if (p.snap) applySnapshot(p.snap);
+    const aj = appState.jobs.find(j => j.id === appState.activeJobId);
+    if (aj) $('activeJobSub').textContent = `${aj.title} • ${aj.status} • v${APP_VERSION}`;
   } catch (e) {}
 }
 
 function exportJsonBackup() {
   persistState();
-  downloadBlob(localStorage.getItem(STORAGE_KEY) || '{}', `KRAX-Yedek-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { data = {}; }
+  // Yedekte PIN ve Supabase anahtarı bulunmaz
+  delete data.pin; delete data.supaKey; delete data.supaUrl;
+  data.exportedAt = new Date().toISOString();
+  data.appVersion = APP_VERSION;
+  downloadBlob(JSON.stringify(data, null, 2), `KRAX-Yedek-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
 }
 function importJsonBackup(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = ev => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(JSON.parse(ev.target.result)));
+      const parsed = JSON.parse(ev.target.result);
+      delete parsed.pin; delete parsed.supaKey; delete parsed.supaUrl;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       restoreState();
       renderJobs();
-      alert('Yedek başarıyla geri yüklendi.');
+      alert('Yedek başarıyla geri yüklendi. (Güvenlik nedeniyle PIN ve bulut anahtarı yedeğe dahil edilmez.)');
     } catch (err) { alert('Geçersiz JSON yedeği!'); }
   };
   r.readAsText(f);
 }
 
+/* GitHub'a yüklenecek dosyaların birebir aynısı indirilir (eski sürüm numarası üretmez) */
 function downloadCompanionPwaFiles() {
   const manifest = JSON.stringify({
-    name: 'KRAX 3D Studio — Kutu Harf & ASES Maliyet',
+    name: 'KRAX 3D — Kanal Harf & Üretim Sistemi',
     short_name: 'KRAX 3D',
-    start_url: './index.html',
+    id: './',
+    start_url: './',
+    scope: './',
     display: 'standalone',
+    orientation: 'portrait',
     background_color: '#0b0f17',
     theme_color: '#0b0f17',
     lang: 'tr',
+    dir: 'ltr',
+    description: 'Endüstriyel kutu harf, maliyet ve üretim dosyası stüdyosu.',
+    categories: ['productivity', 'utilities'],
     icons: [
-      { src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png' }
+      { src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: 'assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ]
   }, null, 2);
-  const sw = `const CACHE = 'krax-3d-v5';
-const FILES = ['./', './index.html', './manifest.json'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
-self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));`;
+  const sw = `const CACHE_NAME = '${SW_CACHE}';\nconst CORE = ['./', './index.html', './manifest.json', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];\nself.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE).catch(() => {}))); });\nself.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())); });\nself.addEventListener('fetch', e => { const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; if (req.mode === 'navigate' || /\\.(html|js|css|json)$/.test(new URL(req.url).pathname)) { e.respondWith(fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {}); return res; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))); } else { e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {}); return res; }))); } });\n`;
   downloadBlob(manifest, 'manifest.json', 'application/json');
   setTimeout(() => downloadBlob(sw, 'sw.js', 'application/javascript'), 350);
+  alert('manifest.json ve sw.js indirildi. Bunlar canlıdaki dosyalarla aynıdır; sürüm numarasını elle değiştirmeyin.');
 }
 
+/* --- AÇIK / KOYU TEMA --- */
+function toggleTheme(forceLight) {
+  const light = typeof forceLight === 'boolean' ? forceLight : !document.body.classList.contains('light');
+  document.body.classList.toggle('light', light);
+  appState.theme = light ? 'light' : 'dark';
+  const btn = $('themeBtn');
+  if (btn) btn.textContent = light ? 'Koyu Tema' : 'Açık Tema';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', light ? '#f4f6f9' : '#0b0f17');
+  if (typeof persistState === 'function') persistState();
+}
+
+/* --- SÜRÜM NOTLARI --- */
+function renderVersionCard() {
+  const box = $('changelogList');
+  if (!box) return;
+  box.innerHTML = CHANGELOG.map(line => `<div style="font-size:11.5px;color:var(--muted);padding:3px 0;border-bottom:1px solid var(--border);">${esc(line)}</div>`).join('');
+  const v = $('versionLabel');
+  if (v) v.textContent = `Sürüm ${APP_VERSION} • Önbellek ${SW_CACHE}`;
+}
+
+/* --- SUPABASE (birleştiren senkronizasyon) --- */
 function saveSupaSettings() {
-  appState.supaUrl = document.getElementById('inpSupaUrl').value.trim().replace(/\/$/, '');
-  appState.supaKey = document.getElementById('inpSupaKey').value.trim();
+  appState.supaUrl = $('inpSupaUrl').value.trim().replace(/\/$/, '');
+  appState.supaKey = $('inpSupaKey').value.trim();
   persistState();
-  document.getElementById('supaStatusMsg').textContent = appState.supaUrl ? 'Supabase bilgileri kaydedildi.' : 'URL boş.';
+  $('supaStatusMsg').textContent = appState.supaUrl ? 'Supabase bilgileri kaydedildi.' : 'URL boş.';
 }
 async function pushJobsToSupabase() {
   if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
   saveCurrentJob();
   try {
-    const res = await fetch(`${appState.supaUrl}/rest/v1/jobs`, {
+    const res = await fetch(`${appState.supaUrl}/rest/v1/jobs?on_conflict=id`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey, 'Prefer': 'resolution=merge-duplicates' },
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': appState.supaKey,
+        'Authorization': 'Bearer ' + appState.supaKey,
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
       body: JSON.stringify(appState.jobs.map(j => ({ id: j.id, title: j.title, client: j.client, status: j.status, payload: j.snap })))
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    document.getElementById('supaStatusMsg').textContent = 'Buluta gönderildi: ' + new Date().toLocaleTimeString('tr-TR');
-  } catch (e) { alert('Bulut hatası: ' + e.message); }
+    $('supaStatusMsg').textContent = 'Buluta gönderildi (birleştirildi): ' + new Date().toLocaleTimeString('tr-TR');
+  } catch (e) { alert('Bulut hatası: ' + e.message + '\nNot: jobs tablosunda id birincil anahtar olmalı.'); }
 }
 async function pullJobsFromSupabase() {
   if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
@@ -2217,16 +2658,29 @@ async function pullJobsFromSupabase() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();
-    if (Array.isArray(rows) && rows.length) {
-      appState.jobs = rows.map(r => ({ id: r.id, title: r.title || 'Bulut İşi', client: r.client || '', status: r.status || 'Taslak', date: new Date().toLocaleString('tr-TR'), snap: r.payload || {} }));
+    if (Array.isArray(rows)) {
+      // Yerel işler silinmez: aynı id varsa güncellenir, yoksa eklenir
+      const map = new Map(appState.jobs.map(j => [j.id, j]));
+      rows.forEach(r => {
+        const old = map.get(r.id) || {};
+        map.set(r.id, {
+          id: r.id,
+          title: r.title || old.title || 'Bulut İşi',
+          client: r.client != null ? r.client : (old.client || ''),
+          status: r.status || old.status || 'Taslak',
+          date: old.date || new Date().toLocaleString('tr-TR'),
+          snap: r.payload || old.snap || {}
+        });
+      });
+      appState.jobs = [...map.values()];
       persistState();
       renderJobs();
-      document.getElementById('supaStatusMsg').textContent = `${rows.length} proje buluttan çekildi.`;
+      $('supaStatusMsg').textContent = `${rows.length} kayıt buluttan birleştirildi. Yerel işler korundu.`;
     }
   } catch (e) { alert('Bulut çekme hatası: ' + e.message); }
 }
 
-/* Başlatma & URL Vitrin Parametresi Okuma */
+/* --- BAŞLATMA --- */
 window.addEventListener('resize', () => { resizeCadCanvas(); drawOrcaBed(); });
 window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -2237,22 +2691,29 @@ window.addEventListener('DOMContentLoaded', () => {
   if (qp) {
     try {
       const v = JSON.parse(decodeURIComponent(atob(qp)));
-      if (v.t) document.getElementById('inpText').value = v.t;
-      if (v.f) document.getElementById('inpFont').value = v.f;
+      if (v.t) $('inpText').value = v.t;
+      if (v.f) $('inpFont').value = v.f;
       if (v.w) syncPair('Width', v.w, true);
       if (v.h) syncPair('Height', v.h, true);
-      if (v.dp) document.getElementById('inpDepth').value = v.dp;
-      if (v.bc) document.getElementById('inpBodyColor').value = v.bc;
-      if (v.fc) document.getElementById('inpFaceColor').value = v.fc;
-      if (v.lc) document.getElementById('inpLedColor').value = v.lc;
+      if (v.dp) $('inpDepth').value = v.dp;
+      if (v.bc) $('inpBodyColor').value = v.bc;
+      if (v.fc) $('inpFaceColor').value = v.fc;
+      if (v.lc) $('inpLedColor').value = v.lc;
       openVitrinPreview();
     } catch (e) {}
   }
   resizeCadCanvas();
   onDesignChanged();
   renderJobs();
+  renderVersionCard();
+  renderPriceReminder();
+  if (appState.activeJobId) {
+    const aj = appState.jobs.find(j => j.id === appState.activeJobId);
+    if (aj) $('activeJobSub').textContent = `${aj.title} • ${aj.status} • v${APP_VERSION}`;
+  }
   requestAnimationFrame(animLoop);
 });
+
 </script>
 </body>
 </html>
