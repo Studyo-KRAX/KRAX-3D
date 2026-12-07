@@ -1,4 +1,4 @@
-const CACHE_NAME = "krax-3d-v9";
+const CACHE_NAME = "krax-3d-v10";
 const CORE_ASSETS = [
   "./",
   "./index.html",
