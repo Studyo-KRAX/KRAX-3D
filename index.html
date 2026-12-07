@@ -3,1969 +3,1768 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>KRAX | 3D Kanal Harf Üretim & ASES Teklif Sistemi</title>
+  <meta name="theme-color" content="#12161d" />
+  <title>KRAX — 3D Kanal Harf, Üretim &amp; ASES PWA</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
-  <link rel="icon" type="image/png" href="assets/icon-192.png" />
   <style>
     :root {
-      --bg-canvas: #f4f6f9;
-      --surface: #ffffff;
-      --navy: #0f172a;
-      --tech-blue: #0284c7;
-      --tech-blue-hover: #0369a1;
-      --tech-blue-soft: #e0f2fe;
-      --slate: #64748b;
-      --border: #e2e8f0;
-      --warn-bg: #fffbeb;
-      --warn-border: #f59e0b;
-      --warn-text: #92400e;
-      --ok-bg: #f0fdf4;
-      --ok-border: #22c55e;
-      --ok-text: #166534;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --radius: 14px;
+      --bg: #12161d;
+      --card: #1b222c;
+      --inner: #151b23;
+      --border: #2a3441;
+      --cyan: #00e5ff;
+      --violet: #b400ff;
+      --text: #eef3f8;
+      --muted: #9aa7b8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
     }
 
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-canvas);
-      background-image:
-        linear-gradient(to right, rgba(2, 132, 199, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(2, 132, 199, 0.04) 1px, transparent 1px);
-      background-size: 24px 24px;
-      color: var(--navy);
-      line-height: 1.5;
-      padding-bottom: 92px;
+    body.day-mode {
+      --bg: #e9eef5;
+      --card: #ffffff;
+      --inner: #f3f6fa;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
     }
 
-    body.showcase-mode .editor-only {
-      display: none !important;
-    }
+    body { padding-bottom: 84px; }
 
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      z-index: 40;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(18, 22, 29, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    body.day-mode .topbar { background: rgba(255, 255, 255, 0.94); }
 
-    .brand-logo-svg {
-      width: 38px;
-      height: 38px;
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      display: grid; place-items: center; font-weight: 800;
+      color: #081016; background: linear-gradient(135deg, var(--cyan), var(--violet));
       flex-shrink: 0;
-      border-radius: 8px;
-      object-fit: cover;
+    }
+    .brand-title { font-weight: 800; font-size: 15px; white-space: nowrap; }
+    .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .badge {
+      padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--inner); border: 1px solid var(--border); color: var(--cyan);
     }
 
-    .brand-title {
-      display: flex;
-      flex-direction: column;
+    .vitrin-banner {
+      display: none; margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid rgba(0, 229, 255, 0.5); background: rgba(0, 229, 255, 0.1); font-size: 12px;
     }
+    .vitrin-banner.active { display: block; }
 
-    .brand-name {
-      font-size: 1.25rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      color: var(--navy);
-      line-height: 1.1;
-    }
-
-    .brand-name span {
-      color: var(--tech-blue);
-    }
-
-    .brand-sub {
-      font-size: 0.68rem;
-      font-weight: 600;
-      color: var(--slate);
-      letter-spacing: 0.04em;
-    }
-
-    .badge-cad {
-      background: var(--tech-blue-soft);
-      color: var(--tech-blue);
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(2, 132, 199, 0.2);
-      white-space: nowrap;
-    }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 16px;
-      display: grid;
-      gap: 16px;
+    .app-shell { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 12px; max-width: 1480px; margin: 0 auto; }
+    @media (min-width: 1020px) {
+      .app-shell { grid-template-columns: 375px minmax(400px, 1fr) 375px; align-items: start; }
+      .col-controls { order: 1; }
+      .col-viewport { order: 2; position: sticky; top: 66px; }
+      .col-summary { order: 3; }
     }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 12px;
     }
 
     .card-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--navy);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-weight: 700; font-size: 14px; margin-bottom: 10px;
     }
-
-    .card-tag {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--slate);
-      background: var(--bg-canvas);
-      padding: 3px 8px;
-      border-radius: 6px;
-      white-space: nowrap;
-    }
-
-    .preset-row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .preset-btn {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      color: var(--navy);
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    .preset-btn.active {
-      background: var(--navy);
-      color: #ffffff;
-      border-color: var(--navy);
-    }
-
-    .viewport-wrapper {
-      position: relative;
-      width: 100%;
-      height: 290px;
-      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #e9eff6 100%);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
-    }
-
-    #previewCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .viewport-hud {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      pointer-events: none;
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--slate);
-      z-index: 5;
-    }
-
-    .hud-pill {
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid var(--border);
-      padding: 4px 9px;
-      border-radius: 8px;
-    }
-
-    .viewport-hint {
-      position: absolute;
-      bottom: 10px;
-      left: 10px;
-      font-size: 0.68rem;
-      font-weight: 600;
-      color: var(--slate);
-      background: rgba(255, 255, 255, 0.88);
-      padding: 3px 8px;
-      border-radius: 6px;
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    .viewport-controls {
-      position: absolute;
-      bottom: 10px;
-      right: 10px;
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      z-index: 5;
-    }
-
-    .btn-mini {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--navy);
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .btn-mini.active {
-      background: var(--tech-blue);
-      color: #fff;
-      border-color: var(--tech-blue);
-    }
-
-    .slicer-strip {
-      margin-top: 12px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .slicer-box {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-    }
-
-    .slicer-label {
-      font-size: 0.68rem;
-      font-weight: 600;
-      color: var(--slate);
-    }
-
-    .slicer-val {
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--navy);
-      margin-top: 2px;
-    }
-
-    .alert-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid var(--ok-border);
-      background: var(--ok-bg);
-      color: var(--ok-text);
-    }
-
-    .alert-box.warn {
-      border-color: var(--warn-border);
-      background: var(--warn-bg);
-      color: var(--warn-text);
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .form-group.full {
-      grid-column: 1 / -1;
-    }
-
-    label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--slate);
-    }
-
-    input[type="text"],
-    input[type="number"],
-    input[type="password"],
-    select {
-      width: 100%;
-      padding: 11px 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--navy);
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      outline: none;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    input:focus,
-    select:focus {
-      background: #ffffff;
-      border-color: var(--tech-blue);
-    }
-
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .slider-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--tech-blue);
-      height: 6px;
+    .card-title span.tag {
+      font-size: 11px; font-weight: 600; color: var(--cyan);
+      background: var(--inner); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
     }
 
-    .slider-row input[type="number"] {
-      width: 76px;
-      padding: 8px 6px;
-      text-align: center;
+    .viewport-box {
+      position: relative; width: 100%; height: 320px; border-radius: 12px; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1d2838, #0d1117 78%);
+      border: 1px solid var(--border); touch-action: none;
     }
+    body.day-mode .viewport-box { background: radial-gradient(circle at 50% 25%, #dbeafe, #cbd5e1 80%); }
+    @media (min-width: 1020px) { .viewport-box { height: 430px; } }
 
-    .color-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .swatch {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.15);
-    }
-
-    .swatch.active {
-      border-color: var(--navy);
-      transform: scale(1.06);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    .metric-box {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .metric-label {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--slate);
-    }
-
-    .metric-value {
-      font-size: 1.12rem;
-      font-weight: 800;
-      color: var(--navy);
-      margin-top: 2px;
-    }
-
-    .metric-sub {
-      font-size: 0.72rem;
-      color: var(--slate);
-      margin-top: 2px;
-    }
-
-    .metric-box.highlight {
-      background: var(--navy);
-      border-color: var(--navy);
-    }
-
-    .metric-box.highlight .metric-label {
-      color: #94a3b8;
-    }
-
-    .metric-box.highlight .metric-value {
-      color: #38bdf8;
-    }
-
-    .metric-box.highlight .metric-sub {
-      color: #cbd5e1;
-    }
-
-    .breakdown-box,
-    .scenario-box {
-      margin-top: 12px;
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
+    #fallbackCanvas, #threeMount { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #fallbackCanvas { z-index: 2; }
+    #threeMount { z-index: 3; }
 
-    .breakdown-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--navy);
-      margin-bottom: 8px;
+    .vp-hud-top {
+      position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5;
+      display: flex; justify-content: space-between; gap: 6px; pointer-events: none; flex-wrap: wrap;
     }
-
-    .breakdown-list {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 14px;
-      font-size: 0.8rem;
-    }
-
-    .breakdown-item {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 4px;
-      border-bottom: 1px dashed rgba(100, 116, 139, 0.25);
-    }
-
-    .breakdown-item span:first-child {
-      color: var(--slate);
-    }
-
-    .breakdown-item strong {
-      color: var(--navy);
-    }
-
-    .scenario-buttons {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
-
-    .scenario-note {
-      font-size: 0.78rem;
-      color: var(--slate);
-      font-weight: 600;
-    }
-
-    .jobs-list {
-      display: grid;
-      gap: 8px;
-      margin-top: 12px;
+    .vp-pill {
+      pointer-events: auto; background: rgba(18, 22, 29, 0.86); color: #e2e8f0;
+      border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 11px;
     }
-
-    .job-row {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 0.8rem;
-    }
-
-    .job-status {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--tech-blue-soft);
-      color: var(--tech-blue);
+    .vp-controls-bottom {
+      position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 5;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px;
     }
+    .vp-btn-group { display: flex; flex-wrap: wrap; gap: 4px; }
 
-    .job-status.approved {
-      background: var(--ok-bg);
-      color: var(--ok-text);
-    }
-
-    .job-status.changes {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-    }
+    .field { margin-bottom: 9px; }
+    .field-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 12px; color: var(--muted); }
+    .field-head strong { color: var(--text); font-weight: 600; }
 
-    .settings-panel {
-      display: none;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-    .settings-panel.open {
-      display: block;
+    input[type="text"], input[type="number"], input[type="password"], input[type="date"], input[type="file"], select, textarea {
+      width: 100%; min-height: 36px; padding: 6px 9px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--inner); color: var(--text); font-size: 13px;
     }
+    input[type="color"] { width: 100%; height: 36px; padding: 2px; border-radius: 9px; border: 1px solid var(--border); background: var(--inner); }
+    input[type="range"] { width: 100%; height: 22px; margin: 2px 0 0; accent-color: var(--cyan); cursor: pointer; }
 
-    .settings-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-top: 12px;
-      font-size: 0.75rem;
-      color: var(--slate);
+    .check-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .check-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px;
+      border-radius: 8px; background: var(--inner); border: 1px solid var(--border); font-size: 11px; cursor: pointer;
     }
 
-    .btn-reset {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      color: var(--navy);
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 8px 12px;
-      border-radius: 9px;
-      cursor: pointer;
+    button {
+      min-height: 34px; padding: 5px 9px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--inner); color: var(--text);
+      font-size: 11px; font-weight: 600; cursor: pointer;
     }
+    button:active { transform: scale(0.98); }
+    button.primary { background: linear-gradient(135deg, #00b8d4, #00e5ff); color: #071016; border-color: transparent; }
+    button.accent { background: rgba(180, 0, 255, 0.18); border-color: rgba(180, 0, 255, 0.55); color: #e9d5ff; }
+    button.active-chip { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 229, 255, 0.12); }
 
-    .standards-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 8px; }
+    .kpi { background: var(--inner); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; }
+    .kpi .k-lbl { font-size: 10px; color: var(--muted); }
+    .kpi .k-val { font-size: 14px; font-weight: 800; color: var(--cyan); margin-top: 2px; }
+    .kpi .k-sub { font-size: 10px; color: var(--muted); }
 
-    .std-box {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
+    .alert-box { padding: 7px 10px; border-radius: 9px; font-size: 11px; margin-bottom: 6px; border: 1px solid var(--border); background: var(--inner); }
+    .alert-warn { border-color: rgba(245, 158, 11, 0.55); color: #fde68a; background: rgba(245, 158, 11, 0.1); }
+    .alert-ok { border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; background: rgba(34, 197, 94, 0.08); }
+    body.day-mode .alert-warn { color: #92400e; }
+    body.day-mode .alert-ok { color: #166534; }
 
-    .std-heading {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--navy);
-      margin-bottom: 4px;
-    }
+    .table-wrap { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); background: var(--inner); margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { padding: 6px 7px; border-bottom: 1px solid rgba(42, 52, 65, 0.65); text-align: left; white-space: nowrap; }
+    th { background: rgba(12, 17, 24, 0.6); color: var(--muted); font-weight: 700; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.total-row td { font-weight: 800; color: var(--cyan); background: rgba(0, 229, 255, 0.07); }
 
-    .std-text {
-      font-size: 0.78rem;
-      color: var(--slate);
-    }
+    .job-item { background: var(--inner); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+    .job-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 12px; }
+    .job-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
-    .bottom-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      gap: 10px;
-      z-index: 60;
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: rgba(18, 22, 29, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
     }
+    body.day-mode .bottom-nav { background: rgba(255, 255, 255, 0.96); }
 
-    .btn-primary {
-      flex: 1;
-      background: var(--tech-blue);
-      color: #ffffff;
-      border: none;
-      border-radius: 11px;
-      padding: 13px 16px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 46px; border: none; background: transparent; color: var(--muted); font-size: 11px;
     }
+    .nav-btn.active { color: var(--cyan); background: rgba(0, 229, 255, 0.1); border-radius: 10px; }
 
-    .btn-primary:active {
-      background: var(--tech-blue-hover);
-    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
 
-    .btn-secondary {
-      background: var(--navy);
-      color: #ffffff;
-      border: none;
-      border-radius: 11px;
-      padding: 13px 16px;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
+    .toast {
+      position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: #0b1118; color: #f8fafc; border: 1px solid var(--cyan); border-radius: 10px;
+      padding: 8px 14px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease; max-width: 92vw; text-align: center;
     }
+    .toast.show { opacity: 1; }
 
-    .pdf-header-preview {
-      display: none;
-    }
+    .vitrin-locked .edit-only { display: none !important; }
 
     @media print {
-      body {
-        background: #ffffff !important;
-        padding: 0;
-      }
-      .topbar, .bottom-bar, .viewport-controls, .no-print {
-        display: none !important;
-      }
-      .pdf-header-preview {
-        display: flex !important;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 2px solid var(--tech-blue);
-        padding-bottom: 14px;
-        margin-bottom: 18px;
-      }
-      .card {
-        box-shadow: none;
-        border: 1px solid #cbd5e1;
-        break-inside: avoid;
-      }
-    }
-
-    @media (max-width: 560px) {
-      .breakdown-list,
-      .standards-grid,
-      .slicer-strip {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (min-width: 768px) {
-      .container {
-        grid-template-columns: 1.15fr 0.85fr;
-      }
-      .span-2 {
-        grid-column: 1 / -1;
-      }
+      .topbar, .bottom-nav, .vp-controls-bottom, .edit-only, .toast { display: none !important; }
+      body { background: #fff; color: #111; padding: 0; }
+      .card, .table-wrap, .kpi, .job-item { background: #fff; color: #111; border-color: #bbb; }
+      .kpi .k-val, tr.total-row td { color: #0b5394; }
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-
   <header class="topbar">
     <div class="brand">
-      <img src="assets/icon-192.png" alt="KRAX" class="brand-logo-svg" />
-      <div class="brand-title">
-        <div class="brand-name">KRA<span>X</span></div>
-        <div class="brand-sub">3D KANAL HARF & ASES SİSTEMİ</div>
+      <div class="brand-mark">KX</div>
+      <div style="min-width:0">
+        <div class="brand-title">KRAX · Stüdyo3D &amp; ASES</div>
+        <div class="brand-sub" id="topStatusText">iPhone 11 PWA · Yerel + Supabase Hazır</div>
       </div>
     </div>
-    <span class="badge-cad" id="modeBadge">KRAX • Supabase Adım 5</span>
+    <div class="top-actions">
+      <span class="badge" id="roleBadge">Yönetici</span>
+      <button onclick="toggleDayNight()">Gece/Gündüz</button>
+      <button class="edit-only" onclick="openTab('teklif')">PDF</button>
+    </div>
   </header>
 
-  <main class="container">
-
-    <section class="pdf-header-preview span-2">
-      <div class="brand">
-        <img src="assets/icon-192.png" alt="KRAX" class="brand-logo-svg" />
-        <div>
-          <div style="font-size:1.5rem;font-weight:800;color:#0f172a;">KRA<span style="color:#0284c7;">X</span></div>
-          <div style="font-size:0.75rem;color:#64748b;font-weight:600;">3D KANAL HARF & NEON ÜRETİM SİSTEMİ</div>
-        </div>
-      </div>
-      <div style="text-align:right;font-size:0.82rem;color:#0f172a;">
-        <div><strong>TEKLİF NO:</strong> <span id="pdfQuoteNo">KRAX-2026</span></div>
-        <div><strong>TARİH:</strong> <span id="pdfDate">-</span></div>
-        <div><strong>DURUM:</strong> Teknik Ön Teklif</div>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">3D Harf, Tabla & Vitrin Önizleme</h2>
-        <span class="card-tag" id="dimHud">300 × 60 mm</span>
-      </div>
-
-      <div class="preset-row no-print editor-only" id="presetButtons">
-        <button type="button" class="preset-btn" data-preset="indoor">İç Mekân</button>
-        <button type="button" class="preset-btn active" data-preset="outdoor">Dış Mekân Dayanıklı</button>
-        <button type="button" class="preset-btn" data-preset="halo">Arkadan Halo</button>
-        <button type="button" class="preset-btn" data-preset="compact">Kompakt Masaüstü</button>
-      </div>
-
-      <div class="viewport-wrapper">
-        <div class="viewport-hud">
-          <span class="hud-pill" id="hudMaterial">ASA + Difüzör</span>
-          <span class="hud-pill" id="hudBed">Tabla: 256 mm • 1 Plaka</span>
-        </div>
-        <div id="previewCanvas"></div>
-        <span class="viewport-hint">Döndür: 1 parmak • Yakınlaştır: 2 parmak</span>
-        <div class="viewport-controls">
-          <button type="button" class="btn-mini active" id="btnLedToggle">LED Açık</button>
-          <button type="button" class="btn-mini editor-only" id="btnExplodeToggle">Parça Ayrımı</button>
-          <button type="button" class="btn-mini editor-only" id="btnBedViewToggle">Tabla Dizimi</button>
-        </div>
-      </div>
-
-      <div class="slicer-strip">
-        <div class="slicer-box">
-          <div class="slicer-label">Tabla & Çoklu Plaka</div>
-          <div class="slicer-val" id="slicerPlateCount">1 Plaka</div>
-        </div>
-        <div class="slicer-box">
-          <div class="slicer-label">Geçme / Bölme Durumu</div>
-          <div class="slicer-val" id="slicerSplitInfo">Tek Parça</div>
-        </div>
-        <div class="slicer-box">
-          <div class="slicer-label">Kargo Desi & Ağırlık</div>
-          <div class="slicer-val" id="slicerShippingInfo">1 Desi</div>
-        </div>
-      </div>
-
-      <div class="alert-box" id="slicerAlertBox">
-        Baskı parametreleri tabla sınırları ve malzeme kalınlığı açısından uygun.
-      </div>
-    </section>
-
-    <section class="card editor-only">
-      <div class="card-header">
-        <h2 class="card-title">Tabela, Slicer & ASES Parametreleri</h2>
-        <span class="card-tag">Maliyet & Teklif</span>
-      </div>
-      <div class="form-grid">
-        <div class="form-group full">
-          <label for="signText">Tabela Metni</label>
-          <input type="text" id="signText" value="KRAX" maxlength="18" placeholder="Metin girin..." />
-        </div>
-
-        <div class="form-group">
-          <label for="orderQty">Sipariş Adedi</label>
-          <div class="slider-row">
-            <input type="range" id="orderQtyRange" min="1" max="50" step="1" value="1" />
-            <input type="number" inputmode="decimal" id="orderQty" value="1" min="1" max="500" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="letterHeight">Harf Yüksekliği (cm)</label>
-          <div class="slider-row">
-            <input type="range" id="letterHeightRange" min="10" max="150" step="1" value="30" />
-            <input type="number" inputmode="decimal" id="letterHeight" value="30" min="10" max="150" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="letterDepth">Kasa Derinliği (mm)</label>
-          <div class="slider-row">
-            <input type="range" id="letterDepthRange" min="25" max="150" step="1" value="60" />
-            <input type="number" inputmode="decimal" id="letterDepth" value="60" min="25" max="150" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="wallThickness">Et Kalınlığı (mm)</label>
-          <div class="slider-row">
-            <input type="range" id="wallThicknessRange" min="1.2" max="4.0" step="0.2" value="2.0" />
-            <input type="number" inputmode="decimal" id="wallThickness" value="2.0" min="1.2" max="4.0" step="0.2" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="fitTolerance">Geçme Toleransı (mm)</label>
-          <div class="slider-row">
-            <input type="range" id="fitToleranceRange" min="0.05" max="0.60" step="0.05" value="0.20" />
-            <input type="number" inputmode="decimal" id="fitTolerance" value="0.20" min="0.05" max="0.60" step="0.05" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="bedSizeMm">Baskı Tablası (mm)</label>
-          <select id="bedSizeMm">
-            <option value="256" selected>256 × 256 mm (Standart)</option>
-            <option value="325">325 × 325 mm (Geniş)</option>
-            <option value="350">350 × 350 mm (Büyük)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="partMode">Parça Ayrımı Modu</label>
-          <select id="partMode">
-            <option value="modular">Gövde + Kapak + Difüzör</option>
-            <option value="led_channel">LED Kanallı + Arka Kapak</option>
-            <option value="single_shell">Tek Gövde + Geçme Pim</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="filamentType">Gövde Filamenti</label>
-          <select id="filamentType">
-            <option value="asa">ASA UV Dayanımlı</option>
-            <option value="petg">PETG Endüstriyel</option>
-            <option value="pacf">PAHT-CF Karbon</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="ledType">Aydınlatma Tipi</label>
-          <select id="ledType">
-            <option value="front" data-mult="1.0">Önden Aydınlatmalı</option>
-            <option value="halo" data-mult="1.15">Arkadan Halo Efekt</option>
-            <option value="double" data-mult="1.35">Çift Yönlü (Ön + Halo)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="salesChannel">Satış Kanalı</label>
-          <select id="salesChannel">
-            <option value="direct" data-cut="0.00">Doğrudan Atölye (%0)</option>
-            <option value="corporate" data-cut="0.08">Kurumsal / Proje (%8)</option>
-            <option value="marketplace" data-cut="0.15">Pazaryeri / Komisyon (%15)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="designFeeType">Tasarım / Vektör</label>
-          <select id="designFeeType">
-            <option value="none" data-fee="0">Hazır Vektör (₺0)</option>
-            <option value="standard" data-fee="350">Harf / Kanal Çizimi (₺350)</option>
-            <option value="custom" data-fee="750">Özel Logo & Montaj Paftası (₺750)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="shippingMode">Kargo Hesabı</label>
-          <select id="shippingMode">
-            <option value="desi">Hacimsel Desi + Paket</option>
-            <option value="weight">Ağırlık (Gram) Bazlı</option>
-            <option value="pickup">Atölye Teslim (₺0)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="currencyCode">Teklif Para Birimi</label>
-          <select id="currencyCode">
-            <option value="TRY" selected>Türk Lirası (TRY)</option>
-            <option value="USD">Amerikan Doları (USD)</option>
-            <option value="EUR">Euro (EUR)</option>
-          </select>
-        </div>
-
-        <div class="form-group full">
-          <label>Işık & Difüzör Rengi</label>
-          <div class="color-row" id="colorSwatches">
-            <button type="button" class="swatch active" data-color="#38bdf8" style="background:#38bdf8;" title="KRAX Buz Mavisi"></button>
-            <button type="button" class="swatch" data-color="#f8fafc" style="background:#f8fafc;" title="6500K Saf Beyaz"></button>
-            <button type="button" class="swatch" data-color="#fbbf24" style="background:#fbbf24;" title="3000K Gün Işığı"></button>
-            <button type="button" class="swatch" data-color="#f43f5e" style="background:#f43f5e;" title="Neon Kırmızı"></button>
-            <button type="button" class="swatch" data-color="#10b981" style="background:#10b981;" title="Zümrüt Yeşil"></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card span-2">
-      <div class="card-header">
-        <h2 class="card-title">ASES Üretim Metrikleri, Senaryo & Teklif Özeti</h2>
-        <span class="card-tag" id="charCountTag">4 Harf (4.11x)</span>
-      </div>
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">Toplam Sarfiyat (Fire Dahil)</div>
-          <div class="metric-value" id="resWeight">0 g</div>
-          <div class="metric-sub" id="resNetWeight">Net baskı: 0 g • Desi: 0</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Baskı + Etüv Tavlama Süresi</div>
-          <div class="metric-value" id="resTime">0 Saat</div>
-          <div class="metric-sub" id="resAnnealingNote">Tavlama dahil</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">LED Gücü & Trafo</div>
-          <div class="metric-value" id="resPower">0 W (12V)</div>
-          <div class="metric-sub" id="resPsu">Önerilen: 36W Trafo</div>
-        </div>
-        <div class="metric-box highlight">
-          <div class="metric-label">Toplam Müşteri Teklifi</div>
-          <div class="metric-value" id="resPrice">₺0</div>
-          <div class="metric-sub" id="resUnitCostInfo">Birim maliyet: ₺0 • Başa baş: 1 ad</div>
-        </div>
-      </div>
-
-      <div class="breakdown-box editor-only">
-        <div class="breakdown-title">ASES Maliyet Kırılımı (TL Karşılığı)</div>
-        <div class="breakdown-list">
-          <div class="breakdown-item"><span>Filament + Fire:</span><strong id="bdFilament">₺0</strong></div>
-          <div class="breakdown-item"><span>Enerji + Nozul + Tavlama:</span><strong id="bdProcess">₺0</strong></div>
-          <div class="breakdown-item"><span>LED + Difüzör + Kargo:</span><strong id="bdLedShip">₺0</strong></div>
-          <div class="breakdown-item"><span>İşçilik + Sabit Gider + Tasarım:</span><strong id="bdOverhead">₺0</strong></div>
-        </div>
-      </div>
-
-      <div class="scenario-box no-print editor-only">
-        <div class="breakdown-title">"Ne Olursa?" Senaryo & Başa Baş Simülasyonu</div>
-        <div class="scenario-buttons">
-          <button type="button" class="btn-mini active" data-scenario="base">Mevcut Plan</button>
-          <button type="button" class="btn-mini" data-scenario="high_waste">Yüksek Fire (+%10)</button>
-          <button type="button" class="btn-mini" data-scenario="fx_spike">Kur Artışı (+%15)</button>
-          <button type="button" class="btn-mini" data-scenario="bulk_5">5 Adet Seri Üretim</button>
-        </div>
-        <div class="scenario-note" id="scenarioNote">Senaryo: Mevcut atölye katsayıları uygulanıyor.</div>
-      </div>
-
-      <div class="card-header no-print editor-only" style="margin-top:14px; margin-bottom:0; padding-bottom:0; border-bottom:none;">
-        <span class="card-title" style="font-size:0.86rem;">Fiyat, Kargo, Etüv & Kur Katsayıları</span>
-        <button type="button" class="btn-mini" id="btnToggleSettings">Katsayıları Düzenle</button>
-      </div>
-
-      <div class="settings-panel no-print editor-only" id="settingsPanel">
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="cfgAsaPrice">ASA Kg Fiyatı (₺)</label>
-            <input type="number" inputmode="decimal" id="cfgAsaPrice" min="100" step="10" />
-          </div>
-          <div class="form-group">
-            <label for="cfgPetgPrice">PETG Kg Fiyatı (₺)</label>
-            <input type="number" inputmode="decimal" id="cfgPetgPrice" min="100" step="10" />
-          </div>
-          <div class="form-group">
-            <label for="cfgPacfPrice">PAHT-CF Kg Fiyatı (₺)</label>
-            <input type="number" inputmode="decimal" id="cfgPacfPrice" min="100" step="10" />
-          </div>
-          <div class="form-group">
-            <label for="cfgWastePct">Fire Oranı (%)</label>
-            <input type="number" inputmode="decimal" id="cfgWastePct" min="0" max="60" />
-          </div>
-          <div class="form-group">
-            <label for="cfgOvenWatts">Etüv Gücü (Watt)</label>
-            <input type="number" inputmode="decimal" id="cfgOvenWatts" min="100" max="3000" step="50" />
-          </div>
-          <div class="form-group">
-            <label for="cfgDesiRate">Kargo Birim Ücreti (₺/desi)</label>
-            <input type="number" inputmode="decimal" id="cfgDesiRate" min="0" step="5" />
-          </div>
-          <div class="form-group">
-            <label for="cfgLaborRate">İşçilik Ücreti (₺/saat)</label>
-            <input type="number" inputmode="decimal" id="cfgLaborRate" min="0" step="10" />
-          </div>
-          <div class="form-group">
-            <label for="cfgOverheadRate">Sabit Gider Payı (₺/saat)</label>
-            <input type="number" inputmode="decimal" id="cfgOverheadRate" min="0" step="5" />
-          </div>
-          <div class="form-group">
-            <label for="cfgMarginPct">Hedef Net Kâr (%)</label>
-            <input type="number" inputmode="decimal" id="cfgMarginPct" min="0" max="75" />
-          </div>
-          <div class="form-group">
-            <label for="cfgTaxCutPct">Vergi / Kesinti Tamponu (%)</label>
-            <input type="number" inputmode="decimal" id="cfgTaxCutPct" min="0" max="40" />
-          </div>
-          <div class="form-group">
-            <label for="cfgUsdRate">USD / TRY Kuru</label>
-            <input type="number" inputmode="decimal" id="cfgUsdRate" min="1" step="0.5" />
-          </div>
-          <div class="form-group">
-            <label for="cfgEurRate">EUR / TRY Kuru</label>
-            <input type="number" inputmode="decimal" id="cfgEurRate" min="1" step="0.5" />
-          </div>
-        </div>
-        <div class="settings-actions">
-          <span>Değişiklikler bu cihazda otomatik kaydedilir.</span>
-          <button type="button" class="btn-reset" id="btnResetDefaults">Varsayılana Dön</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="card span-2 no-print" id="supabaseSection">
-      <div class="card-header">
-        <h2 class="card-title">Supabase İş Takibi & Müşteri Vitrini</h2>
-        <span class="card-tag" id="sbStatusTag">Yerel Mod</span>
-      </div>
-
-      <div class="form-grid editor-only">
-        <div class="form-group">
-          <label for="sbUrl">Supabase Proje URL</label>
-          <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
-        </div>
-        <div class="form-group">
-          <label for="sbKey">Supabase Anon / Publishable Key</label>
-          <input type="password" id="sbKey" placeholder="eyJ... veya sb_publishable_..." />
-        </div>
-        <div class="form-group">
-          <label for="staffPin">Atölye / Müşteri PIN</label>
-          <input type="password" inputmode="decimal" id="staffPin" placeholder="Örn: 1234" />
-        </div>
-        <div class="form-group">
-          <label for="customerNoteInput">Müşteri / İş Notu</label>
-          <input type="text" id="customerNoteInput" placeholder="Montaj veya revize notu..." />
-        </div>
-      </div>
-
-      <div class="scenario-buttons" style="margin-top:12px;">
-        <button type="button" class="btn-mini active editor-only" id="btnSaveJob">İşi Kaydet / Senkronla</button>
-        <button type="button" class="btn-mini editor-only" id="btnRefreshJobs">İşleri Yenile</button>
-        <button type="button" class="btn-mini" id="btnApproveJob">Müşteri Onayı Ver ✓</button>
-        <button type="button" class="btn-mini" id="btnRequestChanges">Değişiklik İste</button>
-        <button type="button" class="btn-mini" id="btnToggleShowcase">Vitrin Görünümü</button>
-      </div>
-
-      <div class="scenario-note" id="sbFeedback">Hazır: Mevcut teklif kaydı iş listesine eklenebilir veya vitrin bağlantısı açılabilir.</div>
-
-      <div class="jobs-list" id="jobsList"></div>
-    </section>
-
-    <section class="card span-2 no-print editor-only">
-      <div class="card-header">
-        <h2 class="card-title">KRAX Üretim, Tavlama & Kargo Standartları</h2>
-        <span class="card-tag">Atölye Esasları</span>
-      </div>
-      <div class="standards-grid">
-        <div class="std-box">
-          <div class="std-heading">Etüv Tavlama & Boyut Kararlılığı</div>
-          <div class="std-text">ASA ve PAHT-CF harflerde iç gerilimi azaltmak için etüv gücü (W), süre ve parti bazlı tavlama maliyeti hesaba katılır.</div>
-        </div>
-        <div class="std-box">
-          <div class="std-heading">Hacimsel Desi & Müşteri Onay Akışı</div>
-          <div class="std-text">Kutu hacmi (cm³ / 3000) üzerinden desi hesabı yapılır; kayıtlı işler müşteri vitrininde onay veya revize notuyla güncellenir.</div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <div class="bottom-bar">
-    <button type="button" class="btn-secondary" onclick="window.print()">PDF Teklif</button>
-    <button type="button" class="btn-primary" id="btnCopyQuote">Teklif Özetini Kopyala</button>
+  <div id="vitrinBanner" class="vitrin-banner">
+    <strong>KRAX Müşteri Vitrini (Salt-Okunur)</strong> — Teklif Kodu: <span id="vitrinCodeLabel">-</span>.
+    Onay veya değişiklik notu bırakmak için aşağıdaki müşteri onay bölümünü kullanabilirsin.
   </div>
 
+  <main class="app-shell">
+    <!-- ORTA / ÜST: 3D ÖNİZLEME, GÖRÜNÜMLER & ÇIKTILAR -->
+    <section class="col-viewport">
+      <div class="card">
+        <div class="card-title">
+          <span>3D Harf, Neon &amp; Tabla Sahnesi</span>
+          <span class="tag" id="previewModeTag">Canlı Sahne</span>
+        </div>
+
+        <div class="viewport-box" id="viewportBox">
+          <canvas id="fallbackCanvas"></canvas>
+          <div id="threeMount"></div>
+
+          <div class="vp-hud-top">
+            <div class="vp-pill" id="vpDimsHud">240×160×60 mm · 256×256 Tabla</div>
+            <div class="vp-pill" id="vpPartsHud">1 Parça · 0 Pim · 1 Tabla</div>
+          </div>
+
+          <div class="vp-controls-bottom">
+            <div class="vp-btn-group">
+              <button id="btnLedToggle" class="active-chip" onclick="toggleSceneFlag('ledOn','btnLedToggle','LED')">LED: Açık</button>
+              <button id="btnExplodeToggle" onclick="toggleSceneFlag('exploded','btnExplodeToggle','Patlatılmış')">Patlatılmış: Kapalı</button>
+              <button id="btnSectionToggle" onclick="toggleSceneFlag('sectionView','btnSectionToggle','Kesit')">Kesit: Kapalı</button>
+              <button id="btnLayerToggle" onclick="toggleSceneFlag('layerView','btnLayerToggle','Katman')">Katman: Kapalı</button>
+              <button id="btnHumanRef" onclick="toggleSceneFlag('humanRef','btnHumanRef','175cm Referans')">175cm Referans: Kapalı</button>
+              <button id="btnMeasureToggle" onclick="toggleSceneFlag('measureMode','btnMeasureToggle','Ölçüm')">Ölçüm: Kapalı</button>
+            </div>
+            <div class="vp-btn-group">
+              <button onclick="zoomStep(1.18)">+</button>
+              <button onclick="zoomStep(0.85)">-</button>
+              <button onclick="resetCameraView()">Sıfırla</button>
+              <button onclick="exportSnapshotPng()">PNG</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="margin-top:10px">
+          <div class="kpi">
+            <div class="k-lbl">Parça / Pim</div>
+            <div class="k-val" id="kpiParts">1 P · 0 Pim</div>
+            <div class="k-sub" id="kpiPlates">1 Tabla · 0.25mm</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">Birim Net Maliyet</div>
+            <div class="k-val" id="kpiUnitCost">₺0,00</div>
+            <div class="k-sub" id="kpiFxSub">$0.00 · €0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">Genel Teklif (KDV Dahil)</div>
+            <div class="k-val" id="kpiGrandTotal">₺0,00</div>
+            <div class="k-sub" id="kpiMethodSub">Tam Maliyet</div>
+          </div>
+        </div>
+
+        <div id="drcWarnings"></div>
+
+        <div class="check-row edit-only" style="margin-top:8px">
+          <button class="primary" onclick="exportStl()">STL İndir</button>
+          <button onclick="export3mf()">3MF İndir</button>
+          <button onclick="exportDxf()">DXF İndir</button>
+          <button onclick="exportSvgCut()">SVG Kesim İndir</button>
+          <button class="accent" onclick="exportAssemblyTemplate()">1:1 Montaj Şablonu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOL / ALT: SEKMELİ KONTROL KARTLARI -->
+    <section class="col-controls">
+      <!-- SEKME 1: TASARIM -->
+      <div id="tab-tasarim" class="tab-pane active">
+        <div class="card">
+          <div class="card-title"><span>Harf, Dosya &amp; Ölçü</span><span class="tag">Tasarım</span></div>
+
+          <div class="field">
+            <div class="field-head"><strong>Metin ile Harf Oluşturma</strong><span>Büyük harf / tabela</span></div>
+            <input type="text" id="signText" value="KRAX" maxlength="32" oninput="onParamInput()" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>SVG Yükleme</strong><span id="svgFileName">Yok</span></div>
+              <input type="file" id="svgUpload" accept=".svg,image/svg+xml" onchange="handleAssetFile('svg', this)" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>STL / 3MF İçe Aktar</strong><span id="meshFileName">Yok</span></div>
+              <input type="file" id="meshUpload" accept=".stl,.3mf" onchange="handleAssetFile('mesh', this)" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><strong>TTF / OTF Yazı Tipi Yükleme</strong><span id="fontFileName">Varsayılan</span></div>
+            <input type="file" id="fontUpload" accept=".ttf,.otf" onchange="handleFontFile(this)" />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Harf Yüksekliği (mm)</strong><span id="lblHeight">160 mm</span></div>
+              <input type="number" id="heightMm" inputmode="decimal" min="30" max="1200" step="5" value="160" oninput="syncSlider('heightMm','heightSlider')" />
+              <input type="range" id="heightSlider" min="30" max="1200" step="5" value="160" oninput="syncNum('heightMm','heightSlider')" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Harf Genişliği (mm)</strong><span id="lblWidth">240 mm</span></div>
+              <input type="number" id="widthMm" inputmode="decimal" min="30" max="1800" step="5" value="240" oninput="syncSlider('widthMm','widthSlider')" />
+              <input type="range" id="widthSlider" min="30" max="1800" step="5" value="240" oninput="syncNum('widthMm','widthSlider')" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Derinlik (mm)</strong><span id="lblDepth">60 mm</span></div>
+              <input type="number" id="depthMm" inputmode="decimal" min="15" max="200" step="2" value="60" oninput="syncSlider('depthMm','depthSlider')" />
+              <input type="range" id="depthSlider" min="15" max="200" step="2" value="60" oninput="syncNum('depthMm','depthSlider')" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Duvar (mm)</strong><span id="lblWall">2.4 mm</span></div>
+              <input type="number" id="wallMm" inputmode="decimal" min="0.6" max="8" step="0.2" value="2.4" oninput="syncSlider('wallMm','wallSlider')" />
+              <input type="range" id="wallSlider" min="0.6" max="8" step="0.2" value="2.4" oninput="syncNum('wallMm','wallSlider')" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Ön Panel (mm)</strong><span id="lblFront">2.0 mm</span></div>
+              <input type="number" id="frontMm" inputmode="decimal" min="0.6" max="6" step="0.2" value="2.0" oninput="syncSlider('frontMm','frontSlider')" />
+              <input type="range" id="frontSlider" min="0.6" max="6" step="0.2" value="2.0" oninput="syncNum('frontMm','frontSlider')" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Adet</strong></div>
+              <input type="number" id="qty" inputmode="numeric" min="1" max="500" step="1" value="2" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Ana Renk</strong></div>
+              <input type="color" id="ledColor" value="#00e5ff" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Yan Bant Rengi</strong></div>
+              <input type="color" id="trimColor" value="#b400ff" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Gövde Yapısı</strong></div>
+              <select id="bodyFillMode" onchange="onParamInput()">
+                <option value="hollow" selected>İçi Boş (Kanal Gövde)</option>
+                <option value="solid">Dolu Gövde</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>LED Modül Yerleşimi &amp; Gücü</strong></div>
+              <div class="grid-2" style="gap:4px">
+                <select id="ledPlacement" onchange="onParamInput()">
+                  <option value="backlit" selected>Arka/İç Modül</option>
+                  <option value="front">Ön Difüzör</option>
+                  <option value="edge">Kenar/Yan</option>
+                </select>
+                <input type="number" id="ledWatts" inputmode="decimal" min="1" max="500" step="1" value="24" title="LED Gücü (W)" oninput="onParamInput()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="check-row">
+            <label class="check-chip"><input type="checkbox" id="backCover" checked onchange="onParamInput()" /> Arka Kapak</label>
+            <label class="check-chip"><input type="checkbox" id="clipSystem" checked onchange="onParamInput()" /> Tırnak Sistemi</label>
+            <label class="check-chip"><input type="checkbox" id="lipCover" onchange="onParamInput()" /> Dudaklı Kapak</label>
+            <label class="check-chip"><input type="checkbox" id="mountTabs" checked onchange="onParamInput()" /> Montaj Ayağı</label>
+            <label class="check-chip"><input type="checkbox" id="wallRing" onchange="onParamInput()" /> Duvar Halkası</label>
+            <label class="check-chip"><input type="checkbox" id="cableHole" checked onchange="onParamInput()" /> Kablo Deliği</label>
+            <label class="check-chip"><input type="checkbox" id="neonFlex" onchange="onParamInput()" /> Neon Flex</label>
+            <label class="check-chip"><input type="checkbox" id="neonChannel" onchange="onParamInput()" /> Neon Kanal</label>
+            <label class="check-chip"><input type="checkbox" id="multiTrim" onchange="onParamInput()" /> Çok Renkli Yan Bant</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 2: ÜRETİM & DİLİMLEYİCİ -->
+      <div id="tab-uretim" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span>Dilimleyici, Parça Bölme &amp; Tabla</span><span class="tag">Üretim</span></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Tabla Kenarı (mm)</strong><span id="lblPlate">256 mm</span></div>
+              <input type="number" id="plateSize" inputmode="decimal" min="120" max="450" step="2" value="256" oninput="syncSlider('plateSize','plateSlider')" />
+              <input type="range" id="plateSlider" min="120" max="450" step="2" value="256" oninput="syncNum('plateSize','plateSlider')" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Parça Boşluğu / Tolerans</strong><span id="lblTol">0.25 mm</span></div>
+              <input type="number" id="toleranceMm" inputmode="decimal" min="0.05" max="1.2" step="0.05" value="0.25" oninput="syncSlider('toleranceMm','tolSlider')" />
+              <input type="range" id="tolSlider" min="0.05" max="1.2" step="0.05" value="0.25" oninput="syncNum('toleranceMm','tolSlider')" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Parça Adedi (0=Oto)</strong></div>
+              <input type="number" id="manualParts" inputmode="numeric" min="0" max="32" step="1" value="0" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Geçme Pimi / Ek</strong></div>
+              <input type="number" id="pinsPerJoint" inputmode="numeric" min="0" max="8" step="1" value="2" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Baskı Sırası</strong></div>
+              <select id="printOrder" onchange="onParamInput()">
+                <option value="inner-outer" selected>İçten Dışa</option>
+                <option value="by-part">Parça Bazlı</option>
+                <option value="sequential">Tek Tek Sıralı</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="check-row" style="margin-bottom:8px">
+            <label class="check-chip"><input type="checkbox" id="dovetailJoint" onchange="onParamInput()" /> Kırlangıç Geçme</label>
+            <label class="check-chip"><input type="checkbox" id="autoFitPlate" checked onchange="onParamInput()" /> Tablaya Sığdırma</label>
+            <label class="check-chip"><input type="checkbox" id="autoArrange" checked onchange="onParamInput()" /> Oto Dizme</label>
+            <label class="check-chip"><input type="checkbox" id="keepoutZone" onchange="onParamInput()" /> Yasak Bölge (Kablo/Pim)</label>
+            <label class="check-chip"><input type="checkbox" id="supportPreview" onchange="onParamInput()" /> Destek Önizleme</label>
+            <label class="check-chip"><input type="checkbox" id="brimPreview" checked onchange="onParamInput()" /> Brim Önizleme</label>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Plaka / Tabla</th>
+                  <th>Parça &amp; Pim</th>
+                  <th class="num">Filament (g)</th>
+                  <th class="num">Süre (sa)</th>
+                </tr>
+              </thead>
+              <tbody id="plateTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 3: ASES MALİYET, ETÜV, KARGO & FİYATLAMA -->
+      <div id="tab-maliyet" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span>ASES Maliyet, Tavlama &amp; Fiyatlama</span><span class="tag">ASES</span></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Fiyatlama Yöntemi</strong></div>
+              <select id="pricingMethod" onchange="onParamInput()">
+                <option value="full" selected>Tam Maliyet (Sabit + Kâr)</option>
+                <option value="contribution">Katkı Payı (Değişken + Hedef)</option>
+                <option value="markup">Maliyet + Kâr Çarpanı</option>
+                <option value="market_gram">Piyasa Fiyatı (Gram × Birim)</option>
+                <option value="wholesale">Toptan Kademeli (Hacim Odaklı)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Filament Türü</strong></div>
+              <select id="filamentType" onchange="onParamInput()">
+                <option value="ASA" selected>ASA (Dış Mekan / UV)</option>
+                <option value="PETG">PETG</option>
+                <option value="PLA">PLA</option>
+                <option value="PA-CF">PA-CF (Karbon Naylon)</option>
+                <option value="PPS-CF">PPS-CF (Yüksek Isı)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Birim Gram (g)</strong></div>
+              <input type="number" id="gramsPerUnit" inputmode="decimal" min="5" max="10000" step="5" value="185" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Baskı Süresi (sa)</strong></div>
+              <input type="number" id="printHoursPerUnit" inputmode="decimal" min="0.1" max="200" step="0.1" value="4.5" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Filament (₺/kg)</strong></div>
+              <input type="number" id="filamentKgPrice" inputmode="decimal" min="50" max="25000" step="25" value="1150" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Elektrik (₺/kWh)</strong></div>
+              <input type="number" id="kwhPrice" inputmode="decimal" min="0.5" max="100" step="0.25" value="6.5" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Yazıcı Gücü (W)</strong></div>
+              <input type="number" id="printerWatts" inputmode="decimal" min="30" max="3000" step="10" value="220" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Fire Payı (%)</strong></div>
+              <input type="number" id="scrapPct" inputmode="decimal" min="0" max="60" step="1" value="8" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Etüv Gücü (W)</strong></div>
+              <input type="number" id="ovenWatts" inputmode="decimal" min="0" max="4000" step="50" value="800" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Etüv Süresi (sa)</strong></div>
+              <input type="number" id="ovenHours" inputmode="decimal" min="0" max="72" step="0.5" value="3" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Hazırlık + NRE (₺)</strong></div>
+              <input type="number" id="setupNreCost" inputmode="decimal" min="0" max="100000" step="25" value="120" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>İşçilik (₺/ad)</strong></div>
+              <input type="number" id="laborCost" inputmode="decimal" min="0" max="50000" step="10" value="140" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Son İşlem Süre (dk)</strong></div>
+              <input type="number" id="postProcMins" inputmode="numeric" min="0" max="600" step="5" value="20" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Son İşlem (₺/ad)</strong></div>
+              <input type="number" id="postProcCost" inputmode="decimal" min="0" max="50000" step="10" value="65" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Yazıcı Bedeli (₺)</strong></div>
+              <input type="number" id="printerPrice" inputmode="decimal" min="0" max="500000" step="500" value="45000" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Ömür (saat)</strong></div>
+              <input type="number" id="printerLifeHours" inputmode="decimal" min="200" max="50000" step="200" value="6000" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Bakım/Purge (₺/ad)</strong></div>
+              <input type="number" id="maintPurgeCost" inputmode="decimal" min="0" max="10000" step="5" value="25" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Kargo Desi</strong></div>
+              <input type="number" id="cargoDesi" inputmode="decimal" min="0" max="1000" step="0.5" value="3.5" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Desi Birim (₺)</strong></div>
+              <input type="number" id="desiRate" inputmode="decimal" min="0" max="5000" step="5" value="85" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Kutu Maliyeti (₺)</strong></div>
+              <input type="number" id="boxCost" inputmode="decimal" min="0" max="20000" step="10" value="60" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Aylık Sabit Gider (₺)</strong></div>
+              <input type="number" id="monthlyOverhead" inputmode="decimal" min="0" max="500000" step="500" value="18000" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Aylık İş Payı (₺)</strong></div>
+              <input type="number" id="fixedOverhead" inputmode="decimal" min="0" max="200000" step="25" value="250" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Hedef Kâr (%)</strong></div>
+              <input type="number" id="profitPct" inputmode="decimal" min="0" max="400" step="5" value="45" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-4-wrap grid-3">
+            <div class="field">
+              <div class="field-head"><strong>İskonto (%)</strong></div>
+              <input type="number" id="discountPct" inputmode="decimal" min="0" max="80" step="1" value="0" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Komisyon (%)</strong></div>
+              <input type="number" id="commissionPct" inputmode="decimal" min="0" max="50" step="0.5" value="0" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>KDV (%)</strong></div>
+              <input type="number" id="vatPct" inputmode="decimal" min="0" max="30" step="1" value="20" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Piyasa Gram Fiyatı (₺/g)</strong></div>
+              <input type="number" id="marketGramPrice" inputmode="decimal" min="0" max="200" step="0.5" value="14" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Piyasa Sabit Fiyat (₺)</strong></div>
+              <input type="number" id="marketBasePrice" inputmode="decimal" min="0" max="500000" step="50" value="0" oninput="onParamInput()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 4: TEKLİF, İŞ TAKİBİ & VİTRİN -->
+      <div id="tab-teklif" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span>İş Kaydı, Takip &amp; Vitrin</span><span class="tag">Takip</span></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Teklif / İş Kodu</strong></div>
+              <input type="text" id="quoteCode" value="KRAX-101" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>İş Durumu</strong></div>
+              <select id="jobStatus" onchange="onParamInput()">
+                <option value="Taslak">Taslak</option>
+                <option value="Onay bekliyor" selected>Onay bekliyor</option>
+                <option value="Onaylandı">Onaylandı</option>
+                <option value="Üretimde">Üretimde</option>
+                <option value="Montajda">Montajda</option>
+                <option value="Tamamlandı">Tamamlandı</option>
+                <option value="İptal">İptal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <div class="field-head"><strong>Müşteri Adı</strong></div>
+              <input type="text" id="customerName" placeholder="Müşteri adı" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>İş Adı</strong></div>
+              <input type="text" id="jobTitle" placeholder="Örn: Giriş Kanal Harf" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>Teslim Tarihi</strong></div>
+              <input type="date" id="dueDate" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><strong>Müşteri Onay / Değişiklik Notu</strong></div>
+            <textarea id="customerNote" rows="2" placeholder="Onay, revizyon veya teslim notu..." oninput="onParamInput()"></textarea>
+          </div>
+
+          <div class="check-row" style="margin-bottom:8px">
+            <button class="primary edit-only" onclick="saveJobRecord()">İşi Kaydet / Senkronla</button>
+            <button onclick="refreshJobs()">İşleri Yenile</button>
+            <button class="accent" onclick="copyVitrinLink()">Vitrin Linki</button>
+            <button onclick="window.print()">Teklif PDF</button>
+          </div>
+
+          <div class="field">
+            <input type="text" id="jobSearch" placeholder="İş ara (kod, müşteri, metin, durum)..." oninput="renderJobsList()" />
+          </div>
+
+          <div id="jobsListContainer"></div>
+        </div>
+      </div>
+
+      <!-- SEKME 5: AYARLAR, KURLAR & SUPABASE -->
+      <div id="tab-ayarlar" class="tab-pane">
+        <div class="card">
+          <div class="card-title"><span>Kurlar, PIN, Yedek &amp; Supabase</span><span class="tag">Ayarlar</span></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>1 USD (₺)</strong></div>
+              <input type="number" id="usdRate" inputmode="decimal" min="1" max="500" step="0.1" value="36.5" oninput="onParamInput()" />
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>1 EUR (₺)</strong></div>
+              <input type="number" id="eurRate" inputmode="decimal" min="1" max="500" step="0.1" value="39.5" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-head"><strong>Kullanıcı Rolü</strong></div>
+              <select id="userRole" onchange="onParamInput()">
+                <option value="admin" selected>Yönetici (admin)</option>
+                <option value="staff">Operatör (staff)</option>
+                <option value="customer">Müşteri (customer)</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-head"><strong>PIN Kodu</strong></div>
+              <input type="password" id="pinCode" inputmode="numeric" value="1234" oninput="onParamInput()" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><strong>Supabase Proje URL</strong><span>https://....supabase.co</span></div>
+            <input type="text" id="sbUrl" placeholder="https://xyz.supabase.co" oninput="onParamInput()" />
+          </div>
+
+          <div class="field">
+            <div class="field-head"><strong>Supabase Publishable / Anon Key</strong><span>service_role kullanma</span></div>
+            <input type="password" id="sbKey" placeholder="sb_publishable_... veya eyJ..." oninput="onParamInput()" />
+          </div>
+
+          <div class="check-row">
+            <button onclick="exportLocalJson()">Yedek İndir</button>
+            <label class="check-chip">Yedek Yükle <input type="file" accept=".json,application/json" style="display:none" onchange="importLocalJson(this)" /></label>
+            <button onclick="resetAllDefaults()">Varsayılana Dön</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAĞ / ALT: TİTİZ ASES MALİYET, SENARYO & BAŞABAŞ TABLOLARI -->
+    <section class="col-summary">
+      <div class="card">
+        <div class="card-title"><span>ASES Maliyet Dökümü (TRY)</span><span class="tag" id="fxSummaryBadge">-</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kalem</th>
+                <th class="num">Tutar (₺)</th>
+                <th class="num">Pay (%)</th>
+              </tr>
+            </thead>
+            <tbody id="costBreakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>“Ne Olursa?” Senaryo &amp; Başabaş</span><span class="tag">ASES</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Senaryo</th>
+                <th class="num">Toplam (₺)</th>
+                <th class="num">Net Kâr (₺)</th>
+              </tr>
+            </thead>
+            <tbody id="scenarioTableBody"></tbody>
+          </table>
+        </div>
+        <div class="alert-box alert-ok" id="breakEvenBox" style="margin-bottom:0"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Alt Menü">
+    <button class="nav-btn active" data-tab="tasarim" onclick="openTab('tasarim')"><span>Tasarım</span></button>
+    <button class="nav-btn" data-tab="uretim" onclick="openTab('uretim')"><span>Üretim</span></button>
+    <button class="nav-btn" data-tab="maliyet" onclick="openTab('maliyet')"><span>Maliyet</span></button>
+    <button class="nav-btn" data-tab="teklif" onclick="openTab('teklif')"><span>Teklif</span></button>
+    <button class="nav-btn" data-tab="ayarlar" onclick="openTab('ayarlar')"><span>Ayarlar</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js" onload="initThreeIfAvailable()" onerror="renderFallbackOnly()"></script>
   <script>
-    const STORAGE_KEY = "krax_ases_config_v2";
-    const JOBS_LOCAL_KEY = "krax_jobs_local_v1";
-    const SB_CONF_KEY = "krax_sb_conf_v1";
+    const STORAGE_KEY = 'KRAX_3D_STATE_V2';
+    const JOBS_KEY = 'KRAX_3D_JOBS_V2';
 
-    const DEFAULT_CONFIG = {
-      asaPrice: 1150,
-      petgPrice: 750,
-      pacfPrice: 2400,
-      asaDensity: 1.07,
-      petgDensity: 1.27,
-      pacfDensity: 1.24,
-      wastePct: 12,
-      kwhPrice: 4.20,
-      printerAvgKw: 0.22,
-      ovenWatts: 800,
-      desiRate: 28,
-      machineHourlyWear: 18.0,
-      laborRate: 180,
-      overheadRate: 65,
-      marginPct: 30,
-      taxCutPct: 10,
-      usdRate: 42.5,
-      eurRate: 46.0
-    };
-
-    function loadConfig() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_CONFIG };
-        return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
-      } catch (e) {
-        return { ...DEFAULT_CONFIG };
-      }
-    }
-
-    function saveConfig() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      } catch (e) {}
-    }
-
-    let config = loadConfig();
-
-    const state = {
-      text: "KRAX",
-      qty: 1,
-      heightCm: 30,
+    const DEFAULT_STATE = {
+      signText: 'KRAX',
+      heightMm: 160,
+      widthMm: 240,
       depthMm: 60,
-      wallMm: 2.0,
-      toleranceMm: 0.20,
-      bedSizeMm: 256,
-      partMode: "modular",
-      shippingMode: "desi",
-      currencyCode: "TRY",
-      scenario: "base",
+      wallMm: 2.4,
+      frontMm: 2.0,
+      qty: 2,
+      ledColor: '#00e5ff',
+      trimColor: '#b400ff',
+      bodyFillMode: 'hollow',
+      ledPlacement: 'backlit',
+      ledWatts: 24,
+      backCover: true,
+      clipSystem: true,
+      lipCover: false,
+      mountTabs: true,
+      wallRing: false,
+      cableHole: true,
+      neonFlex: false,
+      neonChannel: false,
+      multiTrim: false,
+
+      plateSize: 256,
+      toleranceMm: 0.25,
+      manualParts: 0,
+      pinsPerJoint: 2,
+      printOrder: 'inner-outer',
+      dovetailJoint: false,
+      autoFitPlate: true,
+      autoArrange: true,
+      keepoutZone: false,
+      supportPreview: false,
+      brimPreview: true,
+
+      pricingMethod: 'full',
+      filamentType: 'ASA',
+      gramsPerUnit: 185,
+      printHoursPerUnit: 4.5,
+      filamentKgPrice: 1150,
+      kwhPrice: 6.5,
+      printerWatts: 220,
+      scrapPct: 8,
+      ovenWatts: 800,
+      ovenHours: 3,
+      setupNreCost: 120,
+      laborCost: 140,
+      postProcMins: 20,
+      postProcCost: 65,
+      printerPrice: 45000,
+      printerLifeHours: 6000,
+      maintPurgeCost: 25,
+      cargoDesi: 3.5,
+      desiRate: 85,
+      boxCost: 60,
+      monthlyOverhead: 18000,
+      fixedOverhead: 250,
+      profitPct: 45,
+      discountPct: 0,
+      commissionPct: 0,
+      vatPct: 20,
+      marketGramPrice: 14,
+      marketBasePrice: 0,
+
+      quoteCode: 'KRAX-101',
+      jobStatus: 'Onay bekliyor',
+      customerName: '',
+      jobTitle: '',
+      dueDate: '',
+      customerNote: '',
+
+      usdRate: 36.5,
+      eurRate: 39.5,
+      userRole: 'admin',
+      pinCode: '1234',
+      sbUrl: '',
+      sbKey: '',
+
       ledOn: true,
       exploded: false,
-      bedView: false,
-      ledColor: "#38bdf8",
-      plateCount: 1,
-      splitCount: 1,
-      activeQuoteCode: "KRAX-101",
-      lastSummary: {}
+      sectionView: false,
+      layerView: false,
+      humanRef: false,
+      measureMode: false,
+      dayMode: false,
+      customFontName: '',
+      importedAssetName: ''
     };
 
-    let jobsCache = [];
-    let sbClient = null;
+    let state = loadState();
+    let localJobs = loadJobs();
+    let threeCtx = { scene: null, camera: null, renderer: null, group: null, ready: false, rotX: 0.52, rotY: -0.45, zoom: 1.0 };
 
-    function loadSbConf() {
+    function fmtTry(v) {
+      const n = Number.isFinite(v) ? v : 0;
+      return '₺' + n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtNum(v, dec = 1) {
+      const n = Number.isFinite(v) ? v : 0;
+      return n.toLocaleString('tr-TR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function loadState() {
       try {
-        return JSON.parse(localStorage.getItem(SB_CONF_KEY) || "{}") || {};
-      } catch (e) {
-        return {};
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE };
+      } catch {
+        return { ...DEFAULT_STATE };
       }
     }
 
-    function saveSbConf() {
-      const url = document.getElementById("sbUrl").value.trim();
-      const key = document.getElementById("sbKey").value.trim();
-      const pin = document.getElementById("staffPin").value.trim();
-      try {
-        localStorage.setItem(SB_CONF_KEY, JSON.stringify({ url, key, pin }));
-      } catch (e) {}
-      initSupabaseClient(url, key);
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
 
-    function initSupabaseClient(url, key) {
-      const tag = document.getElementById("sbStatusTag");
-      if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
-        try {
-          sbClient = window.supabase.createClient(url, key);
-          tag.textContent = "Supabase Bağlı";
-          return;
-        } catch (e) {}
-      }
-      sbClient = null;
-      tag.textContent = "Yerel Mod";
-    }
-
-    function loadLocalJobs() {
+    function loadJobs() {
       try {
-        const list = JSON.parse(localStorage.getItem(JOBS_LOCAL_KEY) || "[]");
-        return Array.isArray(list) ? list : [];
-      } catch (e) {
+        const raw = localStorage.getItem(JOBS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
         return [];
       }
     }
 
-    function saveLocalJobs(list) {
-      try {
-        localStorage.setItem(JOBS_LOCAL_KEY, JSON.stringify(list));
-      } catch (e) {}
+    function saveJobsLocal() {
+      try { localStorage.setItem(JOBS_KEY, JSON.stringify(localJobs)); } catch {}
     }
 
-    const CHAR_WIDTH_MAP = {
-      W: 1.35, M: 1.30, Q: 1.18, O: 1.14, G: 1.12,
-      D: 1.08, H: 1.08, N: 1.08, U: 1.08, K: 1.05,
-      A: 1.04, B: 1.02, C: 1.02, E: 0.98, P: 0.98,
-      R: 1.00, S: 0.96, V: 1.02, X: 1.02, Y: 1.00,
-      Z: 0.96, F: 0.92, J: 0.78, L: 0.80, T: 0.84,
-      I: 0.55, "1": 0.72
-    };
-
-    const PSU_TIERS = [36, 60, 100, 150, 200, 300, 400];
-
-    let scene, camera, renderer, controls, letterGroup, bedGroup;
-
-    function syncInputsFromConfig() {
-      document.getElementById("cfgAsaPrice").value = config.asaPrice;
-      document.getElementById("cfgPetgPrice").value = config.petgPrice;
-      document.getElementById("cfgPacfPrice").value = config.pacfPrice;
-      document.getElementById("cfgWastePct").value = config.wastePct;
-      document.getElementById("cfgOvenWatts").value = config.ovenWatts;
-      document.getElementById("cfgDesiRate").value = config.desiRate;
-      document.getElementById("cfgLaborRate").value = config.laborRate;
-      document.getElementById("cfgOverheadRate").value = config.overheadRate;
-      document.getElementById("cfgMarginPct").value = config.marginPct;
-      document.getElementById("cfgTaxCutPct").value = config.taxCutPct;
-      document.getElementById("cfgUsdRate").value = config.usdRate;
-      document.getElementById("cfgEurRate").value = config.eurRate;
+    function openTab(name) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name)?.classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${name}"]`)?.classList.add('active');
     }
 
-    function readConfigFromInputs() {
-      config.asaPrice = Math.max(0, Number(document.getElementById("cfgAsaPrice").value) || 0);
-      config.petgPrice = Math.max(0, Number(document.getElementById("cfgPetgPrice").value) || 0);
-      config.pacfPrice = Math.max(0, Number(document.getElementById("cfgPacfPrice").value) || 0);
-      config.wastePct = Math.min(80, Math.max(0, Number(document.getElementById("cfgWastePct").value) || 0));
-      config.ovenWatts = Math.max(100, Number(document.getElementById("cfgOvenWatts").value) || 800);
-      config.desiRate = Math.max(0, Number(document.getElementById("cfgDesiRate").value) || 0);
-      config.laborRate = Math.max(0, Number(document.getElementById("cfgLaborRate").value) || 0);
-      config.overheadRate = Math.max(0, Number(document.getElementById("cfgOverheadRate").value) || 0);
-      config.marginPct = Math.min(75, Math.max(0, Number(document.getElementById("cfgMarginPct").value) || 0));
-      config.taxCutPct = Math.min(40, Math.max(0, Number(document.getElementById("cfgTaxCutPct").value) || 0));
-      config.usdRate = Math.max(1, Number(document.getElementById("cfgUsdRate").value) || 42.5);
-      config.eurRate = Math.max(1, Number(document.getElementById("cfgEurRate").value) || 46.0);
-      saveConfig();
+    function syncSlider(numId, sliderId) {
+      const n = document.getElementById(numId);
+      const s = document.getElementById(sliderId);
+      const val = parseFloat(n.value);
+      if (!Number.isNaN(val) && s) s.value = val;
+      onParamInput();
     }
 
-    function formatCurrency(tryAmount) {
-      if (state.currencyCode === "USD") {
-        return "$" + (tryAmount / config.usdRate).toFixed(2);
+    function syncNum(numId, sliderId) {
+      const n = document.getElementById(numId);
+      const s = document.getElementById(sliderId);
+      if (n && s) n.value = s.value;
+      onParamInput();
+    }
+
+    function readNum(id, fallback) {
+      const el = document.getElementById(id);
+      if (!el) return fallback;
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) ? v : fallback;
+    }
+
+    const NUM_FIELDS = [
+      'heightMm','widthMm','depthMm','wallMm','frontMm','qty','ledWatts',
+      'plateSize','toleranceMm','manualParts','pinsPerJoint',
+      'gramsPerUnit','printHoursPerUnit','filamentKgPrice','kwhPrice','printerWatts','scrapPct',
+      'ovenWatts','ovenHours','setupNreCost','laborCost','postProcMins','postProcCost',
+      'printerPrice','printerLifeHours','maintPurgeCost','cargoDesi','desiRate','boxCost',
+      'monthlyOverhead','fixedOverhead','profitPct','discountPct','commissionPct','vatPct',
+      'marketGramPrice','marketBasePrice','usdRate','eurRate'
+    ];
+
+    const TEXT_FIELDS = [
+      'signText','ledColor','trimColor','bodyFillMode','ledPlacement','printOrder',
+      'pricingMethod','filamentType','quoteCode','jobStatus','customerName','jobTitle',
+      'dueDate','customerNote','userRole','pinCode','sbUrl','sbKey'
+    ];
+
+    const CHECK_FIELDS = [
+      'backCover','clipSystem','lipCover','mountTabs','wallRing','cableHole',
+      'neonFlex','neonChannel','multiTrim','dovetailJoint','autoFitPlate',
+      'autoArrange','keepoutZone','supportPreview','brimPreview'
+    ];
+
+    function applyStateToInputs() {
+      NUM_FIELDS.forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = state[k];
+      });
+      const sliderMap = {
+        heightMm: 'heightSlider', widthMm: 'widthSlider', depthMm: 'depthSlider',
+        wallMm: 'wallSlider', frontMm: 'frontSlider', plateSize: 'plateSlider', toleranceMm: 'tolSlider'
+      };
+      Object.entries(sliderMap).forEach(([k, sId]) => {
+        const s = document.getElementById(sId);
+        if (s) s.value = state[k];
+      });
+      TEXT_FIELDS.forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.value = state[k] ?? '';
+      });
+      CHECK_FIELDS.forEach(k => {
+        const el = document.getElementById(k);
+        if (el) el.checked = Boolean(state[k]);
+      });
+      document.body.classList.toggle('day-mode', Boolean(state.dayMode));
+      if (state.customFontName) document.getElementById('fontFileName').textContent = state.customFontName;
+      if (state.importedAssetName) document.getElementById('meshFileName').textContent = state.importedAssetName;
+    }
+
+    function readInputsToState() {
+      state.signText = (document.getElementById('signText').value || 'KRAX').trim();
+      state.heightMm = Math.max(20, readNum('heightMm', 160));
+      state.widthMm = Math.max(20, readNum('widthMm', 240));
+      state.depthMm = Math.max(10, readNum('depthMm', 60));
+      state.wallMm = Math.max(0.4, readNum('wallMm', 2.4));
+      state.frontMm = Math.max(0.4, readNum('frontMm', 2.0));
+      state.qty = Math.max(1, Math.round(readNum('qty', 1)));
+      state.ledColor = document.getElementById('ledColor').value || '#00e5ff';
+      state.trimColor = document.getElementById('trimColor').value || '#b400ff';
+      state.bodyFillMode = document.getElementById('bodyFillMode').value;
+      state.ledPlacement = document.getElementById('ledPlacement').value;
+      state.ledWatts = Math.max(0, readNum('ledWatts', 24));
+
+      state.plateSize = Math.max(100, readNum('plateSize', 256));
+      state.toleranceMm = Math.max(0.05, readNum('toleranceMm', 0.25));
+      state.manualParts = Math.max(0, Math.round(readNum('manualParts', 0)));
+      state.pinsPerJoint = Math.max(0, Math.round(readNum('pinsPerJoint', 2)));
+      state.printOrder = document.getElementById('printOrder').value;
+
+      state.gramsPerUnit = Math.max(1, readNum('gramsPerUnit', 185));
+      state.printHoursPerUnit = Math.max(0.1, readNum('printHoursPerUnit', 4.5));
+      state.filamentKgPrice = Math.max(0, readNum('filamentKgPrice', 1150));
+      state.kwhPrice = Math.max(0, readNum('kwhPrice', 6.5));
+      state.printerWatts = Math.max(0, readNum('printerWatts', 220));
+      state.scrapPct = Math.max(0, readNum('scrapPct', 8));
+      state.ovenWatts = Math.max(0, readNum('ovenWatts', 800));
+      state.ovenHours = Math.max(0, readNum('ovenHours', 3));
+      state.setupNreCost = Math.max(0, readNum('setupNreCost', 120));
+      state.laborCost = Math.max(0, readNum('laborCost', 140));
+      state.postProcMins = Math.max(0, readNum('postProcMins', 20));
+      state.postProcCost = Math.max(0, readNum('postProcCost', 65));
+      state.printerPrice = Math.max(0, readNum('printerPrice', 45000));
+      state.printerLifeHours = Math.max(100, readNum('printerLifeHours', 6000));
+      state.maintPurgeCost = Math.max(0, readNum('maintPurgeCost', 25));
+      state.cargoDesi = Math.max(0, readNum('cargoDesi', 3.5));
+      state.desiRate = Math.max(0, readNum('desiRate', 85));
+      state.boxCost = Math.max(0, readNum('boxCost', 60));
+      state.monthlyOverhead = Math.max(0, readNum('monthlyOverhead', 18000));
+      state.fixedOverhead = Math.max(0, readNum('fixedOverhead', 250));
+      state.profitPct = Math.max(0, readNum('profitPct', 45));
+      state.discountPct = Math.max(0, Math.min(90, readNum('discountPct', 0)));
+      state.commissionPct = Math.max(0, Math.min(60, readNum('commissionPct', 0)));
+      state.vatPct = Math.max(0, readNum('vatPct', 20));
+      state.marketGramPrice = Math.max(0, readNum('marketGramPrice', 14));
+      state.marketBasePrice = Math.max(0, readNum('marketBasePrice', 0));
+
+      state.quoteCode = (document.getElementById('quoteCode').value || 'KRAX-101').trim();
+      state.jobStatus = document.getElementById('jobStatus').value;
+      state.customerName = document.getElementById('customerName').value.trim();
+      state.jobTitle = document.getElementById('jobTitle').value.trim();
+      state.dueDate = document.getElementById('dueDate').value;
+      state.customerNote = document.getElementById('customerNote').value.trim();
+
+      state.usdRate = Math.max(0.1, readNum('usdRate', 36.5));
+      state.eurRate = Math.max(0.1, readNum('eurRate', 39.5));
+      state.userRole = document.getElementById('userRole').value;
+      state.pinCode = document.getElementById('pinCode').value;
+      state.sbUrl = document.getElementById('sbUrl').value.trim();
+      state.sbKey = document.getElementById('sbKey').value.trim();
+
+      CHECK_FIELDS.forEach(k => {
+        const el = document.getElementById(k);
+        if (el) state[k] = el.checked;
+      });
+    }
+
+    function computeModel() {
+      const margin = state.brimPreview ? 18 : 10;
+      const usablePlate = Math.max(60, state.plateSize - margin);
+      const cols = Math.max(1, Math.ceil(state.widthMm / usablePlate));
+      const rows = Math.max(1, Math.ceil(state.heightMm / usablePlate));
+      const autoParts = cols * rows;
+      const partsPerUnit = state.manualParts > 0 ? state.manualParts : autoParts;
+      const jointsPerUnit = Math.max(0, partsPerUnit - 1);
+      const pinsPerUnit = jointsPerUnit * state.pinsPerJoint;
+      const totalParts = partsPerUnit * state.qty;
+      const totalPins = pinsPerUnit * state.qty;
+
+      const partArea = Math.max(2500, (state.widthMm / cols) * (state.heightMm / rows));
+      const partsPerPlate = Math.max(1, Math.floor((usablePlate * usablePlate) / partArea));
+      const platesCount = Math.max(1, Math.ceil(totalParts / partsPerPlate));
+
+      const fillFactor = state.bodyFillMode === 'solid' ? 1.55 : 1.0;
+      const pinAndJointGrams = totalPins * 3.5 + (state.dovetailJoint ? jointsPerUnit * state.qty * 6 : 0);
+      const scrapFactor = 1 + state.scrapPct / 100;
+      const billableGrams = (state.gramsPerUnit * state.qty * fillFactor + pinAndJointGrams) * scrapFactor;
+
+      const totalPrintHours = state.printHoursPerUnit * state.qty * (state.bodyFillMode === 'solid' ? 1.35 : 1.0) * scrapFactor;
+      const filamentCost = (billableGrams / 1000) * state.filamentKgPrice;
+      const printerEnergyCost = (state.printerWatts / 1000) * totalPrintHours * state.kwhPrice;
+      const ovenEnergyCost = (state.ovenWatts / 1000) * state.ovenHours * state.kwhPrice;
+      const depreciationCost = (state.printerPrice / state.printerLifeHours) * totalPrintHours;
+      const laborAndPostCost = (state.laborCost + state.postProcCost) * state.qty;
+      const maintPurgeTotal = state.maintPurgeCost * state.qty + state.setupNreCost;
+      const shippingBoxCost = state.cargoDesi * state.desiRate + state.boxCost;
+      const fixedTotal = state.fixedOverhead;
+
+      const subtotalCost =
+        filamentCost + printerEnergyCost + ovenEnergyCost +
+        depreciationCost + laborAndPostCost + maintPurgeTotal +
+        shippingBoxCost + fixedTotal;
+
+      const unitNetCost = subtotalCost / Math.max(1, state.qty);
+
+      // 5 Fiyatlama Yöntemi
+      const method = state.pricingMethod;
+      const wholesaleMult = state.qty >= 20 ? 0.78 : state.qty >= 10 ? 0.86 : state.qty >= 5 ? 0.93 : 1.0;
+      let preDiscountPrice = subtotalCost * (1 + state.profitPct / 100);
+      let methodLabel = 'Tam Maliyet';
+
+      if (method === 'contribution') {
+        methodLabel = 'Katkı Payı';
+        const varCost = filamentCost + printerEnergyCost + ovenEnergyCost + laborAndPostCost + maintPurgeTotal + shippingBoxCost;
+        preDiscountPrice = varCost * (1 + state.profitPct / 100) + fixedTotal * 0.5;
+      } else if (method === 'markup') {
+        methodLabel = 'Maliyet + Kâr';
+        preDiscountPrice = subtotalCost * (1 + state.profitPct / 100);
+      } else if (method === 'market_gram') {
+        methodLabel = 'Piyasa Fiyatı';
+        preDiscountPrice = Math.max(subtotalCost * 1.05, state.marketBasePrice + billableGrams * state.marketGramPrice);
+      } else if (method === 'wholesale') {
+        methodLabel = 'Toptan Kademeli';
+        const effectiveProfitPct = state.profitPct * wholesaleMult;
+        preDiscountPrice = subtotalCost * (1 + effectiveProfitPct / 100);
       }
-      if (state.currencyCode === "EUR") {
-        return "€" + (tryAmount / config.eurRate).toFixed(2);
-      }
-      return "₺" + Math.round(tryAmount).toLocaleString("tr-TR");
-    }
 
-    function getFilamentMeta(code) {
-      if (code === "petg") return { price: config.petgPrice, density: config.petgDensity };
-      if (code === "pacf") return { price: config.pacfPrice, density: config.pacfDensity };
-      return { price: config.asaPrice, density: config.asaDensity };
-    }
+      const discountAmount = preDiscountPrice * (state.discountPct / 100);
+      const netBeforeCommission = Math.max(0, preDiscountPrice - discountAmount);
+      const commissionAmount = netBeforeCommission * (state.commissionPct / 100);
+      const preVatTotal = netBeforeCommission;
+      const vatAmount = preVatTotal * (state.vatPct / 100);
+      const grandTotal = preVatTotal + vatAmount;
+      const unitGrandTotal = grandTotal / Math.max(1, state.qty);
+      const netProfit = preVatTotal - subtotalCost - commissionAmount;
 
-    function getTextScaleMetrics(rawText) {
-      const clean = (rawText || "KRAX").toUpperCase().replace(/\s+/g, "");
-      if (!clean.length) return { charCount: 1, effectiveChars: 1 };
-      let sum = 0;
-      for (const ch of clean) {
-        sum += CHAR_WIDTH_MAP[ch] || 1.0;
-      }
+      const variableTotal = filamentCost + printerEnergyCost + ovenEnergyCost + depreciationCost + laborAndPostCost + maintPurgeTotal + shippingBoxCost;
+      const unitVarCost = variableTotal / Math.max(1, state.qty);
+      const unitNetPrice = preVatTotal / Math.max(1, state.qty);
+      const unitContribution = Math.max(1, unitNetPrice - unitVarCost);
+      const breakEvenUnits = Math.ceil(fixedTotal / unitContribution);
+
       return {
-        charCount: clean.length,
-        effectiveChars: Number(sum.toFixed(2))
+        partsPerUnit, pinsPerUnit, totalParts, totalPins, platesCount,
+        billableGrams, totalPrintHours,
+        filamentCost, printerEnergyCost, ovenEnergyCost, depreciationCost,
+        laborAndPostCost, maintPurgeTotal, shippingBoxCost, fixedTotal,
+        subtotalCost, unitNetCost, preVatTotal, vatAmount, grandTotal, unitGrandTotal,
+        netProfit, unitContribution, breakEvenUnits, methodLabel
       };
     }
 
-    function recommendPsu(watts) {
-      const target = watts * 1.2;
-      for (const tier of PSU_TIERS) {
-        if (tier >= target) return tier;
+    function renderAll(m) {
+      document.getElementById('lblHeight').textContent = state.heightMm + ' mm';
+      document.getElementById('lblWidth').textContent = state.widthMm + ' mm';
+      document.getElementById('lblDepth').textContent = state.depthMm + ' mm';
+      document.getElementById('lblWall').textContent = fmtNum(state.wallMm, 1) + ' mm';
+      document.getElementById('lblFront').textContent = fmtNum(state.frontMm, 1) + ' mm';
+      document.getElementById('lblPlate').textContent = state.plateSize + ' mm';
+      document.getElementById('lblTol').textContent = fmtNum(state.toleranceMm, 2) + ' mm';
+
+      const roleMap = { admin: 'Yönetici', staff: 'Operatör', customer: 'Müşteri' };
+      document.getElementById('roleBadge').textContent = roleMap[state.userRole] || 'Yönetici';
+
+      document.getElementById('vpDimsHud').textContent =
+        `${state.widthMm}×${state.heightMm}×${state.depthMm} mm · ${state.plateSize}×${state.plateSize} Tabla`;
+      document.getElementById('vpPartsHud').textContent =
+        `${m.totalParts} Parça · ${m.totalPins} Pim · ${m.platesCount} Tabla`;
+
+      document.getElementById('kpiParts').textContent = `${m.totalParts} P · ${m.totalPins} Pim`;
+      document.getElementById('kpiPlates').textContent = `${m.platesCount} Tabla · ${fmtNum(state.toleranceMm, 2)}mm`;
+      document.getElementById('kpiUnitCost').textContent = fmtTry(m.unitNetCost);
+      document.getElementById('kpiFxSub').textContent =
+        `$${fmtNum(m.unitGrandTotal / state.usdRate, 2)} · €${fmtNum(m.unitGrandTotal / state.eurRate, 2)}`;
+      document.getElementById('kpiGrandTotal').textContent = fmtTry(m.grandTotal);
+      document.getElementById('kpiMethodSub').textContent = m.methodLabel;
+      document.getElementById('fxSummaryBadge').textContent =
+        `$${fmtNum(m.grandTotal / state.usdRate, 1)} | €${fmtNum(m.grandTotal / state.eurRate, 1)}`;
+
+      // Üretim kontrolleri uyarıları
+      const warns = [];
+      if (state.wallMm < 1.2 || state.frontMm < 1.0) {
+        warns.push('Minimum et kalınlığı / ince duvar uyarısı: Duvar veya ön panel çok ince; kırılma ve ışık sızması riski var.');
       }
-      return Math.ceil(target / 50) * 50;
+      if (!state.backCover && state.ledOn) {
+        warns.push('Işık sızması uyarısı: Arka kapak kapalı; arka yüzeyden kontrolsüz ışık sızabilir.');
+      }
+      if (state.depthMm > 85 && !state.supportPreview) {
+        warns.push('Sarkma riski: Harf derinliği 85 mm üzerinde; iç/yan çıkıntılarda sarkma ihtimali bulunuyor.');
+      }
+      if ((state.widthMm > state.plateSize || state.heightMm > state.plateSize) && !state.autoFitPlate) {
+        warns.push('Tablaya sığmama uyarısı: Ölçü tablayı aşıyor; "Tablaya Sığdırma" açık tutularak parçalara bölünmelidir.');
+      } else if (m.partsPerUnit > 1) {
+        warns.push(`Büyük harf bölme: ${m.partsPerUnit} parça, ${m.pinsPerUnit} pim/adet ve ${fmtNum(state.toleranceMm, 2)} mm tolerans uygulandı.`);
+      }
+
+      const drcBox = document.getElementById('drcWarnings');
+      drcBox.innerHTML = warns.length
+        ? warns.map(w => `<div class="alert-box alert-warn">${w}</div>`).join('')
+        : '<div class="alert-box alert-ok" style="margin-bottom:0">Üretim kontrolü temiz: Et kalınlığı, tabla sınırı ve tolerans uyumlu.</div>';
+
+      // Tabla tablosu
+      const pBody = document.getElementById('plateTableBody');
+      const gPlate = m.billableGrams / m.platesCount;
+      const hPlate = m.totalPrintHours / m.platesCount;
+      const pPlate = Math.max(1, Math.ceil(m.totalParts / m.platesCount));
+      const pinPlate = Math.floor(m.totalPins / m.platesCount);
+      let pHtml = '';
+      for (let i = 1; i <= m.platesCount; i++) {
+        pHtml += `<tr>
+          <td>Tabla #${i} (${state.autoArrange ? 'Oto Dizili' : 'Manuel'})</td>
+          <td>${pPlate} parça · ${pinPlate} pim</td>
+          <td class="num">${fmtNum(gPlate, 1)} g</td>
+          <td class="num">${fmtNum(hPlate, 1)} sa</td>
+        </tr>`;
+      }
+      pHtml += `<tr class="total-row">
+        <td>Toplam (${m.platesCount} Tabla)</td>
+        <td>${m.totalParts} parça · ${m.totalPins} pim</td>
+        <td class="num">${fmtNum(m.billableGrams, 1)} g</td>
+        <td class="num">${fmtNum(m.totalPrintHours, 1)} sa</td>
+      </tr>`;
+      pBody.innerHTML = pHtml;
+
+      // ASES maliyet döküm tablosu (Satır ve toplam tutarlı)
+      const rows = [
+        ['Filament + Pim + Fire', m.filamentCost],
+        ['Baskı Enerjisi', m.printerEnergyCost],
+        ['Etüv / Tavlama Enerjisi', m.ovenEnergyCost],
+        ['Yazıcı Amortismanı', m.depreciationCost],
+        ['İşçilik + Son İşlem', m.laborAndPostCost],
+        ['Bakım / Purge / Hazırlık', m.maintPurgeTotal],
+        ['Kargo (Desi) + Kutu', m.shippingBoxCost],
+        ['Sabit Gider Payı', m.fixedTotal]
+      ];
+      const base = Math.max(0.01, m.subtotalCost);
+      let cHtml = rows.map(([name, val]) =>
+        `<tr><td>${name}</td><td class="num">${fmtTry(val)}</td><td class="num">${fmtNum((val / base) * 100, 1)}%</td></tr>`
+      ).join('');
+      cHtml += `<tr><td>Ara Maliyet</td><td class="num">${fmtTry(m.subtotalCost)}</td><td class="num">100,0%</td></tr>`;
+      cHtml += `<tr><td>KDV (%${fmtNum(state.vatPct, 0)})</td><td class="num">${fmtTry(m.vatAmount)}</td><td class="num">-</td></tr>`;
+      cHtml += `<tr class="total-row"><td>Genel Toplam</td><td class="num">${fmtTry(m.grandTotal)}</td><td class="num">Net Kâr: ${fmtTry(m.netProfit)}</td></tr>`;
+      document.getElementById('costBreakdownBody').innerHTML = cHtml;
+
+      // Senaryo tablosu
+      const scenarios = [
+        ['Mevcut Baz Plan', 1.0, 1.0],
+        ['Filament & Enerji +%25', 1.25, 1.0],
+        ['%15 İskonto Kampanyası', 1.0, 0.85]
+      ];
+      document.getElementById('scenarioTableBody').innerHTML = scenarios.map(([label, cMul, pMul]) => {
+        const scCost = m.subtotalCost * cMul;
+        const scPreVat = m.preVatTotal * pMul;
+        const scTotal = scPreVat * (1 + state.vatPct / 100);
+        const scProfit = scPreVat - scCost;
+        return `<tr><td>${label}</td><td class="num">${fmtTry(scTotal)}</td><td class="num">${fmtTry(scProfit)}</td></tr>`;
+      }).join('');
+
+      document.getElementById('breakEvenBox').textContent =
+        `Başa Baş Noktası: Sabit gideri (${fmtTry(m.fixedTotal)}) karşılamak için en az ${m.breakEvenUnits} adet satış gerekir (Birim katkı: ${fmtTry(m.unitContribution)}).`;
+
+      drawFallbackScene(m);
+      updateThreeScene(m);
     }
 
-    function rebuildBedGrid(sizeMm) {
-      if (!bedGroup) return;
-      while (bedGroup.children.length > 0) {
-        const obj = bedGroup.children[0];
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) obj.material.dispose();
-        bedGroup.remove(obj);
+    function drawFallbackScene(m) {
+      const canvas = document.getElementById('fallbackCanvas');
+      const box = document.getElementById('viewportBox');
+      if (!canvas || !box) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = box.clientWidth || 340;
+      const h = box.clientHeight || 300;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
       }
-      const grid = new THREE.GridHelper(sizeMm, 16, 0x0284c7, 0xcbd5e1);
-      grid.rotation.x = Math.PI / 2;
-      bedGroup.add(grid);
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
 
-      const borderGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(sizeMm, sizeMm, 0.5));
-      const border = new THREE.LineSegments(borderGeo, new THREE.LineBasicMaterial({ color: 0x0284c7 }));
-      bedGroup.add(border);
-    }
+      const cx = w * 0.5;
+      const cy = h * 0.62;
+      const scale = Math.min((w * 0.62) / Math.max(120, state.widthMm), (h * 0.4) / Math.max(90, state.heightMm)) * threeCtx.zoom;
+      const pHalf = (state.plateSize * scale) * 0.5;
 
-    function init3DScene() {
-      const container = document.getElementById("previewCanvas");
-      const w = container.clientWidth || 340;
-      const h = container.clientHeight || 290;
+      // 256x256 tabla referansı
+      ctx.strokeStyle = state.dayMode ? 'rgba(15,23,42,0.35)' : 'rgba(0,229,255,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - pHalf * 0.55);
+      ctx.lineTo(cx + pHalf, cy);
+      ctx.lineTo(cx, cy + pHalf * 0.55);
+      ctx.lineTo(cx - pHalf, cy);
+      ctx.closePath();
+      ctx.stroke();
 
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(38, w / h, 1, 2400);
-      camera.position.set(0, -160, 240);
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      container.innerHTML = "";
-      container.appendChild(renderer.domElement);
-
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.08;
-      controls.minDistance = 70;
-      controls.maxDistance = 650;
-
-      bedGroup = new THREE.Group();
-      scene.add(bedGroup);
-      rebuildBedGrid(state.bedSizeMm);
-
-      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
-      dirLight.position.set(120, -150, 240);
-      scene.add(dirLight);
-
-      letterGroup = new THREE.Group();
-      scene.add(letterGroup);
-
-      function animate() {
-        requestAnimationFrame(animate);
-        controls.update();
-        renderer.render(scene, camera);
-      }
-      animate();
-    }
-
-    function createTextTexture(text, bgColor, textColor, strokeColor) {
-      const c = document.createElement("canvas");
-      c.width = 1024;
-      c.height = 512;
-      const g = c.getContext("2d");
-      g.fillStyle = bgColor;
-      g.fillRect(0, 0, c.width, c.height);
-
-      const clean = (text || "KRAX").toUpperCase();
-      const fSize = Math.min(240, Math.max(90, 820 / Math.max(2.5, clean.length * 0.65)));
-      g.font = `900 ${fSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-
-      g.fillStyle = textColor;
-      g.fillText(clean, c.width / 2, c.height / 2);
-      if (strokeColor) {
-        g.lineWidth = 8;
-        g.strokeStyle = strokeColor;
-        g.strokeText(clean, c.width / 2, c.height / 2);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.needsUpdate = true;
-      return tex;
-    }
-
-    function resizeCanvas() {
-      if (!renderer || !camera) return;
-      const container = document.getElementById("previewCanvas");
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    }
-
-    function drawPreview() {
-      if (!letterGroup) return;
-      rebuildBedGrid(state.bedSizeMm);
-
-      while (letterGroup.children.length > 0) {
-        const obj = letterGroup.children[0];
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) obj.material.dispose();
-        letterGroup.remove(obj);
+      // 175 cm insan referansı
+      if (state.humanRef) {
+        const refH = 175 * scale * 0.65;
+        const rx = cx - pHalf - 22;
+        const ry = cy;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx, ry - refH);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(rx, ry - refH - 6, 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('175cm', rx - 14, ry - refH - 14);
       }
 
-      const clean = (state.text || "KRAX").toUpperCase();
-      const { effectiveChars } = getTextScaleMetrics(clean);
-      const maxBedSpan = state.bedSizeMm * 0.72;
-      const rawW = effectiveChars * state.heightCm * 6.2;
-      const rawH = state.heightCm * 8.5;
-      const scalePreview = state.bedView
-        ? Math.min(1, maxBedSpan / Math.max(rawW, rawH, 60))
-        : Math.min(1, 210 / Math.max(rawW, rawH, 60));
+      const hw = (state.widthMm * scale) * 0.5;
+      const hh = (state.heightMm * scale) * 0.45;
+      const explodeGap = state.exploded ? 22 : (state.layerView ? 12 : 4);
+      const layers = state.backCover ? [-explodeGap, 0, explodeGap] : [0, explodeGap];
 
-      const boxW = Math.max(44, rawW * scalePreview);
-      const boxH = Math.max(26, rawH * scalePreview);
-      const boxD = Math.max(10, state.depthMm * 0.65);
-      const wallScale = Math.max(1, state.wallMm * 1.1);
-      const explodeGap = state.exploded ? 18 : 0;
-
-      const backMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
-      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, wallScale), backMat);
-      backMesh.position.set(0, state.bedView ? -explodeGap * 1.2 : 0, wallScale / 2);
-      letterGroup.add(backMesh);
-
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.15 });
-      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), bodyMat);
-      bodyMesh.position.set(0, 0, state.bedView ? wallScale / 2 : (wallScale + boxD / 2 + explodeGap));
-      letterGroup.add(bodyMesh);
-
-      if (state.partMode !== "single_shell") {
-        const frontTex = createTextTexture(
-          clean,
-          "#0f172a",
-          state.ledOn ? "#ffffff" : "#94a3b8",
-          state.ledOn ? state.ledColor : "#475569"
-        );
-        const frontMat = new THREE.MeshStandardMaterial({
-          map: frontTex,
-          emissive: new THREE.Color(state.ledOn ? state.ledColor : "#000000"),
-          emissiveMap: frontTex,
-          emissiveIntensity: state.ledOn ? 0.85 : 0,
-          roughness: 0.25
-        });
-        const frontMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW + 1, boxH + 1, 3), frontMat);
-        frontMesh.position.set(
-          0,
-          state.bedView ? explodeGap * 1.2 : 0,
-          state.bedView ? 1.5 : (wallScale + boxD + 1.5 + explodeGap * 2)
-        );
-        letterGroup.add(frontMesh);
-      }
-
-      if (state.splitCount > 1) {
-        const pinMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
-        const pinMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, Math.min(18, boxD * 0.8), 12), pinMat);
-        pinMesh.rotation.z = Math.PI / 2;
-        pinMesh.position.set(0, 0, wallScale + boxD / 2 + explodeGap);
-        letterGroup.add(pinMesh);
-      }
-    }
-
-    function updateSlicerAndWarnings(filCode, charCount, effectiveChars, desiVal, totalGrossGrams) {
-      const usableBed = Math.max(120, state.bedSizeMm - 20);
-      const letterHeightMm = state.heightCm * 10;
-      const estimatedTotalWidthMm = Math.round(effectiveChars * letterHeightMm * 0.68);
-
-      const splitsByHeight = Math.ceil(letterHeightMm / usableBed);
-      const splitsByWidth = Math.ceil(estimatedTotalWidthMm / usableBed);
-      const splitCount = Math.max(1, Math.min(8, Math.max(splitsByHeight, splitsByWidth)));
-      const partsPerSet = state.partMode === "single_shell" ? splitCount : splitCount * 3;
-      const perPlateCapacity = Math.max(1, Math.floor((usableBed * usableBed) / Math.max(4000, (letterHeightMm / splitsByHeight) * (estimatedTotalWidthMm / splitsByWidth))));
-      const plateCount = Math.max(1, Math.ceil(partsPerSet / perPlateCapacity));
-
-      state.splitCount = splitCount;
-      state.plateCount = plateCount;
-
-      document.getElementById("slicerPlateCount").textContent = `${plateCount} Plaka (${state.bedSizeMm} mm)`;
-      document.getElementById("slicerSplitInfo").textContent =
-        splitCount > 1 ? `${splitCount} Bölme • ${state.toleranceMm.toFixed(2)} mm` : "Tek Parça";
-      document.getElementById("slicerShippingInfo").textContent = `${desiVal} Desi • ${totalGrossGrams} g`;
-      document.getElementById("hudBed").textContent = `Tabla: ${state.bedSizeMm} mm • ${plateCount} Plaka`;
-
-      const warnings = [];
-      if (state.wallMm < 1.6) {
-        warnings.push(`Et kalınlığı (${state.wallMm} mm) ince; kırılma ve ışık sızması riski var.`);
-      }
-      if (state.depthMm < 40 && state.ledOn) {
-        warnings.push(`Kasa derinliği (${state.depthMm} mm) sığ; LED noktasal ışık sızması yapabilir.`);
-      }
-      if (filCode === "petg" && state.heightCm >= 50) {
-        warnings.push("Büyük harfte PETG yerine ASA veya PAHT-CF tavlama önerilir.");
-      }
-      if (splitCount > 1) {
-        warnings.push(`Ölçü (${estimatedTotalWidthMm}×${letterHeightMm} mm) tablaya sığmıyor; ${splitCount} geçmeli parça ve pim aktif.`);
-      }
-
-      const alertEl = document.getElementById("slicerAlertBox");
-      if (warnings.length > 0) {
-        alertEl.className = "alert-box warn";
-        alertEl.textContent = warnings.join(" ");
-      } else {
-        alertEl.className = "alert-box";
-        alertEl.textContent = `Uygun (${charCount} harf • ~${estimatedTotalWidthMm}×${letterHeightMm} mm): ${plateCount} tabla, ${desiVal} desi kargo.`;
-      }
-    }
-
-    function calculateQuote() {
-      const textClean = (document.getElementById("signText").value || "KRAX").trim();
-      state.text = textClean || "KRAX";
-      state.qty = Math.max(1, Number(document.getElementById("orderQty").value) || 1);
-      state.heightCm = Math.max(10, Number(document.getElementById("letterHeight").value) || 30);
-      state.depthMm = Math.max(25, Number(document.getElementById("letterDepth").value) || 60);
-      state.wallMm = Math.max(1.2, Number(document.getElementById("wallThickness").value) || 2.0);
-      state.toleranceMm = Math.min(0.60, Math.max(0.05, Number(document.getElementById("fitTolerance").value) || 0.20));
-      state.bedSizeMm = Number(document.getElementById("bedSizeMm").value) || 256;
-      state.partMode = document.getElementById("partMode").value;
-      state.shippingMode = document.getElementById("shippingMode").value;
-      state.currencyCode = document.getElementById("currencyCode").value;
-
-      const { charCount, effectiveChars } = getTextScaleMetrics(state.text);
-
-      const filSelect = document.getElementById("filamentType");
-      const filOpt = filSelect.options[filSelect.selectedIndex];
-      const filCode = filOpt.value;
-      const { price: baseKgPrice, density } = getFilamentMeta(filCode);
-
-      const ledSelect = document.getElementById("ledType");
-      const ledOpt = ledSelect.options[ledSelect.selectedIndex];
-      const ledMult = Number(ledOpt.dataset.mult) || 1.0;
-
-      const channelSelect = document.getElementById("salesChannel");
-      const channelOpt = channelSelect.options[channelSelect.selectedIndex];
-      const channelCut = Number(channelOpt.dataset.cut) || 0;
-
-      const designSelect = document.getElementById("designFeeType");
-      const designOpt = designSelect.options[designSelect.selectedIndex];
-      const designFee = Number(designOpt.dataset.fee) || 0;
-
-      let wastePctEff = config.wastePct;
-      let fxMult = 1.0;
-      let effectiveQty = state.qty;
-      let scenarioText = "Senaryo: Mevcut atölye katsayıları uygulanıyor.";
-
-      if (state.scenario === "high_waste") {
-        wastePctEff = Math.min(80, config.wastePct + 10);
-        scenarioText = `Senaryo: Fire oranı %${wastePctEff} olarak simüle edildi.`;
-      } else if (state.scenario === "fx_spike") {
-        fxMult = 1.15;
-        scenarioText = "Senaryo: Malzeme/kur baskısı +%15 artışla simüle edildi.";
-      } else if (state.scenario === "bulk_5") {
-        effectiveQty = Math.max(state.qty, 5);
-        scenarioText = `Senaryo: ${effectiveQty} adet seri üretim ölçeği uygulandı.`;
-      }
-
-      const kgPrice = baseKgPrice * fxMult;
-      const wasteRate = wastePctEff / 100;
-      const nozzleHourlyWear = filCode === "pacf" ? 14.0 : 3.5;
-      const annealingHoursPerUnit = filCode === "petg" ? 0 : (filCode === "pacf" ? 2.5 : 1.5);
-      const batches = Math.max(1, Math.ceil(effectiveQty / Math.max(1, Math.floor(12 / Math.max(1, charCount)))));
-      const annealingHours = Number((annealingHoursPerUnit * batches).toFixed(1));
-      const ovenEnergyCost = annealingHours * (config.ovenWatts / 1000) * config.kwhPrice;
-      const annealingLaborCost = annealingHours * (config.laborRate * 0.35);
-
-      const heightScale = state.heightCm / 30;
-      const areaFactor = Math.pow(heightScale, 1.85);
-      const depthFactor = state.depthMm / 60;
-      const wallFactor = state.wallMm / 2.0;
-      const densityFactor = density / 1.15;
-      const splitPinFactor = 1 + Math.max(0, state.splitCount - 1) * 0.04;
-
-      const unitNetWeightGrams = Math.max(40, Math.round(effectiveChars * 165 * areaFactor * depthFactor * wallFactor * densityFactor * splitPinFactor));
-      const unitGrossWeightGrams = Math.round(unitNetWeightGrams * (1 + wasteRate));
-      const totalGrossWeightGrams = unitGrossWeightGrams * effectiveQty;
-      const totalNetWeightGrams = unitNetWeightGrams * effectiveQty;
-
-      const boxHeightCm = Math.max(12, state.heightCm + 8);
-      const boxWidthCm = Math.max(15, effectiveChars * state.heightCm * 0.72 + 8);
-      const boxDepthCm = Math.max(8, (state.depthMm / 10) + 6);
-      const unitDesi = Math.max(1, Number(((boxHeightCm * boxWidthCm * boxDepthCm) / 3000).toFixed(1)));
-      const totalDesi = Number((unitDesi * effectiveQty).toFixed(1));
-
-      let shippingCostTry = 0;
-      if (state.shippingMode === "desi") {
-        shippingCostTry = Math.ceil(totalDesi) * config.desiRate + (effectiveQty * 35);
-      } else if (state.shippingMode === "weight") {
-        shippingCostTry = Math.max(1, Math.ceil(totalGrossWeightGrams / 500)) * (config.desiRate * 1.15) + (effectiveQty * 35);
-      }
-
-      const unitPrintHours = (unitNetWeightGrams / 48) + effectiveChars * 0.35;
-      const totalPrintHours = Number((unitPrintHours * effectiveQty).toFixed(1));
-      const totalProcessHours = Number((totalPrintHours + annealingHours).toFixed(1));
-      const assemblyHours = Number(((effectiveChars * 0.45 * heightScale * effectiveQty) + Math.max(0, state.splitCount - 1) * 0.25 * effectiveQty).toFixed(2));
-      const watts = Math.ceil(effectiveChars * 12 * heightScale * ledMult);
-      const psuWatts = recommendPsu(watts);
-
-      updateSlicerAndWarnings(filCode, charCount, effectiveChars, totalDesi, totalGrossWeightGrams);
-
-      const filamentCost = (totalGrossWeightGrams / 1000) * kgPrice;
-      const electricityCost = totalPrintHours * config.printerAvgKw * config.kwhPrice;
-      const machineAndNozzleCost = totalPrintHours * (config.machineHourlyWear + nozzleHourlyWear);
-      const processTotalCost = electricityCost + machineAndNozzleCost + ovenEnergyCost + annealingLaborCost;
-
-      const ledAcrylicTrafoCost = effectiveChars * 330 * heightScale * ledMult * effectiveQty;
-      const ledAndShippingCost = ledAcrylicTrafoCost + shippingCostTry;
-
-      const laborCost = assemblyHours * config.laborRate;
-      const overheadShare = (totalPrintHours * 0.35 + assemblyHours) * config.overheadRate;
-      const overheadAndDesignCost = laborCost + overheadShare + designFee;
-
-      const totalProductionCost = filamentCost + processTotalCost + ledAndShippingCost + overheadAndDesignCost;
-
-      const totalDeductionRate = Math.min(0.75, (config.marginPct / 100) + (config.taxCutPct / 100) + channelCut);
-      const divisor = Math.max(0.20, 1 - totalDeductionRate);
-      const rawFinalPriceTry = totalProductionCost / divisor;
-      const finalPriceTry = Math.round(rawFinalPriceTry / 10) * 10;
-
-      const unitVarCost = Math.max(1, (totalProductionCost - designFee) / effectiveQty);
-      const unitPriceEst = finalPriceTry / effectiveQty;
-      const unitContribution = Math.max(1, unitPriceEst - unitVarCost);
-      const breakEvenUnits = Math.max(1, Math.ceil(Math.max(designFee, config.overheadRate * 2) / unitContribution));
-
-      document.getElementById("dimHud").textContent = `${state.heightCm * 10} × ${state.depthMm} mm • ${state.wallMm} et`;
-      document.getElementById("hudMaterial").textContent = filOpt.text.split(" ")[0] + " + Difüzör";
-      document.getElementById("charCountTag").textContent = `${charCount} Harf (${effectiveChars}x) • ${effectiveQty} Ad`;
-
-      document.getElementById("resWeight").textContent = `${totalGrossWeightGrams} g`;
-      document.getElementById("resNetWeight").textContent = `Net: ${totalNetWeightGrams} g • Kargo: ${totalDesi} desi`;
-      document.getElementById("resTime").textContent = `${totalProcessHours} Saat`;
-      document.getElementById("resAnnealingNote").textContent =
-        annealingHours > 0 ? `Baskı ${totalPrintHours}s + Etüv ${annealingHours}s (${config.ovenWatts}W)` : `Baskı ${totalPrintHours}s (Etüv yok)`;
-      document.getElementById("resPower").textContent = `${watts} W (12V)`;
-      document.getElementById("resPsu").textContent = `Önerilen: ${psuWatts}W Trafo`;
-      document.getElementById("resPrice").textContent = formatCurrency(finalPriceTry);
-      document.getElementById("resUnitCostInfo").textContent =
-        `Maliyet: ${formatCurrency(totalProductionCost)} • Başa baş: ${breakEvenUnits} ad`;
-
-      document.getElementById("bdFilament").textContent = `₺${Math.round(filamentCost).toLocaleString("tr-TR")}`;
-      document.getElementById("bdProcess").textContent = `₺${Math.round(processTotalCost).toLocaleString("tr-TR")}`;
-      document.getElementById("bdLedShip").textContent = `₺${Math.round(ledAndShippingCost).toLocaleString("tr-TR")}`;
-      document.getElementById("bdOverhead").textContent = `₺${Math.round(overheadAndDesignCost).toLocaleString("tr-TR")}`;
-      document.getElementById("scenarioNote").textContent =
-        `${scenarioText} Başa baş noktası: ${breakEvenUnits} adet • Tahmini kargo: ₺${Math.round(shippingCostTry).toLocaleString("tr-TR")}.`;
-
-      state.lastSummary = {
-        text: state.text.toUpperCase(),
-        qty: effectiveQty,
-        heightCm: state.heightCm,
-        depthMm: state.depthMm,
-        wallMm: state.wallMm,
-        filamentCode: filCode,
-        ledColor: state.ledColor,
-        bedSizeMm: state.bedSizeMm,
-        plateCount: state.plateCount,
-        splitCount: state.splitCount,
-        toleranceMm: state.toleranceMm,
-        totalDesi,
-        shippingCostTry: Math.round(shippingCostTry),
-        annealingHours,
-        ovenWatts: config.ovenWatts,
-        breakEvenUnits,
-        material: filOpt.text,
-        led: ledOpt.text,
-        channel: channelOpt.text,
-        grossWeightGrams: totalGrossWeightGrams,
-        netWeightGrams: totalNetWeightGrams,
-        totalProcessHours,
-        watts,
-        psuWatts,
-        finalPrice: formatCurrency(finalPriceTry)
-      };
-
-      drawPreview();
-    }
-
-    function statusLabel(st) {
-      if (st === "approved") return "Onaylandı";
-      if (st === "changes_requested") return "Değişiklik İstendi";
-      return "Onay Bekliyor";
-    }
-
-    function renderJobsList() {
-      const box = document.getElementById("jobsList");
-      if (!jobsCache.length) {
-        box.innerHTML = `<div class="job-row"><span>Henüz kayıtlı iş yok. Mevcut teklifi "İşi Kaydet / Senkronla" ile ekleyebilirsin.</span></div>`;
-        return;
-      }
-      box.innerHTML = jobsCache.map(j => {
-        const cls = j.status === "approved" ? "approved" : (j.status === "changes_requested" ? "changes" : "");
-        return `
-          <div class="job-row">
-            <div>
-              <strong>${j.quote_code}</strong> • ${j.sign_text} (${j.qty} ad • ${j.height_cm} cm)
-              <div style="font-size:0.72rem;color:#64748b;">${j.total_price_text}${j.customer_note ? " • Not: " + j.customer_note : ""}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="job-status ${cls}">${statusLabel(j.status)}</span>
-              <button type="button" class="btn-mini" onclick="loadJobIntoPreview('${j.quote_code}')">Yükle</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    window.loadJobIntoPreview = function(code) {
-      const found = jobsCache.find(x => x.quote_code === code);
-      if (!found) return;
-      state.activeQuoteCode = found.quote_code;
-      document.getElementById("pdfQuoteNo").textContent = found.quote_code;
-      document.getElementById("signText").value = found.sign_text;
-      document.getElementById("orderQty").value = found.qty;
-      document.getElementById("orderQtyRange").value = Math.min(50, found.qty);
-      document.getElementById("letterHeight").value = found.height_cm;
-      document.getElementById("letterHeightRange").value = Math.min(150, found.height_cm);
-      document.getElementById("letterDepth").value = found.depth_mm;
-      document.getElementById("letterDepthRange").value = Math.min(150, found.depth_mm);
-      document.getElementById("wallThickness").value = found.wall_mm;
-      document.getElementById("wallThicknessRange").value = found.wall_mm;
-      document.getElementById("filamentType").value = found.filament_code || "asa";
-      state.ledColor = found.led_color || "#38bdf8";
-      document.getElementById("customerNoteInput").value = found.customer_note || "";
-      calculateQuote();
-      document.getElementById("sbFeedback").textContent = `${found.quote_code} kaydı önizlemeye yüklendi.`;
-    };
-
-    async function refreshJobs() {
-      jobsCache = loadLocalJobs();
-      if (sbClient) {
-        const { data, error } = await sbClient
-          .from("jobs")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(20);
-        if (!error && Array.isArray(data)) {
-          jobsCache = data;
-          saveLocalJobs(data);
+      layers.forEach((offY, idx) => {
+        ctx.save();
+        ctx.translate(cx, cy - hh * 0.45 + offY);
+        ctx.strokeStyle = state.multiTrim ? state.trimColor : (idx === layers.length - 1 && state.ledOn ? state.ledColor : '#94a3b8');
+        ctx.lineWidth = Math.max(1.5, state.wallMm * 0.55);
+        if (state.sectionView) {
+          ctx.strokeRect(-hw, -hh * 0.5, hw, hh);
+        } else {
+          ctx.strokeRect(-hw, -hh * 0.5, hw * 2, hh);
         }
-      }
-      renderJobsList();
-      const params = new URLSearchParams(window.location.search);
-      const vitrinCode = params.get("vitrin");
-      if (vitrinCode) {
-        document.body.classList.add("showcase-mode");
-        document.getElementById("modeBadge").textContent = `KRAX • Müşteri Vitrini (${vitrinCode})`;
-        window.loadJobIntoPreview(vitrinCode);
+
+        if (state.ledOn && idx === layers.length - 1) {
+          ctx.shadowColor = state.ledColor;
+          ctx.shadowBlur = state.neonFlex || state.neonChannel ? 20 : 10;
+        }
+        ctx.fillStyle = state.ledOn ? state.ledColor : (state.dayMode ? '#0f172a' : '#e2e8f0');
+        ctx.font = `800 ${Math.max(18, Math.min(44, hh * 0.52))}px "${state.customFontName || 'sans-serif'}", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.signText.slice(0, 12), 0, 0);
+
+        if (state.measureMode) {
+          ctx.fillStyle = '#00e5ff';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`${state.widthMm}×${state.heightMm}mm`, 0, hh * 0.5 + 12);
+        }
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function initThreeIfAvailable() {
+      if (!window.THREE) { renderFallbackOnly(); return; }
+      try {
+        const box = document.getElementById('viewportBox');
+        const mount = document.getElementById('threeMount');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, box.clientWidth / Math.max(1, box.clientHeight), 1, 2000);
+        camera.position.set(0, 180, 320);
+        camera.lookAt(0, 40, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setSize(box.clientWidth, box.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        mount.innerHTML = '';
+        mount.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const dir = new THREE.DirectionalLight(0x00e5ff, 0.85);
+        dir.position.set(120, 220, 160);
+        scene.add(dir);
+
+        const group = new THREE.Group();
+        scene.add(group);
+        threeCtx = { ...threeCtx, scene, camera, renderer, group, ready: true };
+        attachPointerOrbit(box);
+        document.getElementById('previewModeTag').textContent = 'Three.js 3D';
+        updateThreeScene(computeModel());
+      } catch {
+        renderFallbackOnly();
       }
     }
 
-    async function upsertJobRecord(overrideStatus) {
-      const s = state.lastSummary;
-      const code = state.activeQuoteCode || ("KRAX-" + String(Date.now()).slice(-4));
-      state.activeQuoteCode = code;
-      document.getElementById("pdfQuoteNo").textContent = code;
-      const note = document.getElementById("customerNoteInput").value.trim();
+    function renderFallbackOnly() {
+      threeCtx.ready = false;
+      document.getElementById('previewModeTag').textContent = '2D/3D Sahne';
+      drawFallbackScene(computeModel());
+    }
 
-      const existing = jobsCache.find(j => j.quote_code === code);
-      const nextStatus = overrideStatus || (existing ? existing.status : "pending_approval");
+    function updateThreeScene() {
+      if (!threeCtx.ready || !threeCtx.group) return;
+      const g = threeCtx.group;
+      while (g.children.length > 0) g.remove(g.children[0]);
 
-      const row = {
-        quote_code: code,
-        sign_text: s.text,
-        qty: s.qty,
-        height_cm: s.heightCm,
-        depth_mm: s.depthMm,
-        wall_mm: s.wallMm,
-        filament_code: s.filamentCode,
-        led_color: s.ledColor,
-        total_price_text: s.finalPrice,
-        status: nextStatus,
-        customer_note: note,
-        summary_json: s,
-        created_at: existing ? existing.created_at : new Date().toISOString(),
+      const pSize = state.plateSize * 0.45;
+      g.add(new THREE.Mesh(
+        new THREE.BoxGeometry(pSize, 3, pSize),
+        new THREE.MeshBasicMaterial({ color: 0x334155, wireframe: true })
+      ));
+
+      const sW = state.widthMm * 0.45;
+      const sH = Math.max(16, state.heightMm * 0.35);
+      const sD = Math.max(8, state.depthMm * 0.45);
+      const gap = state.exploded ? 18 : 2;
+
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sW, sH, sD),
+        new THREE.MeshStandardMaterial({
+          color: state.ledOn ? state.ledColor : 0x64748b,
+          emissive: state.ledOn ? state.ledColor : 0x000000,
+          emissiveIntensity: state.ledOn ? 0.35 : 0,
+          roughness: 0.4
+        })
+      );
+      mesh.position.set(0, sH * 0.5 + gap, 0);
+      g.add(mesh);
+
+      g.rotation.x = threeCtx.rotX;
+      g.rotation.y = threeCtx.rotY;
+      threeCtx.camera.position.z = 320 / threeCtx.zoom;
+      threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
+    }
+
+    function attachPointerOrbit(box) {
+      let dragging = false, lx = 0, ly = 0;
+      box.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      box.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dx = e.clientX - lx;
+        const dy = e.clientY - ly;
+        lx = e.clientX; ly = e.clientY;
+        threeCtx.rotY += dx * 0.01;
+        threeCtx.rotX = Math.max(-1.2, Math.min(1.2, threeCtx.rotX + dy * 0.01));
+        const m = computeModel();
+        drawFallbackScene(m);
+        updateThreeScene(m);
+      });
+    }
+
+    function toggleSceneFlag(prop, btnId, label) {
+      state[prop] = !state[prop];
+      const b = document.getElementById(btnId);
+      if (b) {
+        b.textContent = `${label}: ${state[prop] ? 'Açık' : 'Kapalı'}`;
+        b.classList.toggle('active-chip', Boolean(state[prop]));
+      }
+      saveState();
+      renderAll(computeModel());
+    }
+
+    function toggleDayNight() {
+      state.dayMode = !state.dayMode;
+      document.body.classList.toggle('day-mode', state.dayMode);
+      saveState();
+      renderAll(computeModel());
+    }
+
+    function zoomStep(factor) {
+      threeCtx.zoom = Math.max(0.5, Math.min(2.5, threeCtx.zoom * factor));
+      renderAll(computeModel());
+    }
+
+    function resetCameraView() {
+      threeCtx.rotX = 0.52;
+      threeCtx.rotY = -0.45;
+      threeCtx.zoom = 1.0;
+      renderAll(computeModel());
+    }
+
+    function exportSnapshotPng() {
+      const fb = document.getElementById('fallbackCanvas');
+      const a = document.createElement('a');
+      a.download = `${state.quoteCode || 'KRAX'}-sahne.png`;
+      a.href = fb.toDataURL('image/png');
+      a.click();
+      showToast('PNG sahne görüntüsü indirildi.');
+    }
+
+    function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function exportStl() {
+      const w = state.widthMm, h = state.heightMm, d = state.depthMm;
+      const ascii = `solid KRAX_${state.signText || 'HARF'}\n` +
+        `  facet normal 0 0 1\n    outer loop\n      vertex 0 0 ${d}\n      vertex ${w} 0 ${d}\n      vertex ${w} ${h} ${d}\n    endloop\n  endfacet\n` +
+        `  facet normal 0 0 1\n    outer loop\n      vertex 0 0 ${d}\n      vertex ${w} ${h} ${d}\n      vertex 0 ${h} ${d}\n    endloop\n  endfacet\n` +
+        `endsolid KRAX_${state.signText || 'HARF'}\n`;
+      downloadTextFile(`${state.quoteCode || 'KRAX'}.stl`, ascii);
+      showToast('STL dosyası indirildi.');
+    }
+
+    function export3mf() {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter"><resources><object id="1" name="${state.signText}"/></resources><build><item objectid="1"/></build></model>`;
+      downloadTextFile(`${state.quoteCode || 'KRAX'}.3mf`, xml, 'application/xml');
+      showToast('3MF gövde dosyası indirildi.');
+    }
+
+    function exportDxf() {
+      const w = state.widthMm, h = state.heightMm;
+      const dxf = `0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nKRAX\n10\n0\n20\n0\n11\n${w}\n21\n0\n0\nLINE\n8\nKRAX\n10\n${w}\n20\n0\n11\n${w}\n21\n${h}\n0\nENDSEC\n0\nEOF\n`;
+      downloadTextFile(`${state.quoteCode || 'KRAX'}.dxf`);
+      showToast('DXF kontur dosyası indirildi.');
+    }
+
+    function exportSvgCut() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${state.widthMm}mm" height="${state.heightMm}mm" viewBox="0 0 ${state.widthMm} ${state.heightMm}"><rect x="1" y="1" width="${Math.max(1, state.widthMm - 2)}" height="${Math.max(1, state.heightMm - 2)}" fill="none" stroke="#000" stroke-width="0.5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="${Math.min(state.heightMm * 0.55, 80)}" font-family="sans-serif">${state.signText}</text></svg>`;
+      downloadTextFile(`${state.quoteCode || 'KRAX'}-kesim.svg`, svg, 'image/svg+xml');
+      showToast('SVG kesim dosyası indirildi.');
+    }
+
+    function exportAssemblyTemplate() {
+      const m = computeModel();
+      const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>KRAX 1:1 Montaj Şablonu</title></head><body style="font-family:sans-serif;padding:24px"><h2>KRAX 1:1 Montaj &amp; Yerleşim Şablonu</h2><p>Kod: <strong>${state.quoteCode}</strong> | Metin: <strong>${state.signText}</strong> | Ölçü: <strong>${state.widthMm}×${state.heightMm}×${state.depthMm} mm</strong></p><p>Parça Sayısı: <strong>${m.totalParts}</strong> | Geçme Pimi: <strong>${m.totalPins}</strong> | Tolerans: <strong>${state.toleranceMm} mm</strong> | Tabla: <strong>${state.plateSize}×${state.plateSize} mm</strong></p><svg width="320" height="200" viewBox="0 0 320 200" style="border:1px dashed #333"><rect x="20" y="20" width="280" height="160" fill="none" stroke="#000"/><text x="160" y="108" text-anchor="middle" font-size="36" font-weight="bold">${state.signText}</text></svg><script>window.print()<\/script></body></html>`;
+      downloadTextFile(`${state.quoteCode || 'KRAX'}-montaj-sablonu.html`, html, 'text/html');
+      showToast('1:1 montaj şablonu hazırlandı.');
+    }
+
+    function handleAssetFile(type, input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (type === 'svg') {
+        document.getElementById('svgFileName').textContent = file.name.slice(0, 14);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const txt = String(reader.result || '');
+          const m = txt.match(/<text[^>]*>([^<]+)<\/text>/i);
+          if (m?.[1]) {
+            state.signText = m[1].trim().slice(0, 24);
+            document.getElementById('signText').value = state.signText;
+          }
+          saveState();
+          renderAll(computeModel());
+          showToast(`SVG yüklendi: ${file.name}`);
+        };
+        reader.readAsText(file);
+      } else {
+        state.importedAssetName = file.name;
+        document.getElementById('meshFileName').textContent = file.name.slice(0, 14);
+        saveState();
+        renderAll(computeModel());
+        showToast(`${file.name} içe aktarıldı.`);
+      }
+    }
+
+    async function handleFontFile(input) {
+      const file = input.files?.[0];
+      if (!file || !window.FontFace) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const fontName = 'KraxCustomFont';
+        const face = new FontFace(fontName, buf);
+        await face.load();
+        document.fonts.add(face);
+        state.customFontName = file.name;
+        document.getElementById('fontFileName').textContent = file.name.slice(0, 14);
+        saveState();
+        renderAll(computeModel());
+        showToast(`Yazı tipi yüklendi: ${file.name}`);
+      } catch {
+        showToast('Yazı tipi yüklenemedi.');
+      }
+    }
+
+    async function saveJobRecord() {
+      readInputsToState();
+      saveState();
+      const m = computeModel();
+      const rec = {
+        quote_code: state.quoteCode,
+        sign_text: state.signText,
+        job_title: state.jobTitle || state.signText,
+        customer_name: state.customerName || 'Belirtilmedi',
+        qty: state.qty,
+        height_mm: state.heightMm,
+        width_mm: state.widthMm,
+        depth_mm: state.depthMm,
+        wall_mm: state.wallMm,
+        status: state.jobStatus,
+        due_date: state.dueDate || '',
+        customer_note: state.customerNote || '',
+        total_price_text: fmtTry(m.grandTotal),
         updated_at: new Date().toISOString()
       };
 
-      const filtered = jobsCache.filter(j => j.quote_code !== code);
-      jobsCache = [row, ...filtered];
-      saveLocalJobs(jobsCache);
+      const i = localJobs.findIndex(x => x.quote_code === rec.quote_code);
+      if (i >= 0) localJobs[i] = rec; else localJobs.unshift(rec);
+      saveJobsLocal();
       renderJobsList();
 
-      if (sbClient) {
-        const { error } = await sbClient
-          .from("jobs")
-          .upsert(row, { onConflict: "quote_code" });
-        if (error) {
-          document.getElementById("sbFeedback").textContent = `Yerel kaydedildi; Supabase uyarısı: ${error.message}`;
+      if (state.sbUrl && state.sbKey) {
+        try {
+          const res = await fetch(`${state.sbUrl.replace(/\/+$/, '')}/rest/v1/jobs?on_conflict=quote_code`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': state.sbKey,
+              'Authorization': `Bearer ${state.sbKey}`,
+              'Prefer': 'resolution=merge-duplicates,return=representation'
+            },
+            body: JSON.stringify(rec)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          showToast('İş yerel ve Supabase ile senkronlandı.');
+          return;
+        } catch (err) {
+          showToast(`Yerel kaydedildi; Supabase: ${err.message}`);
           return;
         }
-        document.getElementById("sbFeedback").textContent = `${code} Supabase ile senkronlandı (${statusLabel(nextStatus)}).`;
-      } else {
-        document.getElementById("sbFeedback").textContent = `${code} cihazda kaydedildi (${statusLabel(nextStatus)}).`;
+      }
+      showToast('İş yerel hafızaya kaydedildi.');
+    }
+
+    async function refreshJobs() {
+      readInputsToState();
+      if (state.sbUrl && state.sbKey) {
+        try {
+          const res = await fetch(`${state.sbUrl.replace(/\/+$/, '')}/rest/v1/jobs?select=*&order=updated_at.desc`, {
+            headers: { 'apikey': state.sbKey, 'Authorization': `Bearer ${state.sbKey}` }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            localJobs = rows;
+            saveJobsLocal();
+            renderJobsList();
+            showToast(`${rows.length} iş Supabase'den çekildi.`);
+            return;
+          }
+        } catch (err) {
+          showToast(`Supabase okuma: ${err.message}`);
+        }
+      }
+      renderJobsList();
+      showToast('Yerel iş listesi yenilendi.');
+    }
+
+    function renderJobsList() {
+      const box = document.getElementById('jobsListContainer');
+      const q = (document.getElementById('jobSearch')?.value || '').trim().toLowerCase();
+      const vitrin = new URLSearchParams(window.location.search).get('vitrin');
+
+      const filtered = localJobs.filter(j => {
+        if (vitrin && (j.quote_code || '').toLowerCase() !== vitrin.toLowerCase()) return false;
+        if (!q) return true;
+        return [j.quote_code, j.sign_text, j.job_title, j.customer_name, j.status].some(x => (x || '').toLowerCase().includes(q));
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = '<div class="alert-box">Kayıtlı iş bulunmuyor.</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(j => `
+        <div class="job-item">
+          <div class="job-top">
+            <span>${j.quote_code} · ${j.sign_text}</span>
+            <span style="color:var(--cyan)">${j.total_price_text || '-'}</span>
+          </div>
+          <div class="job-meta">
+            Müşteri: ${j.customer_name || '-'} · Durum: <strong>${j.status || 'Taslak'}</strong> · Adet: ${j.qty || 1}
+          </div>
+          ${j.customer_note ? `<div class="job-meta">Not: ${j.customer_note}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function copyVitrinLink() {
+      const u = new URL(window.location.href);
+      u.searchParams.set('vitrin', state.quoteCode || 'KRAX-101');
+      navigator.clipboard?.writeText(u.toString()).catch(() => {});
+      showToast('Vitrin bağlantısı panoya kopyalandı.');
+    }
+
+    function exportLocalJson() {
+      downloadTextFile('krax-3d-yedek.json', JSON.stringify({ state, jobs: localJobs }, null, 2), 'application/json');
+      showToast('JSON yedeği indirildi.');
+    }
+
+    function importLocalJson(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(String(r.result || '{}'));
+          if (parsed.state) state = { ...DEFAULT_STATE, ...parsed.state };
+          if (Array.isArray(parsed.jobs)) { localJobs = parsed.jobs; saveJobsLocal(); }
+          saveState();
+          applyStateToInputs();
+          renderAll(computeModel());
+          renderJobsList();
+          showToast('Yedek geri yüklendi.');
+        } catch {
+          showToast('Geçersiz JSON dosyası.');
+        }
+      };
+      r.readAsText(file);
+    }
+
+    function resetAllDefaults() {
+      state = { ...DEFAULT_STATE };
+      saveState();
+      applyStateToInputs();
+      renderAll(computeModel());
+      showToast('Varsayılan değerler yüklendi.');
+    }
+
+    function onParamInput() {
+      readInputsToState();
+      saveState();
+      renderAll(computeModel());
+    }
+
+    function checkVitrinMode() {
+      const code = new URLSearchParams(window.location.search).get('vitrin');
+      if (code) {
+        document.body.classList.add('vitrin-locked');
+        document.getElementById('vitrinBanner').classList.add('active');
+        document.getElementById('vitrinCodeLabel').textContent = code;
+        openTab('teklif');
+        refreshJobs();
       }
     }
 
-    function applyWorkshopPreset(presetKey) {
-      const hInput = document.getElementById("letterHeight");
-      const dInput = document.getElementById("letterDepth");
-      const wInput = document.getElementById("wallThickness");
-      const fSelect = document.getElementById("filamentType");
-      const lSelect = document.getElementById("ledType");
-
-      if (presetKey === "indoor") {
-        hInput.value = 25; dInput.value = 50; wInput.value = 1.6;
-        fSelect.value = "petg"; lSelect.value = "front";
-      } else if (presetKey === "outdoor") {
-        hInput.value = 35; dInput.value = 65; wInput.value = 2.2;
-        fSelect.value = "asa"; lSelect.value = "front";
-      } else if (presetKey === "halo") {
-        hInput.value = 40; dInput.value = 55; wInput.value = 2.0;
-        fSelect.value = "asa"; lSelect.value = "halo";
-      } else if (presetKey === "compact") {
-        hInput.value = 15; dInput.value = 40; wInput.value = 1.6;
-        fSelect.value = "petg"; lSelect.value = "front";
+    window.addEventListener('resize', () => {
+      if (threeCtx.ready && threeCtx.renderer && threeCtx.camera) {
+        const box = document.getElementById('viewportBox');
+        threeCtx.camera.aspect = box.clientWidth / Math.max(1, box.clientHeight);
+        threeCtx.camera.updateProjectionMatrix();
+        threeCtx.renderer.setSize(box.clientWidth, box.clientHeight);
       }
+      drawFallbackScene(computeModel());
+    });
 
-      document.getElementById("letterHeightRange").value = hInput.value;
-      document.getElementById("letterDepthRange").value = dInput.value;
-      document.getElementById("wallThicknessRange").value = wInput.value;
-
-      document.querySelectorAll(".preset-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.preset === presetKey);
-      });
-
-      calculateQuote();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    function bindSliderPair(rangeId, numId) {
-      const rangeEl = document.getElementById(rangeId);
-      const numEl = document.getElementById(numId);
-      if (!rangeEl || !numEl) return;
-      rangeEl.addEventListener("input", () => {
-        numEl.value = rangeEl.value;
-        calculateQuote();
-      });
-      numEl.addEventListener("input", () => {
-        rangeEl.value = numEl.value;
-        calculateQuote();
-      });
-    }
-
-    function initDateMeta() {
-      const today = new Date().toLocaleDateString("tr-TR");
-      const dateEl = document.getElementById("pdfDate");
-      if (dateEl) dateEl.textContent = today;
-    }
-
-    [
-      "signText", "orderQty", "letterHeight", "letterDepth", "wallThickness",
-      "fitTolerance", "bedSizeMm", "partMode", "filamentType",
-      "ledType", "salesChannel", "designFeeType", "shippingMode", "currencyCode"
-    ].forEach(id => {
-      document.getElementById(id).addEventListener("input", calculateQuote);
-      document.getElementById(id).addEventListener("change", calculateQuote);
-    });
-
-    ["sbUrl", "sbKey", "staffPin"].forEach(id => {
-      document.getElementById(id).addEventListener("change", saveSbConf);
-    });
-
-    document.getElementById("btnSaveJob").addEventListener("click", () => {
-      saveSbConf();
-      upsertJobRecord();
-    });
-    document.getElementById("btnRefreshJobs").addEventListener("click", () => {
-      saveSbConf();
-      refreshJobs();
-    });
-    document.getElementById("btnApproveJob").addEventListener("click", () => {
-      upsertJobRecord("approved");
-    });
-    document.getElementById("btnRequestChanges").addEventListener("click", () => {
-      upsertJobRecord("changes_requested");
-    });
-    document.getElementById("btnToggleShowcase").addEventListener("click", () => {
-      const active = document.body.classList.toggle("showcase-mode");
-      document.getElementById("modeBadge").textContent = active
-        ? `KRAX • Müşteri Vitrini (${state.activeQuoteCode})`
-        : "KRAX • Supabase Adım 5";
-      resizeCanvas();
-    });
-
-    document.querySelectorAll(".preset-btn").forEach(btn => {
-      btn.addEventListener("click", () => applyWorkshopPreset(btn.dataset.preset));
-    });
-
-    document.querySelectorAll("[data-scenario]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-scenario]").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.scenario = btn.dataset.scenario;
-        calculateQuote();
-      });
-    });
-
-    [
-      "cfgAsaPrice", "cfgPetgPrice", "cfgPacfPrice", "cfgWastePct",
-      "cfgOvenWatts", "cfgDesiRate", "cfgLaborRate", "cfgOverheadRate",
-      "cfgMarginPct", "cfgTaxCutPct", "cfgUsdRate", "cfgEurRate"
-    ].forEach(id => {
-      const el = document.getElementById(id);
-      el.addEventListener("input", () => {
-        readConfigFromInputs();
-        calculateQuote();
-      });
-      el.addEventListener("change", () => {
-        readConfigFromInputs();
-        calculateQuote();
-      });
-    });
-
-    document.getElementById("btnToggleSettings").addEventListener("click", () => {
-      const panel = document.getElementById("settingsPanel");
-      const btn = document.getElementById("btnToggleSettings");
-      const isOpen = panel.classList.toggle("open");
-      btn.classList.toggle("active", isOpen);
-      btn.textContent = isOpen ? "Paneli Kapat" : "Katsayıları Düzenle";
-    });
-
-    document.getElementById("btnResetDefaults").addEventListener("click", () => {
-      config = { ...DEFAULT_CONFIG };
-      saveConfig();
-      syncInputsFromConfig();
-      calculateQuote();
-    });
-
-    document.getElementById("btnLedToggle").addEventListener("click", (e) => {
-      state.ledOn = !state.ledOn;
-      e.target.classList.toggle("active", state.ledOn);
-      e.target.textContent = state.ledOn ? "LED Açık" : "LED Kapalı";
-      drawPreview();
-    });
-
-    document.getElementById("btnExplodeToggle").addEventListener("click", (e) => {
-      state.exploded = !state.exploded;
-      e.target.classList.toggle("active", state.exploded);
-      drawPreview();
-    });
-
-    document.getElementById("btnBedViewToggle").addEventListener("click", (e) => {
-      state.bedView = !state.bedView;
-      e.target.classList.toggle("active", state.bedView);
-      drawPreview();
-    });
-
-    document.querySelectorAll(".swatch").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
-        btn.classList.add("active");
-        state.ledColor = btn.dataset.color;
-        drawPreview();
-      });
-    });
-
-    document.getElementById("btnCopyQuote").addEventListener("click", () => {
-      const s = state.lastSummary;
-      const summary = [
-        `KRAX 3D Kanal Harf Teklif Özeti (${state.activeQuoteCode})`,
-        `Metin: ${s.text} (${s.qty} adet • ${s.heightCm} cm yükseklik, ${s.depthMm} mm derinlik, ${s.wallMm} mm et)`,
-        `Tabla & Plaka: ${s.bedSizeMm} mm • ${s.plateCount} Plaka (${s.splitCount} bölme, ${s.toleranceMm} mm tolerans)`,
-        `Kargo & Etüv: ${s.totalDesi} Desi (₺${s.shippingCostTry}) • Etüv: ${s.annealingHours}s (${s.ovenWatts}W)`,
-        `Malzeme: ${s.material}`,
-        `Aydınlatma: ${s.led} (${s.watts} W • Önerilen ${s.psuWatts}W 12V Trafo)`,
-        `Kanal: ${s.channel} • Başa Baş: ${s.breakEvenUnits} adet`,
-        `Tahmini Süre: ${s.totalProcessHours} Saat`,
-        `Sarfiyat (Fire Dahil): ${s.grossWeightGrams} g (Net: ${s.netWeightGrams} g)`,
-        `Toplam Teklif: ${s.finalPrice}`
-      ].join("\n");
-
-      navigator.clipboard.writeText(summary).then(() => {
-        const btn = document.getElementById("btnCopyQuote");
-        const old = btn.textContent;
-        btn.textContent = "Kopyalandı ✓";
-        setTimeout(() => btn.textContent = old, 1800);
-      });
-    });
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-
-    window.addEventListener("resize", resizeCanvas);
-    window.addEventListener("load", () => {
-      initDateMeta();
-      syncInputsFromConfig();
-      const sbSaved = loadSbConf();
-      if (sbSaved.url) document.getElementById("sbUrl").value = sbSaved.url;
-      if (sbSaved.key) document.getElementById("sbKey").value = sbSaved.key;
-      if (sbSaved.pin) document.getElementById("staffPin").value = sbSaved.pin;
-      initSupabaseClient(sbSaved.url, sbSaved.key);
-      init3DScene();
-      bindSliderPair("orderQtyRange", "orderQty");
-      bindSliderPair("letterHeightRange", "letterHeight");
-      bindSliderPair("letterDepthRange", "letterDepth");
-      bindSliderPair("wallThicknessRange", "wallThickness");
-      bindSliderPair("fitToleranceRange", "fitTolerance");
-      calculateQuote();
-      refreshJobs();
-      resizeCanvas();
-    });
+    applyStateToInputs();
+    renderAll(computeModel());
+    renderJobsList();
+    checkVitrinMode();
   </script>
 </body>
 </html>
