@@ -1,38 +1,121 @@
 # KRAX — Güncel Proje ve Çalışma Rehberi
 
-## 1. Temel Kurallar
-- **Marka:** Her yerde **KRAX** (eski RAVN adı kullanılmayacak).
-- **Dil:** Arayüz, menüler, uyarılar ve PDF çıktılar %100 **Türkçe**.
-- **Cihaz ve Bütçe:** Tüm işlemler **iPhone 11** üzerinden, **ücretsiz** araçlarla ve **sıfır kod bilgisi** varsayımıyla ilerler.
-- **Kota ve Kredi Koruma:** Tek seferde tek küçük özellik üzerinde çalış; tüm dosyayı baştan yazdırmak yerine yalnızca değişen bölüm/fonksiyonu iste; her adım sonunda GitHub'a kaydet (`commit`).
-- **Arayüz Standartı:** Kartlı yapı, sayısal alanlarda `inputmode="decimal"` ve kaydırma çubuğu (slider).
+## 0. Aktif Kararlar
 
-## 2. Araçlar ve Hesaplar
-- **Depo ve Yayın:** GitHub (`KRAX-3D`) + GitHub Pages.
-- **Veritabanı (İleri Faz):** Supabase ücretsiz plan (`profiles` PIN/roller, `jobs` iş kayıtları).
-- **AI ve Çeviri:** Kısa, net Türkçe istemler; İngilizce terim gerekirse sade Türkçe açıklamasıyla birlikte verilir.
+- Proje adı: **KRAX**
+- Eski ad **RAVN** hiçbir yerde kullanılmayacak.
+- Uygulama türü: **PWA**
+- Temel teknoloji: **HTML + CSS + JavaScript** (Three.js 3D sahne + her durumda çalışan 2D/3D fallback önizleme)
+- Başlangıç yapısı: Tek `index.html` ile ilerleme; proje büyüdükçe modüler JavaScript dosyalarına bölünebilme
+- Yayın: **GitHub Pages**
+- Veri saklama: İlk katman tarayıcı `localStorage`; çok cihazlı iş takibi, PIN/rol ve müşteri vitrini için **Supabase** (`profiles` ve `jobs` tabloları + RLS)
+- Cihaz önceliği: **iPhone 11 / Safari** (PC zorunluluğu yok; tüm işlemler mobil öncelikli)
+- Bütçe: Ücretsiz araçlar, ücretsiz planlar ve ücretsiz barındırma kullanılacak.
+- Kullanıcı seviyesi: Kod bilgisi yok; tüm talimatlar adım adım, sade Türkçe ve net verilecek.
+- Kullanım yeri: Atölye ofisi ve kişisel cihazlar.
 
-## 3. Görsel Varlıklar
-- **Uygulama İkonları:** `assets/icon-192.png`, `assets/icon-512.png` (PNG — PWA ve iPhone/Android simgeleri için).
-- **Logolar ve Vektörler:** Keskin logo/yazı çıktılarında SVG, önizleme/sunum görsellerinde PNG/JPG.
-- **Önbellek:** `manifest.json` ve `sw.js` (`CACHE_NAME` ve `CORE_ASSETS`) her görsel/kod güncellemesinde artırılır.
+## 1. Çalışma Kuralları
 
-## 4. Özellik Havuzu (Referans ASES, 3D/Slicer & Analiz/Yorum Önerileri)
-- **3D ve Üretim:** Metin, `.SVG`, `.STL`, `.3MF`; yazı tipleri ve `.ttf/.otf`; gövde stilleri, tırnak/dudak kapaklar, montaj ayakları/halkaları, LED modül hesabı, Neon Flex / kanal, kabartma/nesting, patlatılmış/katman/tabla/gece-gündüz görünümleri, çoklu tabla (`+ Plaka`), oto-dizme, geçme pimli bölme.
-- **Atölye ve Kullanıcı Yorumlarından Gelen Ek Öneriler:**
-  - Tek ekranda parça ayrımı (gövde / arka kapak / ön yüz / LED kanalı) ve geçme/yapıştırma tolerans payı.
-  - Hazır LED/kablo çıkış kanalları ile montaj pimi/delik şablonu veya vida kılavuzu.
-  - Malzeme bazlı minimum et kalınlığı, dönüş derinliği, harf yüksekliği ve ışık sızması/kırılma risk uyarıları.
-  - Baskı tablasına sığmayan büyük harfleri geçmeli/kilitli parçalara bölme ve hizalama pimi ekleme.
-  - Tek tık atölye ön ayarları (iç mekân, dış mekân dayanıklı, arkadan aydınlatmalı/halo, kompakt masaüstü/tabela).
-  - Harfi çevirmeden iç boşluğu, duvar kalınlığını ve parça yerleşimini gösteren 3D + kesit/parça önizleme.
-  - Sahada/mobilde hızlı ölçü girip önizleme ve çıktı alma kolaylığı.
-- **Maliyet ve Teklif (ASES):** Gram, baskı süresi, adet, filament türü, iskonto, son işlem/hazırlık/NRE tasarım, fiyatlama yöntemleri (tam maliyet, katkı payı, maliyet+kâr, piyasa fiyatı), toptan kademeleri, kargo (gram/desi), tavlama (etüv W, saat, parti, işçilik), "Ne olursa?" senaryoları, başa baş hesabı, para birimi (`TRY`, `USD`, `EUR`), PDF ve 1:1 montaj şablonu.
-- **Vitrin ve İş Takibi:** Salt-okunur müşteri vitrini, duvar/dükkan önizleme, onay/değişiklik iste akışı ve Supabase `profiles` + `jobs` senkronizasyonu.
+- Her adımda yalnızca **tek küçük özellik** veya doğrudan istenen net çıktı üretilir.
+- Büyük dosyada gereksiz dağınıklık yapılmaz; mevcut dosya, önbellek/önizleme durumu ve güncel iş durumu kontrol edilir.
+- Her çalışan adım GitHub’a `commit` edilir ve `sw.js` önbellek sürümü güncellenir.
+- Commit başlıkları kısa olur: `KRAX: iş listesi eklendi`
+- Arayüz, menüler, uyarılar, PDF çıktıları, vitrin ekranı ve teknik açıklamalar %100 Türkçe olur.
+- Kod üretmeden önce mevcut dosya ve güncel iş durumu kontrol edilir.
+- Kullanıcı onayı olmadan veri silme, büyük yapı değiştirme veya ücretli hizmet ekleme yapılmaz.
+- Claude ve diğer AI araçlarında kota/bağlam verimli kullanılır; kısa, hedefli ve tek görevli istemler kullanılır.
+- Bir özellik çalışmadan yeni özellik istenmez.
+- Her adımda önce ne yapılacağı Türkçe açıklanır, sonra kod verilir.
 
-## 5. Sıralı İlerleme
-1. PWA kabuğu, logo/ikonlar, `manifest.json` ve `sw.js`
-2. Canlı 3D önizleme ve temel harf/LED parametreleri
-3. Slicer / parça bölme / tabla hazırlık araçları
-4. ASES maliyet, kargo, tavlama, senaryo ve teklif/PDF motoru
-5. Supabase iş takibi ve müşteri vitrini
+## 2. Araçlar ve Bağlantılar
+
+### GitHub
+
+- Kod, doküman (`KRAX-GUNCEL.md`), görsel ve sürüm kayıtları `KRAX-3D` deposunda tutulur.
+- Yalnızca ilgili dosya okunur veya güncellenir; gereksiz depo taraması yapılmaz.
+- Her tamamlanan adım GitHub’a kaydedilir ve `sw.js` sürümü artırılır.
+- GitHub Pages ile uygulama ücretsiz yayımlanır (`index.html` giriş dosyasıdır).
+
+### Claude
+
+- Claude, kod üretimi, hata ayıklama, arayüz önerileri ve teknik açıklamalar için kullanılır.
+- Ücretsiz kota korunur; tek istekte tek küçük görev istenir.
+- Claude’dan GitHub’a doğrudan bağlantı kurulabilir; ancak iPhone 11’de en güvenli yöntem kodu kopyalayıp GitHub web üzerinden yapıştırmaktır.
+- Claude’un GitHub bağlantısı depo okuma, dal oluşturma, commit ve pull request akışlarını destekleyebilir.
+
+### Gemini ve diğer araçlar
+
+- Gemini; fikir üretme, metin düzenleme, görsel fikirleri, alternatif çözüm ve bütüncül kontrol için kullanılır.
+- Fiyat, üretim ve teknik kararlar KRAX içinde tek standartta tutulur.
+- Farklı AI araçlarından gelen öneriler önce `KRAX-GUNCEL.md`’ye uygunluk açısından değerlendirilir.
+
+### Supabase
+
+- İlk aşamada zorunlu değildir; `localStorage` her zaman çalışır.
+- Çok cihazlı iş takibi, kullanıcı rolleri ve müşteri onayı gerektiğinde eklenir.
+- Ücretsiz plan sınırları ve proje duraklama (pause) durumu gözetilir.
+- Tarayıcı tarafında yalnızca **Project URL** ve **Publishable / anon** anahtar kullanılır; `service_role` veya `secret` anahtar asla uygulamaya gömülmez.
+- GitHub bağlantısı tek başına RLS veya tablo yetkilerini açmaz; erişim kuralları Supabase SQL Editor içindeki `RLS` politikalarıyla tanımlanır.
+- Planlanan tablolar:
+  - `profiles`: PIN, rol, kullanıcı bilgisi
+  - `jobs`: müşteri işi, tasarım verisi, durum, teklif bilgisi
+
+## 3. Marka ve Görsel Kimlik
+
+- Marka adı: **KRAX**
+- Ürün tanımı: Atölye içi 3D kanal harf ve neon tasarımı, slicer/üretim hazırlığı, maliyet ve teklif PWA’sı.
+- Dil: Tüm arayüz ve çıktılar Türkçe.
+- Tema: Koyu CAD/Slicer görünümü (ayrıca gece/gündüz önizleme desteği).
+- Not: İlk fikir/önceki arayüze göre ana sayfa yerleşimi ve KRAX logosu/teması güncellenmiştir; tarayıcı/PWA önbelleği tazelenmeden eski logo veya sayfa görünümü kalabilir.
+
+### Renk paleti
+
+- Ana zemin: `#12161d`
+- Kart zemini: `#1b222c`
+- İç kutu zemini: `#151b23`
+- Kenarlık: `#2a3441`
+- Ana vurgu: `#00e5ff`
+- İkincil vurgu: `#b400ff`
+
+### Görsel dosyaları
+
+- `assets/krax-logo-yatay.svg`: Üst bar ve PDF için yatay logo
+- `assets/krax-yazi.svg`: Sade KRAX yazı logosu
+- `assets/icon-192.png`: PWA küçük ikon
+- `assets/icon-512.png`: PWA büyük ikon
+- `assets/krax-vitrin-onizleme.png`: Örnek ürün / vitrin görseli
+
+SVG; logo, yazı ve vektörel çizimler için kullanılır. PNG; PWA ikonları ve müşteri sunum görselleri için kullanılır. PWA manifestinde en az 192×192 ve 512×512 piksel ikon bulunmalıdır.
+
+## 4. Mobil Arayüz Kuralları
+
+- Üstte sabit KRAX başlık çubuğu bulunur.
+- Altta büyük dokunmatik sekmeler olur: Tasarım, Üretim, Maliyet, Teklif, Ayarlar.
+- Sayısal alanlarda `inputmode="decimal"` kullanılır.
+- Sayısal alanların altında ince dokunmatik slider bulunur.
+- Mobilde üst kısım 3D önizleme, alt kısım sekmeli kontrol kartları olur.
+- Geniş ekranda sol tarafta ayar kartları, ortada 3D sahne, sağda canlı özet bulunur.
+- Sağ altta 3D görünüm küpü ve hızlı görünüm düğmeleri olur.
+- Uzun formlar tek ekranda sıkıştırılmaz; sekmeler ve katlanabilir kartlara bölünür.
+- iPhone 11 ekranında küçük yazı, sıkışık düğme ve yatay kaydırma zorunluluğu olmamalıdır.
+- 3D sahne WebGL/CDN hatasında bile boş kalmayacak 2D/3D fallback çizim ile desteklenir.
+
+## 5. KRAX İş Akışı
+
+KRAX, atölyedeki gerçek iş sırasını takip eder:
+
+```text
+Müşteri talebi
+→ Yazı / logo / ölçü girişi
+→ 3D önizleme
+→ Üretim uygunluk kontrolü
+→ Parça ayrımı ve montaj planı
+→ Filament, süre ve maliyet hesabı
+→ Teklif
+→ Müşteri onayı
+→ Slicer / tabla hazırlığı
+→ Baskı
+→ Tavlama
+→ Montaj
+→ LED / kablo
+→ Teslim
