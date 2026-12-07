@@ -1419,8 +1419,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.3.1';
-const SW_CACHE = 'krax-3d-v17';
+const APP_VERSION = '2.3.2';
+const SW_CACHE = 'krax-3d-v18';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1434,6 +1434,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.3.2 — Levha yerleşimi: harfler girilen yükseklikte birebir (küçültme yok), en-boy oranı korunur; sığmayan harf sessizce düşmez, uyarı verir.',
   '2.3.1 — Kartlarda bulanıklık kaldırıldı (iPhone 11 kaydırma performansı); cam zemin duruyor, blur sadece üst çubuk, alt menü ve modalda.',
   '2.3.0 — Cam (glassmorphism) arayüz: %15 beyaz yarı saydam kartlar, 12px bulanıklık, Safari için -webkit desteği.',
   '2.3.0 — Mobil performans: yalnızca ana yüzeylerde bulanıklık, animasyon eklenmedi.',
@@ -3008,21 +3009,28 @@ function exportCncDxf() {
 
 /* --- LAZER / CNC LEVHA YERLEŞİMİ (NESTING) --- */
 function glyphForNest(ch, d) {
-  const gW = 48, gH = 64;
+  /* Harf, tasarımdaki yüksekliğe BİREBİR ölçeklenir (küçültme yok) ve en-boy oranı korunur.
+     Yükseklik = girilen harf yüksekliği; genişlik = harfin kendi oranından gelir. */
+  const F = 160;
+  const probe = document.createElement('canvas').getContext('2d');
+  const fontStr = `900 ${F}px "${d.font}", sans-serif`;
+  probe.font = fontStr;
+  const mt = probe.measureText(ch);
+  const asc = Math.ceil(mt.actualBoundingBoxAscent || F * 0.8);
+  const desc = Math.ceil(mt.actualBoundingBoxDescent || 0);
+  const pad = 6;
+  const gW = Math.max(2, Math.ceil(mt.width) + pad * 2);
+  const gH = Math.max(2, asc + desc + pad * 2);
+
   const off = document.createElement('canvas');
   off.width = gW; off.height = gH;
   const ctx = off.getContext('2d');
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, gW, gH);
   ctx.fillStyle = '#fff';
-  let px = Math.round(gH * 0.82);
-  ctx.font = `900 ${px}px "${d.font}", sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  let guard = 0;
-  while (ctx.measureText(ch).width > gW * 0.9 && px > 6 && guard++ < 40) {
-    px--;
-    ctx.font = `900 ${px}px "${d.font}", sans-serif`;
-  }
-  ctx.fillText(ch, gW / 2, gH / 2);
+  ctx.font = fontStr;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(ch, pad, pad + asc);
+
   const data = ctx.getImageData(0, 0, gW, gH).data;
   const filled = (x, y) => (x >= 0 && y >= 0 && x < gW && y < gH) ? data[(y * gW + x) * 4] > 128 : false;
 
@@ -3031,20 +3039,21 @@ function glyphForNest(ch, d) {
     if (filled(x, y)) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
   }
   if (maxX < 0) return null;
-  const n = Math.max(1, d.text.length);
-  const cwMm = (d.widthCm * 10) / n, chMm = d.heightCm * 10;
-  const cellW = cwMm / gW, cellH = chMm / gH;
+
+  const inkW = maxX - minX + 1, inkH = maxY - minY + 1;
+  const targetH = d.heightCm * 10;          // mm — girilen ölçü, aynen korunur
+  const cell = targetH / inkH;              // tek ölçek: en-boy oranı bozulmaz
   const segs = [];
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
     if (!filled(x, y)) continue;
-    const x0 = (x - minX) * cellW, x1 = (x - minX + 1) * cellW;
-    const y0 = (maxY - y) * cellH, y1 = (maxY - y + 1) * cellH;
+    const x0 = (x - minX) * cell, x1 = (x - minX + 1) * cell;
+    const y0 = (y - minY) * cell, y1 = (y - minY + 1) * cell;   // SVG'de y aşağı: harf ters dönmesin
     if (!filled(x, y - 1)) segs.push([x0, y0, x1, y0]);
     if (!filled(x, y + 1)) segs.push([x0, y1, x1, y1]);
     if (!filled(x - 1, y)) segs.push([x0, y0, x0, y1]);
     if (!filled(x + 1, y)) segs.push([x1, y0, x1, y1]);
   }
-  return { ch, w: (maxX - minX + 1) * cellW, h: (maxY - minY + 1) * cellH, segs };
+  return { ch, w: inkW * cell, h: inkH * cell, segs };
 }
 
 function packNest(items, sw, sh, rotate, margin, gap) {
@@ -3071,14 +3080,9 @@ function packNest(items, sw, sh, rotate, margin, gap) {
       break;
     }
     if (!placed) {
-      nextSheet();
-      const w = it.w, h = it.h;
-      if (w <= sw - margin * 2 && h <= sh - margin * 2) {
-        sheet.items.push({ ...it, x, y, w, h, rot: 0 });
-        sheet.used += w * h;
-        x += w + gap;
-        rowH = h;
-      }
+      /* Hiçbir yönde sığmıyor: ASLA küçültülmez, uyarı listesine alınır */
+      sheets.oversize = sheets.oversize || [];
+      sheets.oversize.push({ ch: it.ch, w: it.w, h: it.h });
     }
   });
   if (sheet.items.length) sheets.push(sheet);
@@ -3099,7 +3103,7 @@ function computeNest() {
     if (g && g.segs.length) items.push({ ch, w: g.w, h: g.h, segs: g.segs });
   });
   const sheets = packNest(items, sw, sh, rotate, margin, gap);
-  return { d, sw, sh, rotate, margin, gap, sheets, total: items.length };
+  return { d, sw, sh, rotate, margin, gap, sheets, total: items.length, oversize: sheets.oversize || [] };
 }
 
 function updateNestInfo() {
@@ -3109,8 +3113,15 @@ function updateNestInfo() {
   if (!n.total) { box.className = 'alert-box err'; box.textContent = 'Kesim çizgisi üretilemedi; yazıyı kontrol edin.'; return; }
   const area = n.sw * n.sh;
   const occ = n.sheets.map(s => Math.round((s.used / area) * 100));
+  if (n.oversize.length) {
+    const oz = n.oversize.map(o => `${o.ch} ${Math.round(o.w)}×${Math.round(o.h)} mm`).join(', ');
+    box.className = 'alert-box err';
+    box.textContent = `DİKKAT: ${n.oversize.length} harf levhaya sığmıyor (${oz}). Ölçü küçültülmedi; daha büyük levha seçin. Yerleşen: ${n.total - n.oversize.length} harf, ${n.sheets.length} levha.`;
+    return;
+  }
   box.className = 'alert-box ok';
-  box.textContent = `${n.total} harf • ${n.sheets.length} levha (${n.sw}×${n.sh} mm) • doluluk: ${occ.join('%, ')}%`;
+  const hMm = Math.round((n.sheets[0] ? n.sheets[0].items[0]?.h : n.d.heightCm * 10) || 0);
+  box.textContent = `${n.total} harf • ${n.sheets.length} levha (${n.sw}×${n.sh} mm) • harf yüksekliği ${hMm} mm (ölçü korunur) • doluluk: ${occ.join('%, ')}%`;
 }
 
 function exportNestSvg() {
@@ -3136,7 +3147,8 @@ function exportNestSvg() {
   if (info) {
     info.style.display = 'block';
     info.className = 'alert-box ok';
-    info.textContent = `Levha yerleşimi indirildi: ${n.sheets.length} levha, ${n.total} harf. Kırmızı = kesim hattı, mavi = levha kenarı (1:1 mm).`;
+    const oz = n.oversize.length ? ` Sığmayan ${n.oversize.length} harf dosyaya EKLENMEDİ (küçültme yapılmaz): ${n.oversize.map(o => o.ch).join(', ')}.` : '';
+    info.textContent = `Levha yerleşimi indirildi: ${n.sheets.length} levha, ${n.total - n.oversize.length} harf. Kırmızı = kesim hattı, mavi = levha kenarı (1:1 mm).${oz}`;
   }
 }
 
