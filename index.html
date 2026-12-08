@@ -126,6 +126,11 @@ html, body {
   display: inline-flex; align-items: center; justify-content: center;
 }
 .card-hint { font-size: 11px; color: var(--muted); }
+.group-title {
+  font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+  color: var(--cyan); margin: 16px 2px 8px; padding-left: 8px;
+  border-left: 3px solid var(--cyan);
+}
 
 /* Grid Sistemleri */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -756,6 +761,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <!-- SAĞ: HARF TASARIMI, ÖZELLİK ANAHTARLARI, PARAMETRELER -->
       <div>
         <!-- Harf Tasarımı: LetterMaker mantığı, simgeli hazır stiller -->
+        <div class="group-title">Metin & Tipografi</div>
         <div class="card no-print" id="cardText">
           <div class="card-head">
             <div class="card-title"><span class="step-num">2</span> Metin, Tipografi & Dosya Girişi</div>
@@ -812,6 +818,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 2B: Letramaker Uyumlu 3D Model & Baskı Parametreleri -->
+        <div class="group-title">3D Model & Baskı (Letramaker)</div>
         <div class="card no-print" id="cardLetra">
           <div class="card-head">
             <div class="card-title"><span class="step-num">2B</span> Letramaker Uyumlu 3D Model & Baskı</div>
@@ -864,6 +871,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 3: Boyut, Et Kalınlığı & Renkler -->
+        <div class="group-title">Stil & Kesit</div>
         <div class="card" id="cardStyle">
           <div class="card-head">
             <div class="card-title">
@@ -936,6 +944,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- Kasa Mimarisi: 12 endüstriyel kutu harf tipi -->
+        <div class="group-title">Boyut & Renk</div>
         <div class="card no-print" id="cardSize">
           <div class="card-head">
             <div class="card-title"><span class="step-num">3</span> Boyut, Et Kalınlığı & Renk</div>
@@ -1082,6 +1091,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
        SEKME 2: ORCA DİLİMLEYİCİ & ÜRETİM DOSYALARI
        BÖLÜM-URETIM
   ======================================================================== -->
+        <div class="group-title">Kasa & Montaj</div>
         <div class="card no-print" id="cardCase">
           <div class="card-head">
             <div class="card-title">
@@ -1096,7 +1106,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
-        <div class="card no-print" id="cardMount">
+
           <div class="card-head">
             <div class="card-title"><span class="step-num">4</span> Kapak, LED & Montaj Donanımı</div>
             <span class="card-hint">İç Yapı & Kablo</span>
@@ -1146,6 +1156,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 5: Gövde Profili, Yüzey Deseni & Kapak Donanımı -->
+        <div class="group-title">Görünüm & Ön İzleme</div>
         <div class="card" id="cardFlags">
           <div class="card-head">
             <div class="card-title">
@@ -1179,6 +1190,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <button type="button" class="step-pill" onclick="jumpToStep(this,'assemblyCard')">Montaj</button>
     </nav>
     <!-- KART 1: Orca Slicer Tabla & Parça Yerleşim Önizlemesi -->
+    <div class="group-title">Tabla Yerleşimi</div>
     <div class="card" id="bedCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">1</span> Orca Slicer Tabla Yerleşimi & Parça Bölme</div>
@@ -1331,6 +1343,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
     </div>
 
     <!-- KART 2: Gerçek İçi Boş Kabuk (Hollow) STL, ZIP .3MF, SVG & DXF Üretimi -->
+    <div class="group-title">Üretim Dosyaları</div>
     <div class="card" id="cutCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">2</span> Gerçek Üretim Dosyaları (STL / ZIP .3MF / SVG / DXF)</div>
@@ -1354,6 +1367,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div id="exportInfoBox" class="alert-box ok" style="display:none;"></div>
     </div>
 
+    <div class="group-title">Montaj & PRO</div>
     <div class="card" id="assemblyCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">3</span> Montaj & Donanım</div>
