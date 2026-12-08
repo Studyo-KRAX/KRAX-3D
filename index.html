@@ -1348,9 +1348,22 @@ body.light .quote-paper { border: 1px solid var(--border); }
     <div class="card" id="assemblyCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">3</span> Montaj & Donanım</div>
-        <span class="card-hint">Montaj parametreleri Tasarım sekmesindeki karttan yönetilir</span>
+        <span class="card-hint">Özet ve kısayol</span>
       </div>
-      <div class="alert-box ok">Ayak, vida boyutu, birleştirici kuşak ve duvar halkası ayarları "Tasarım" sekmesindeki Montaj kartından değiştirilir; burada yalnızca üretim dosyaları ve tabla yerleşimi görüntülenir.</div>
+      <div id="assemblyInfo" class="alert-box ok">Montaj bilgisi hesaplanıyor...</div>
+      <div class="grid-2" style="margin-top:6px;">
+        <button type="button" class="btn btn-secondary" onclick="switchTab('tab-tasarim'); setTimeout(()=>{$('cardMount').scrollIntoView({behavior:'smooth',block:'center'});},120)">Montaj Kartına Git</button>
+        <button type="button" class="btn btn-secondary" onclick="exportMountPdf()">Montaj Şablonu (PDF)</button>
+      </div>
+    </div>
+
+    <div class="card" id="proCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">★</span> PRO / Hesap Kilidi</div>
+        <span class="card-hint">Gelişmiş export ve tam ZIP</span>
+      </div>
+      <label class="switch-row"><span>PRO Modu (tam export, 3MF, montaj PDF açık)</span><input type="checkbox" id="inpProMode" onchange="updateProLock()"><i class="switch-ui"></i></label>
+      <div id="proInfo" class="alert-box ok" style="margin-top:6px;">PRO kapalı: temel exportlar açık, tam ZIP ve 3MF kilitli.</div>
     </div>
   </section>
 
@@ -1869,8 +1882,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.10';
-const SW_CACHE = 'krax-3d-v38';
+const APP_VERSION = '2.13.11';
+const SW_CACHE = 'krax-3d-v39';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2598,6 +2611,8 @@ function onDesignChanged() {
   updatePatternHint();
   syncCaseHighlight();
   updateModelDimsCard();
+  updateAssemblyCard();
+  updateProLock();
   scheduleRecalc();
   schedulePersist();
 }
@@ -3551,6 +3566,21 @@ function setScenario(sc, btn) {
   persistState();
 }
 
+function isPro() { return $('inpProMode') ? $('inpProMode').checked : false; }
+function updateProLock() {
+  const info = $('proInfo');
+  if (!info) return;
+  if (isPro()) { info.className = 'alert-box ok'; info.textContent = 'PRO açık: tam ZIP, 3MF ve montaj PDF aktif.'; }
+  else { info.className = 'alert-box warn'; info.textContent = 'PRO kapalı: temel exportlar açık, tam ZIP ve 3MF kilitli.'; }
+}
+function updateAssemblyCard() {
+  const info = $('assemblyInfo');
+  if (!info) return;
+  const d = getDesign();
+  const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  info.textContent = `Montaj: ${d.mountType || 'stud'} • Ayak: ${d.feetCount || 0} • Vida: ${d.screwSize || 'M6'} • Kasa: ${ct.name} • Bitiş: ${d.finishType || 'mat'}.`;
+}
+
 function recalcAll() {
   const d = getDesign();
   const customBed = numVal('inpCustomBed', 0);
@@ -4286,6 +4316,7 @@ function buildZipBlob(files) {
 }
 
 function exportRealZip3mf() {
+  if (!isPro()) { alert('Gerçek ZIP .3MF PRO modunda açıktır. PRO / Hesap Kilidi kartından PRO Modunu açın.'); return; }
   const d = getDesign();
   const tris = generateHollowChannelTriangles();
   const vMap = new Map(), verts = [], triXml = [];
@@ -4479,6 +4510,7 @@ function exportCncDxf() {
 
 /* Tam export: tüm üretim dosyalarını klasör yapılı tek ZIP'te toplar */
 function exportFullZip() {
+  if (!isPro()) { alert('Tam export ZIP PRO modunda açıktır. PRO / Hesap Kilidi kartından PRO Modunu açın.'); return; }
   const d = getDesign();
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const files = [];
