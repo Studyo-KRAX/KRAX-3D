@@ -119,3 +119,7 @@ Müşteri talebi
 → Montaj
 → LED / kablo
 → Teslim
+
+## Otomatik Fonksiyon ve Regresyon Testi (Zorunlu Kontrol)
+
+`index.html` veya uygulama mantığında yapılan her değişiklikten sonra yalnızca değişen kısmı değil; mevcut **ASES maliyet hesaplamalarını, arayüz kartlarını, 3D sahne/kesit/ölçüm görünümlerini, localStorage yedekleme-geri yükleme akışını ve PDF/vitrin fonksiyonlarını** uçtan uca test et. Değişiklik mevcut bir hesaplamayı veya kartı bozuyorsa (NaN, tanımsız değer, taşma veya tıklama hatası) yeni adıma geçmeden önce anında düzelt ve her yanıtın sonunda **"Doğrulama Özeti"** başlığıyla test edilen modüllerin durumunu (Başarılı / Hatalı) raporla. Hatalı olanları ise düzelt.

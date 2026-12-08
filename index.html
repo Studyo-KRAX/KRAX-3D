@@ -244,7 +244,7 @@ body.light .case-tile { background: rgba(255,255,255,0.9); border-color: rgba(15
   background: radial-gradient(circle at 50% 35%, #172234 0%, #090d14 100%);
   touch-action: none;
 }
-@media (min-width: 768px) { .stage-box { height: 380px; } }
+@media (min-width: 768px) { .stage-box { height: 560px; } }
 .stage-box.day-mode {
   background: radial-gradient(circle at 50% 25%, #e2e8f0 0%, #94a3b8 100%);
 }
@@ -441,7 +441,7 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   box-shadow: 0 12px 30px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.13);
 }
 .stage-box { height: clamp(190px, 38vh, 320px); }
-@media (min-width: 768px) { .stage-box { height: clamp(250px, 44vh, 360px); } }
+@media (min-width: 768px) { .stage-box { height: clamp(420px, 62vh, 640px); } }
 @media (max-height: 560px) {
   .stage-box { height: clamp(150px, 34vh, 220px); }
   .stage-meta, .orca-legend { display: none; }
@@ -458,13 +458,20 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 .vc-face text { fill: #cbd5e1; font-size: 9px; font-weight: 800; text-anchor: middle; pointer-events: none; font-family: Inter, sans-serif; }
 .vc-corner { fill: #00e5ff; opacity: 0.6; cursor: pointer; stroke: #04121b; stroke-width: 1.4; }
 .vc-corner:hover { opacity: 1; }
-.vc-home { width: 28px; height: 24px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,23,36,0.9); color: #e2e8f0; display: grid; place-items: center; cursor: pointer; padding: 0; }
-.vc-home svg { fill: currentColor; }
+.vc-home { width: 46px; height: 40px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,23,36,0.9); color: #e2e8f0; display: grid; place-items: center; cursor: pointer; padding: 0; z-index: 5; }
+.vc-home svg { fill: currentColor; width: 24px; height: 24px; }
 .stage-layer-pill {
   position: absolute; left: 6px; bottom: 6px; z-index: 3;
   background: rgba(11,15,23,0.85); border: 1px solid rgba(255,255,255,0.18);
   border-radius: 7px; padding: 3px 7px; font-size: 10px; font-weight: 700; color: #cbd5e1;
 }
+.stage-dims {
+  position: absolute; right: 6px; bottom: 6px; z-index: 3;
+  background: rgba(11,15,23,0.85); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 7px; padding: 3px 7px; font-size: 10px; font-weight: 700; color: #cbd5e1;
+}
+.stage-box.day-mode .stage-layer-pill,
+.stage-box.day-mode .stage-dims { background: rgba(255,255,255,0.85); color: #0f172a; border-color: rgba(15,23,42,0.18); }
 .stage-exit { display: none; position: absolute; top: 8px; left: 8px; z-index: 6; background: rgba(11,15,23,0.9); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .stage-box.full .stage-exit { display: block; }
 
@@ -510,7 +517,7 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   .card.preview-card .card-head { margin-bottom: 5px; padding-bottom: 5px; }
   .card.preview-card .card-title { font-size: 12px; }
   .card.preview-card .icon-btn { padding: 4px 7px; font-size: 10.5px; }
-  .stage-box { height: clamp(110px, 28vh, 180px); }
+  .stage-box { height: clamp(150px, 30vh, 240px); }
   .stage-toolbar { gap: 3px; margin-top: 6px; }
   .tool-btn { width: 28px; height: 26px; border-radius: 7px; }
   .tool-btn svg { width: 14px; height: 14px; }
@@ -526,7 +533,7 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   .card.preview-card .card-head { margin-bottom: 6px; padding-bottom: 6px; }
   .card.preview-card .card-title { font-size: 12px; }
   .card.preview-card .icon-btn { padding: 4px 7px; font-size: 10.5px; }
-  .stage-box { height: clamp(108px, 20vh, 165px); }
+  .stage-box { height: clamp(140px, 26vh, 220px); }
   .stage-toolbar { gap: 3px; margin-top: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .stage-toolbar::-webkit-scrollbar { display: none; }
   .stage-toolbar .tool-btn { width: 29px; height: 27px; flex: 0 0 auto; border-radius: 7px; }
@@ -651,6 +658,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
             </div>
 
             <div class="stage-layer-pill" id="layerPill">Katman 300 / 300 · 60.0 mm</div>
+            <div class="stage-dims" id="previewDims">G: 120 cm · Y: 30 cm · D: 6 cm</div>
           </div>
 
           <!-- Ön izleme araç çubuğu: tuvalin üstünde değil, altında -->
@@ -708,6 +716,24 @@ body.light .quote-paper { border: 1px solid var(--border); }
             <span id="hudLedText">LED: 24 Modül (28.8W)</span>
           </div>
           <div id="designWarnings"></div>
+        </div>
+
+        <!-- Canlı kesit kartı (LetraMaker tarzı) -->
+        <div class="card" id="crossSectionCard" style="margin-top:10px;">
+          <div class="card-head">
+            <div class="card-title"><span class="step-num">K</span> Canlı Kesit & Görünüm</div>
+          </div>
+          <div id="crossSectionBody" style="font-size:12px;line-height:1.6;color:var(--text);"></div>
+          <div style="margin-top:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:11px;" id="viewSwitches">
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="orca" onchange="setFlag('orca',this.checked)"> Katman</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="led" onchange="setFlag('led',this.checked)"> LED</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"> Kesit</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"> Patlat</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="dims" onchange="setFlag('dims',this.checked)"> Ölçü</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"> Döndür</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="day" onchange="setFlag('day',this.checked)"> Gündüz</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="grid" onchange="setFlag('grid',this.checked)"> Izgara</label>
+          </div>
         </div>
 
         <nav class="step-strip" aria-label="Tasarım adımları">
@@ -826,7 +852,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
             <label class="switch-row"><span>Kesit</span><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><i class="switch-ui"></i></label>
             <label class="switch-row"><span>Patlatma</span><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><i class="switch-ui"></i></label>
             <label class="switch-row"><span>Otomatik döndürme</span><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" checked onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
           </div>
         </div>
 
@@ -1768,8 +1794,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.0';
-const SW_CACHE = 'krax-3d-v28';
+const APP_VERSION = '2.13.2';
+const SW_CACHE = 'krax-3d-v30';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1792,6 +1818,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.13.2 — Masaüstü ön izleme büyütüldü; canlı kesit kartı ve görünüm anahtarları eklendi; teklif PDF\'ine ürün fotoğrafı eklendi; başlangıç görünümü (home) ikonu büyütüldü.',
   '2.13.0 — Hazır Neon LED ile Neon Flex görsel olarak ayrıldı: hazır neon kanalı daha derin (14 mm vs 6 mm), dar lip bandı (1 hücre vs 2), ön çerçeve (bezel) STL/DXF katmanı ve ön izlemede iç içe çerçeve çizgisi; tolerans 0.4 mm.',
   '2.12.0 — Harf stili kartları artık gövde mimarisini de kuruyor: Neon Flex seçilince neon kanal tipi, Akrilik Yüz seçilince önden geçmeli, Organik seçilince arkası açık gövde otomatik geliyor.',
   '2.12.0 — “Hazır Neon LED” stili ve 13. kasa tipi eklendi: hazır neon modül için ön çerçeve kanalı, kanal hattı ön izlemede parlayan neon çizgisi olarak görünüyor.',
@@ -1862,9 +1889,9 @@ const appState = {
   pin: '1453',
   pendingAction: null,
   scenario: 'base',
-  cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: false },
+  cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: true },
   flags: { spin: false, led: true, explode: false, section: false, orca: true, dims: true,
-           plate: true, grid: true, cap: true, shadow: true, day: false },
+           plate: true, grid: true, cap: true, shadow: true, day: true },
   jobs: [],
   activeJobId: null,
   supaUrl: '',
@@ -3190,6 +3217,32 @@ function updatePreviewMeta() {
   }
   const lbl = $('orcaLayerLabel');
   if (lbl) lbl.textContent = `Katman: ${cur} / ${total} (${(d.depthMm * pct).toFixed(1)} mm)`;
+  const dims = $('previewDims');
+  if (dims) dims.textContent = `G: ${d.widthCm} cm · Y: ${d.heightCm} cm · D: ${(d.depthMm/10).toFixed(1)} cm`;
+  updateCrossSectionCard();
+}
+
+function updateCrossSectionCard() {
+  const box = $('crossSectionBody');
+  if (!box) return;
+  const d = getDesign();
+  const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  const total = totalLayerCount();
+  const pct = visibleLayerRatio();
+  const cur = Math.max(1, Math.round(total * pct));
+  const h = (d.depthMm * pct).toFixed(1);
+  const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
+  const lines = [];
+  lines.push(`<strong>${esc(d.text)}</strong> · ${d.widthCm} × ${d.heightCm} cm`);
+  lines.push(`Kasa: ${esc(ct.code)} · ${esc(ct.name)} (derinlik ${d.depthMm} mm)`);
+  lines.push(`Katman: ${cur} / ${total} · yükseklik ${h} mm · katman ${layerH} mm`);
+  lines.push(`Duvar: ${d.wallMm} mm · Ön yüz: ${d.faceMm} mm · Tolerans: ${ct.tolerance} mm`);
+  if (ct.groove) lines.push(`Kanal: ${ct.channelDepth} mm · lip ${ct.lipBand} hücre${ct.frame ? ' · ön çerçeve açık' : ''}`);
+  if (ct.halo) lines.push('Ters ışık halesi (halo) açık');
+  if (ct.perforated) lines.push('Dantelli yan duvar (delikli)');
+  if (ct.supports) lines.push(`Destek tırnağı: ${ct.supports} adet`);
+  lines.push(`LED: ${appState.calc && appState.calc.ledMods ? appState.calc.ledMods : '-'} modül`);
+  box.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
 }
 
 /* --- ORCA TABLA YERLEŞİMİ (gerçek yerleştirme) --- */
@@ -4279,10 +4332,12 @@ function renderQuote() {
   const deliv = $('inpDelivery').value || '5 - 7 İş Günü';
   const note = $('inpNote').value || '';
   const fil = (FILAMENTS[$('inpFilament').value] || {}).name || 'ASA';
+  let sceneImg = '';
+  try { sceneImg = `<img src="${cadCanvas.toDataURL('image/png')}" alt="Ürün" style="max-width:160px;max-height:120px;border:1px solid #cbd5e1;border-radius:6px;">`; } catch (e) { sceneImg = ''; }
   $('quotePaper').innerHTML = `
     <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;gap:8px;">
       <div><h2>KRAX 3D TABELA & ÜRETİM SİSTEMLERİ</h2><div style="font-size:11px;color:#475569;">Endüstriyel 3D Kutu Harf, LED Aydınlatma & Özel Üretim</div></div>
-      <div style="text-align:right;font-size:11px;"><strong>Tarih:</strong> ${fmtDate(new Date())}<br><strong>Teklif No:</strong> KRX-${Date.now().toString().slice(-5)}</div>
+      <div style="text-align:right;font-size:11px;">${sceneImg}<br><strong>Tarih:</strong> ${fmtDate(new Date())}<br><strong>Teklif No:</strong> KRX-${Date.now().toString().slice(-5)}</div>
     </div>
     <div style="margin-bottom:10px;"><strong>Sayın / Firma:</strong> ${esc(client)} &nbsp;|&nbsp; <strong>Teslimat:</strong> ${esc(deliv)}</div>
     <table>
@@ -4756,6 +4811,9 @@ window.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
   restoreState();
+  appState.flags.day = appState.cam.day;
+  syncFlagUI('day');
+  const _sb = $('stageBox'); if (_sb) _sb.classList.toggle('day-mode', appState.cam.day);
   const qp = new URLSearchParams(window.location.search).get('vitrin');
   if (qp) {
     try {
