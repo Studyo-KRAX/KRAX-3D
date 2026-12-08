@@ -845,6 +845,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <input type="number" id="inpClearance" inputmode="decimal" min="0" max="1" step="0.01" value="0.10" oninput="onDesignChanged()">
             </div>
             <label class="switch-row"><span>Lining</span><input type="checkbox" id="inpLining" onchange="onDesignChanged()"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Draw Köprüsü</span><input type="checkbox" id="inpDrawBridge" onchange="onDesignChanged()"><i class="switch-ui"></i></label>
             <div class="field">
               <label>Parça Rengi</label>
               <input type="color" id="inpPieceColor" value="#00e5ff" oninput="onDesignChanged()">
@@ -1845,8 +1846,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.7';
-const SW_CACHE = 'krax-3d-v35';
+const APP_VERSION = '2.13.8';
+const SW_CACHE = 'krax-3d-v36';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2480,6 +2481,7 @@ function getDesign() {
     acrylicThickMm: clamp(numVal('inpAcrylicThick', 3.0), 1, 8),
     clearanceMm: clamp(numVal('inpClearance', 0.10), 0, 1),
     lining: $('inpLining') ? $('inpLining').checked : false,
+    drawBridge: $('inpDrawBridge') ? $('inpDrawBridge').checked : false,
     pieceColor: $('inpPieceColor') ? $('inpPieceColor').value : '#00e5ff',
     ledSpacing: clamp(numVal('inpLedSpacing', 12), 4, 40),
     ledWattEach: clamp(numVal('inpLedWatt', 1.2), 0.24, 3)
@@ -3379,6 +3381,7 @@ function updateCrossSectionCard() {
   if (ct.supports) lines.push(`Destek tırnağı: ${ct.supports} adet`);
   lines.push(`Birleştirme: ${d.jointType === 'dovetail' ? 'Kırlangıç + pim' : d.jointType === 'pin' ? 'Silindirik pim' : 'Bindirme kanallı'}`);
   lines.push(`Baskı sırası: ${d.printOrder === 'object' ? 'Nesne nesne' : 'Katman katman'}`);
+  lines.push(`Taban: ${d.baseThickMm} mm · Akrilik: ${d.acrylicThickMm} mm · Clearance: ${d.clearanceMm.toFixed(2)} mm${d.lining ? ' · Lining' : ''} · Back: ${d.backMode === 'separate' ? 'Ayrı' : 'Birlikte'}${d.drawBridge ? ' · Draw köprüsü' : ''}`);
   lines.push(`LED: ${appState.calc && appState.calc.ledMods ? appState.calc.ledMods : '-'} modül`);
   box.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
 }
@@ -3394,7 +3397,7 @@ function updateModelDimsCard() {
   if ($('inpModelX')) $('inpModelX').value = x;
   if ($('inpModelY')) $('inpModelY').value = y;
   if ($('inpModelZ')) $('inpModelZ').value = z;
-  box.textContent = `Model: ${x} × ${y} × ${z} mm · Toplam yükseklik: ${total} mm · Back: ${d.backMode === 'separate' ? 'Ayrı' : 'Harfle birlikte'} · Clearance: ${d.clearanceMm.toFixed(2)} mm${d.lining ? ' · Lining açık' : ''}`;
+  box.textContent = `Model: ${x} × ${y} × ${z} mm · Toplam yükseklik: ${total} mm · Back: ${d.backMode === 'separate' ? 'Ayrı' : 'Harfle birlikte'} · Clearance: ${d.clearanceMm.toFixed(2)} mm${d.lining ? ' · Lining açık' : ''} · Parça rengi: ${d.pieceColor}`;
   box.className = 'alert-box ok';
 }
 
@@ -3541,9 +3544,17 @@ function recalcAll() {
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const caseBackVolCm3 = ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) * Math.max(0, numVal('inpCaseBackFill', CALIB.caseBackFill)) : 0;
   const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * Math.max(0, numVal('inpSupportFill', CALIB.supportFill)) * (Math.max(6, d.heightCm * 0.3) / 10);
-  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3 + jointExtraCm3) * fil.density);
+  /* Letramaker uyumlu ek parametreler: taban plakası, akrilik panel, clearance, back modu, lining */
+  const basePlateVolCm3 = geo.areaCm2 * (d.baseThickMm / 10);
+  const acrylicPanelVolCm3 = geo.areaCm2 * (d.acrylicThickMm / 10) * (ct.groove ? 0.35 : 1.0);
+  const separateBackVolCm3 = d.backMode === 'separate' && ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) : 0;
+  const liningVolCm3 = d.lining ? (geo.perimeterCm * (d.depthMm / 10) * 0.12) : 0;
+  const clearanceFactor = 1 + Math.max(0, d.clearanceMm);
+  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3 + jointExtraCm3 + basePlateVolCm3 + acrylicPanelVolCm3 + separateBackVolCm3 + liningVolCm3) * fil.density * clearanceFactor);
   /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit */
   if (d.belt) netGramSet += Math.round((d.widthCm * 10 * 6 * d.wallMm) / 1000 * fil.density);
+  /* Draw köprüsü: harfler arası montaj köprüsü ek malzeme */
+  if (d.drawBridge) netGramSet += Math.round(charCount * 2.4 * (d.wallMm / 10) * fil.density);
   /* Nesne nesne baskıda ek hazırlık/temizlik firei */
   if (d.printOrder === 'object') netGramSet += Math.round(netGramSet * 0.03);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
@@ -3705,6 +3716,8 @@ function recalcAll() {
   appState.calc = {
     caseType: d.caseType,
     geo, purgeGrams, cPlexi, cPurge,
+    backMode: d.backMode, baseThickMm: d.baseThickMm, acrylicThickMm: d.acrylicThickMm,
+    clearanceMm: d.clearanceMm, lining: d.lining, drawBridge: d.drawBridge, pieceColor: d.pieceColor,
     partsPerChar, totalPlates, platesPerSet, netGramSet, hoursSet, ledMods, ledWatts, desi,
     unitCost, totalCost, netSaleUnit, unitCommission, grossSaleUnit, totalSaleGross,
     netProfit, marginPct, qty, jobQty: d.qty,
@@ -4269,7 +4282,18 @@ function buildCaseCutFeatures(d) {
   const cellW = (d.widthCm * 10) / g.gW;
   const cellH = (d.heightCm * 10) / g.gH;
   const inner = (x, y) => g.filled(x, y) && g.filled(x - 1, y) && g.filled(x + 1, y) && g.filled(x, y - 1) && g.filled(x, y + 1);
-  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [], cerceve: [], joint: [], order: [] };
+  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [], cerceve: [], joint: [], order: [], base: [], akrilik: [], lining: [], bridge: [] };
+
+  /* Letramaker uyumlu ek katmanlar: taban plakası, akrilik panel ve lining */
+  const outerSegs = buildOutlineSegments(d);
+  out.base = outerSegs.map(s => [s[0], s[1], s[2], s[3]]);
+  const hasPlexi = !((CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).groove);
+  if (hasPlexi) out.akrilik = outerSegs.map(s => [s[0] + d.clearanceMm, s[1] + d.clearanceMm, s[2] + d.clearanceMm, s[3] + d.clearanceMm]);
+  if (d.lining) {
+    const w = d.widthCm * 10, h = d.heightCm * 10;
+    const inset = 2;
+    out.lining.push([inset, inset, w - inset, inset], [w - inset, inset, w - inset, h - inset], [w - inset, h - inset, inset, h - inset], [inset, h - inset, inset, inset]);
+  }
 
   if (cast.supports > 0) {
     const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
@@ -4323,6 +4347,15 @@ function buildCaseCutFeatures(d) {
   /* Baskı sırası DXF izi */
   if (d.printOrder === 'object') {
     out.order.push([jw*0.8, jh*0.8, jw*0.95, jh*0.8], [jw*0.95, jh*0.8, jw*0.95, jh*0.95], [jw*0.95, jh*0.95, jw*0.8, jh*0.95], [jw*0.8, jh*0.95, jw*0.8, jh*0.8]);
+  }
+  /* Draw köprüsü: harfler arası montaj köprüsü izi */
+  if (d.drawBridge) {
+    const n = Math.max(2, charCount);
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = (jw / n) * (i + 0.5), y0 = jh * 0.5;
+      const x1 = (jw / n) * (i + 1.5), y1 = jh * 0.5;
+      out.bridge.push([x0, y0, x1, y1], [x0, y0 - 3, x0, y0 + 3], [x1, y1 - 3, x1, y1 + 3]);
+    }
   }
 
   return out;
@@ -4381,6 +4414,10 @@ function exportCncDxf() {
   feat.cerceve.forEach(s => dxfLine('CERCEVE', s));
   feat.joint.forEach(s => dxfLine('JOINT', s));
   feat.order.forEach(s => dxfLine('BASKI', s));
+  feat.bridge.forEach(s => dxfLine('BRIDGE', s));
+  feat.base.forEach(s => dxfLine('BASE', s));
+  feat.akrilik.forEach(s => dxfLine('AKRILIK', s));
+  feat.lining.forEach(s => dxfLine('LINING', s));
   feat.delik.forEach(c => lines.push('0', 'CIRCLE', '8', 'DELIK', '10', c[0].toFixed(2), '20', c[1].toFixed(2), '30', '0', '40', c[2].toFixed(2)));
   lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
     '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
