@@ -1869,8 +1869,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.9';
-const SW_CACHE = 'krax-3d-v37';
+const APP_VERSION = '2.13.10';
+const SW_CACHE = 'krax-3d-v38';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2998,6 +2998,25 @@ function draw3DScene() {
   }
 
   drawCaseFront(d, cx, cy, sc, z0, gap);
+
+  /* Draw köprüsü: harfler arası montaj köprüsü (altta yatay şerit) */
+  if (d.drawBridge) {
+    const bridgeY = groundY - 1.5;
+    const bridgeZ = z0;
+    const x0 = -d.widthCm * 0.5, x1 = d.widthCm * 0.5;
+    const a = proj(x0, bridgeY, bridgeZ, cx, cy, sc);
+    const b = proj(x1, bridgeY, bridgeZ, cx, cy, sc);
+    const c = proj(x1, bridgeY - 1.2, bridgeZ, cx, cy, sc);
+    const e = proj(x0, bridgeY - 1.2, bridgeZ, cx, cy, sc);
+    cadCtx.save();
+    cadCtx.fillStyle = d.pieceColor || d.bodyColor;
+    cadCtx.globalAlpha = 0.85;
+    cadCtx.beginPath();
+    cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.lineTo(c.x, c.y); cadCtx.lineTo(e.x, e.y);
+    cadCtx.closePath();
+    cadCtx.fill();
+    cadCtx.restore();
+  }
 
   /* 5) İç LED modülleri */
   if (appState.flags.led && d.ledType !== 'none' && !appState.flags.section && (!appState.flags.orca || orcaPct > 0.98)) {
