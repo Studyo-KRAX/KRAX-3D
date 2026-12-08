@@ -1768,8 +1768,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.12.0';
-const SW_CACHE = 'krax-3d-v27';
+const APP_VERSION = '2.13.0';
+const SW_CACHE = 'krax-3d-v28';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1792,6 +1792,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.13.0 — Hazır Neon LED ile Neon Flex görsel olarak ayrıldı: hazır neon kanalı daha derin (14 mm vs 6 mm), dar lip bandı (1 hücre vs 2), ön çerçeve (bezel) STL/DXF katmanı ve ön izlemede iç içe çerçeve çizgisi; tolerans 0.4 mm.',
   '2.12.0 — Harf stili kartları artık gövde mimarisini de kuruyor: Neon Flex seçilince neon kanal tipi, Akrilik Yüz seçilince önden geçmeli, Organik seçilince arkası açık gövde otomatik geliyor.',
   '2.12.0 — “Hazır Neon LED” stili ve 13. kasa tipi eklendi: hazır neon modül için ön çerçeve kanalı, kanal hattı ön izlemede parlayan neon çizgisi olarak görünüyor.',
   '2.12.0 — Üst başlığa logo geri geldi; ön izleme araçlarına okunur etiketler eklendi ve Kalibrasyon kartına “Varsayılan Katsayılara Dön” düğmesi kondu.',
@@ -2113,8 +2114,8 @@ const CASE_TYPES = {
   printFace:   { code: 'H', name: 'Ön Yüz 3D',          desc: 'Pleksi yerine 3D baskı yüz',         backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
   doubleLed:   { code: 'I', name: 'Çift Yönlü LED',     desc: 'Ön + arka iki ışık hattı',           backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 2, tolerance: 0.25 },
   curva:       { code: 'J', name: 'Bombeli (Curva)',    desc: 'Kavisli ön yüz',                     backMm: 1.8, supports: 0, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.3, profile: 'bulge' },
-  neon2g:      { code: 'K', name: 'Neon Kanal 2G',      desc: 'Silikon neon için ön kanal',         backMm: 2.0, supports: 0, cap: 'rimless',  led: 'neon',   strips: 1, tolerance: 0.3, groove: true },
-  neonReady:   { code: 'M', name: 'Hazır Neon LED',     desc: 'Hazır neon modül için ön çerçeve kanalı', backMm: 1.8, supports: 0, cap: 'rimless', led: 'neon',  strips: 1, tolerance: 0.3, groove: true, readyNeon: true },
+  neon2g:      { code: 'K', name: 'Neon Kanal 2G',      desc: 'Silikon neon için ön kanal',         backMm: 2.0, supports: 0, cap: 'rimless',  led: 'neon',   strips: 1, tolerance: 0.3, groove: true, channelDepth: 6,  lipBand: 2, frame: false },
+  neonReady:   { code: 'M', name: 'Hazır Neon LED',     desc: 'Hazır neon modül için ön çerçeve kanalı', backMm: 1.5, supports: 0, cap: 'rimless', led: 'neon',  strips: 1, tolerance: 0.4, groove: true, channelDepth: 14, lipBand: 1, frame: true, frameDepth: 3.0, readyNeon: true },
   rendada:     { code: 'L', name: 'Dantelli Duvar',     desc: 'Yan duvar delikli desen',            backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25, perforated: true }
 };
 
@@ -2145,9 +2146,10 @@ function caseIcon(id) {
       `<rect x="8" y="6" width="4.2" height="4.5" rx="1" fill="${A}"/><rect x="23.8" y="6" width="4.2" height="4.5" rx="1" fill="${A}"/>` +
       `<path d="M13.6 8.2h8.8" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`;
     case 'neonReady': return walls + back +
-      `<rect x="8" y="5.6" width="20" height="3.4" rx="1" fill="${B}"/>` +
-      `<path d="M10.4 10.4h15.2" stroke="#ff2d78" stroke-width="3" stroke-linecap="round"/>` +
-      `<path d="M8 14h20" stroke="${W}" stroke-width="1.2" opacity="0.7"/>`;
+      `<rect x="7" y="4.6" width="22" height="5.2" rx="1.2" fill="${B}"/>` +
+      `<rect x="9" y="5.6" width="18" height="3.2" rx="0.8" fill="#0b0f17"/>` +
+      `<path d="M10.2 10.6h15.6" stroke="#ff2d78" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<path d="M7.5 12.8h21" stroke="${W}" stroke-width="1.4" opacity="0.8"/>`;
     case 'rendada':  return walls + front + back + led() +
       `<circle cx="9.6" cy="13" r="1.1" fill="#0b0f17"/><circle cx="9.6" cy="18" r="1.1" fill="#0b0f17"/><circle cx="9.6" cy="23" r="1.1" fill="#0b0f17"/>` +
       `<circle cx="26.4" cy="13" r="1.1" fill="#0b0f17"/><circle cx="26.4" cy="18" r="1.1" fill="#0b0f17"/><circle cx="26.4" cy="23" r="1.1" fill="#0b0f17"/>`;
@@ -2984,16 +2986,27 @@ function drawCaseFront(d, cx, cy, sc, z0, gap) {
 
   /* Neon kanal: ön yüzde parlayan neon hattı (stil değişimi gözle görünür) */
   if (t.groove && appState.flags.led && (!appState.flags.orca || visibleLayerRatio() > 0.98)) {
-    const zN = z0 + (d.depthMm / 10) * 0.98 + gap;
+    /* Hazır Neon LED: kanal daha derin ve ön çerçeve ile ayırt edilir */
+    const zChannel = t.readyNeon ? z0 + (d.depthMm / 10) * 0.82 + gap : z0 + (d.depthMm / 10) * 0.98 + gap;
+    const zFrame = z0 + (d.depthMm / 10) * 0.98 + gap;
     const tube = t.readyNeon ? '#ff2d78' : (d.ledColor || '#ff2d78');
     cadCtx.save();
     cadCtx.shadowColor = tube;
     cadCtx.shadowBlur = appState.cam.day ? 7 : 24;
     cadCtx.globalAlpha = 0.96;
-    drawGlyphPlane(d, cx, cy, sc, zN, tube, { wireOnly: true });
+    drawGlyphPlane(d, cx, cy, sc, zChannel, tube, { wireOnly: true });
     cadCtx.shadowBlur = appState.cam.day ? 3 : 10;
-    drawGlyphPlane(d, cx, cy, sc, zN + 0.06, '#ffffff', { wireOnly: true, xScale: 1.002 });
+    drawGlyphPlane(d, cx, cy, sc, zChannel + 0.06, '#ffffff', { wireOnly: true, xScale: 1.002 });
     cadCtx.restore();
+    /* Hazır Neon LED: ön çerçeve (Neon Flex'te yok) */
+    if (t.readyNeon) {
+      cadCtx.save();
+      cadCtx.globalAlpha = 0.85;
+      cadCtx.shadowColor = '#94a3b8';
+      cadCtx.shadowBlur = appState.cam.day ? 2 : 6;
+      drawGlyphPlane(d, cx, cy, sc, zFrame + 0.12, '#94a3b8', { wireOnly: true, xScale: 1.012 });
+      cadCtx.restore();
+    }
   }
 
   if (t.strips === 2 && appState.flags.led && d.ledType !== 'none' && (!appState.flags.orca || visibleLayerRatio() > 0.98)) {
@@ -3750,12 +3763,14 @@ function generateHollowChannelTriangles() {
     const xm = (x + 0.5) * cellW, ym = (gH - y - 0.5) * cellH;
     return patternUnit('diamond', xm, ym, holeScale) > 0.74;
   };
+  const lipBand = cast.lipBand || 2;
   const isLip = (x, y) => {
     if (!neonChannel) return false;
     if (!filled(x, y) || isBoundary(x, y)) return false;
-    return !filled(x - 2, y) || !filled(x + 2, y) || !filled(x, y - 2) || !filled(x, y + 2);
+    const d2 = lipBand + 1;
+    return !filled(x - d2, y) || !filled(x + d2, y) || !filled(x, y - d2) || !filled(x, y + d2);
   };
-  const lipH = Math.min(d.depthMm, 6);
+  const lipH = Math.min(d.depthMm, cast.channelDepth || 6);
   /* Bombeli ön yüz: harfin dışına doğru incelen kubbe */
   const domeH = (x, y) => {
     const nx = (((x + 0.5) * cellW) / Math.max(1, d.widthCm * 10)) * 2 - 1;
@@ -3834,6 +3849,21 @@ function generateHollowChannelTriangles() {
           filled(x + 1, y) ? capAt(x + 1, y) : 0,
           filled(x, y - 1) ? capAt(x, y - 1) : 0,
           filled(x, y + 1) ? capAt(x, y + 1) : 0);
+      }
+    }
+  }
+
+  /* Hazır Neon LED ön çerçeve: kanal etrafında yükseltilmiş çerçeve (Neon Flex'ten ayırt edilsin) */
+  if (cast.frame && (partMode === 'body' || partMode === 'both')) {
+    const frameDepth = cast.frameDepth || 3;
+    for (let y = 0; y < gH; y++) {
+      for (let x = 0; x < gW; x++) {
+        if (!filled(x, y)) continue;
+        const isB = !filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1);
+        if (!isB) continue;
+        const x0 = x * cellW, x1 = (x + 1) * cellW;
+        const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
+        box(x0, x1, y0, y1, d.depthMm, d.depthMm + frameDepth, frameDepth, 0, 0, 0, 0);
       }
     }
   }
@@ -3992,7 +4022,7 @@ function buildCaseCutFeatures(d) {
   const cellW = (d.widthCm * 10) / g.gW;
   const cellH = (d.heightCm * 10) / g.gH;
   const inner = (x, y) => g.filled(x, y) && g.filled(x - 1, y) && g.filled(x + 1, y) && g.filled(x, y - 1) && g.filled(x, y + 1);
-  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [] };
+  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [], cerceve: [] };
 
   if (cast.supports > 0) {
     const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
@@ -4023,6 +4053,12 @@ function buildCaseCutFeatures(d) {
     if (cast.fit) out.pleksi = segs;
   }
 
+  /* Hazır Neon LED ön çerçeve: dış hat (Neon Flex kanalından ayırt edilsin) */
+  if (cast.frame) {
+    const boundaryTest = (x, y) => g.filled(x, y) && (!g.filled(x - 1, y) || !g.filled(x + 1, y) || !g.filled(x, y - 1) || !g.filled(x, y + 1));
+    out.cerceve = outlineSegmentsFrom(d, g, boundaryTest);
+  }
+
   if (d.caseType === 'curva') {
     out.kavis = outlineSegmentsFrom(d, g, (x, y) =>
       inner(x, y) && inner(x - 1, y) && inner(x + 1, y) && inner(x, y - 1) && inner(x, y + 1));
@@ -4043,6 +4079,7 @@ function exportLaserSvg() {
     feat.pleksi.length ? `<path d="${pathOf(feat.pleksi)}" stroke="#00a2ff" stroke-width="0.2"/>` : '',
     feat.neon.length ? `<path d="${pathOf(feat.neon)}" stroke="#ff00cc" stroke-width="0.3" stroke-dasharray="2,1"/>` : '',
     feat.kavis.length ? `<path d="${pathOf(feat.kavis)}" stroke="#00aa44" stroke-width="0.2" stroke-dasharray="4,2"/>` : '',
+    feat.cerceve.length ? `<path d="${pathOf(feat.cerceve)}" stroke="#00ccff" stroke-width="0.4"/>` : '',
     feat.destek.length ? `<path d="${pathOf(feat.destek)}" stroke="#ff8800" stroke-width="0.3"/>` : '',
     feat.delik.map(c => `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${c[2].toFixed(2)}" stroke="#ff0000" stroke-width="0.3"/>`).join('')
   ].join('');
@@ -4077,6 +4114,7 @@ function exportCncDxf() {
   feat.neon.forEach(s => dxfLine('NEON', s));
   feat.pleksi.forEach(s => dxfLine('PLEKSI', s));
   feat.kavis.forEach(s => dxfLine('KAVIS', s));
+  feat.cerceve.forEach(s => dxfLine('CERCEVE', s));
   feat.delik.forEach(c => lines.push('0', 'CIRCLE', '8', 'DELIK', '10', c[0].toFixed(2), '20', c[1].toFixed(2), '30', '0', '40', c[2].toFixed(2)));
   lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
     '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
