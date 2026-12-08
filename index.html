@@ -1662,8 +1662,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.6.0';
-const SW_CACHE = 'krax-3d-v21';
+const APP_VERSION = '2.7.0';
+const SW_CACHE = 'krax-3d-v22';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1677,6 +1677,11 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.7.0 — STL/3MF ve DXF/SVG artık kasa tipinin kendi geometrisini üretiyor: destek tırnakları gövdeye basılıyor, delikli duvarda gerçek boşluklar açılıyor.',
+  '2.7.0 — Neon Kanal 2G tipinde ön pleksi yerine iç dudak (kanal yuvası) basılıyor; kapak/tırnak çıktısı otomatik atlanıyor.',
+  '2.7.0 — Bombeli (Curva) tipinde ön yüz kubbe olarak yükseliyor (dıştan içe kalınlaşan kapak).',
+  '2.7.0 — DXF yeni katmanlar: DESTEK (tırnak), DELIK (duvar delikleri), NEON (kanal çizgisi), PLEKSI (geçmeli tiplerde toleranslı kesim), KAVIS (kubbe sınırı).',
+  '2.7.0 — Lazer SVG aynı özellikleri renkli katman olarak çiziyor; destek tırnakları DXF ve STL’de birebir aynı konumda.',
   '2.6.0 — 12 endüstriyel kasa mimarisi eklendi (Arka Kapaklı, Arkası Açık, Tek/Çift Destek, Arkadan/Önden Geçmeli, Ters Tava, Ön Yüz 3D, Çift LED, Bombeli, Neon Kanal 2G, Dantelli).',
   '2.6.0 — Her kasa tipi için 36×36 yan kesit ikonu; seçim tek dokunuşla kapak, LED, tolerans ve profili kurar.',
   '2.6.0 — Ön izleme kasa tipine göre çiziyor: arka kapak plakası, destek tırnakları, ters ışık halesi, çift LED hattı, delikli duvar konturu.',
@@ -1969,8 +1974,8 @@ const CASE_TYPES = {
   hollow:      { code: 'B', name: 'Arkası Açık',        desc: 'Duvara monte, arka kapak yok',       backMm: 0,   supports: 0, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.25 },
   single:      { code: 'C', name: 'Tek Destek',         desc: 'Arkası açık + 1 destek tırnağı',     backMm: 0,   supports: 1, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.25 },
   dual:        { code: 'D', name: 'Çift Destek',        desc: 'Arkası açık + 2 destek tırnağı',     backMm: 0,   supports: 2, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.25 },
-  backFit:     { code: 'E', name: 'Arkadan Geçmeli',    desc: 'Kapak duvar içine oturur',           backMm: 1.8, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
-  frontFit:    { code: 'F', name: 'Önden Geçmeli',      desc: 'Pleksi duvar içine gömülür',         backMm: 1.8, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
+  backFit:     { code: 'E', name: 'Arkadan Geçmeli',    desc: 'Kapak duvar içine oturur',           backMm: 1.8, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25, fit: true },
+  frontFit:    { code: 'F', name: 'Önden Geçmeli',      desc: 'Pleksi duvar içine gömülür',         backMm: 1.8, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25, fit: true },
   backlit:     { code: 'G', name: 'Ters Tava (Halo)',   desc: 'Arkadan duvara ışık vurur',          backMm: 2.0, supports: 0, cap: 'halo',     led: 'cob',    strips: 1, tolerance: 0.3, halo: true },
   printFace:   { code: 'H', name: 'Ön Yüz 3D',          desc: 'Pleksi yerine 3D baskı yüz',         backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
   doubleLed:   { code: 'I', name: 'Çift Yönlü LED',     desc: 'Ön + arka iki ışık hattı',           backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 2, tolerance: 0.25 },
@@ -3384,12 +3389,82 @@ function rasterizeText(d) {
   return { gW, gH, filled };
 }
 
+/* Kasa tipi için destek tırnağı konumları (STL ve DXF aynı yerleşimi kullanır) */
+function caseSupportTabs(d, filled, gW, gH, cellW, cellH, count) {
+  const out = [];
+  const n = clamp(Math.round(count || 0), 0, 12);
+  if (!n) return out;
+  const bottom = new Array(gW).fill(-1);
+  for (let x = 0; x < gW; x++) {
+    for (let y = gH - 1; y >= 0; y--) { if (filled(x, y)) { bottom[x] = y; break; } }
+  }
+  const tabLen = clamp(d.heightCm * 0.14, 6, 20);
+  const depth = clamp(d.depthMm * 0.55, 4, 40);
+  for (let i = 0; i < n; i++) {
+    const start = Math.round(((i + 0.5) / n) * (gW - 1));
+    let cx = -1;
+    for (let k = 0; k < gW; k++) { const c = (start + k) % gW; if (bottom[c] >= 0) { cx = c; break; } }
+    if (cx < 0) continue;
+    const w = Math.max(cellW * 1.4, d.toothThick * 1.8);
+    const xMid = (cx + 0.5) * cellW;
+    const yBottom = (gH - 1 - bottom[cx]) * cellH;
+    out.push({ x0: xMid - w / 2, x1: xMid + w / 2, y0: yBottom - tabLen, y1: yBottom, depth });
+  }
+  return out;
+}
+
+/* Metin maskesinden kesim segmentleri (maske = dolu hücre testi) */
+function outlineSegmentsFrom(d, g, test) {
+  const { gW, gH } = g;
+  const cellW = (d.widthCm * 10) / gW;
+  const cellH = (d.heightCm * 10) / gH;
+  const segs = [];
+  for (let y = 0; y < gH; y++) {
+    for (let x = 0; x < gW; x++) {
+      if (!test(x, y)) continue;
+      const x0 = x * cellW, x1 = (x + 1) * cellW;
+      const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
+      if (!test(x, y - 1)) segs.push([x0, y0, x1, y0]);
+      if (!test(x, y + 1)) segs.push([x0, y1, x1, y1]);
+      if (!test(x - 1, y)) segs.push([x0, y0, x0, y1]);
+      if (!test(x + 1, y)) segs.push([x1, y0, x1, y1]);
+    }
+  }
+  return segs;
+}
+
 function generateHollowChannelTriangles() {
   const d = getDesign();
   const partMode = $('inpExportPart').value;
   const tol = numVal('inpTolerance', 0.25);
   const { gW, gH, filled } = rasterizeText(d);
   const isBoundary = (x, y) => filled(x, y) && (!filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1));
+
+  /* Kasa tipi geometrisi: delikli duvar, neon kanal, bombeli yüz, destek tırnakları */
+  const cast = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
+  const perforated = !!cast.perforated;
+  const neonChannel = !!cast.groove;
+  const curvedFace = d.caseType === 'curva';
+  const holeScale = Math.max(9, d.patternScale * 1.5);
+  const isWallHole = (x, y) => {
+    if (!perforated || !isBoundary(x, y)) return false;
+    const xm = (x + 0.5) * cellW, ym = (gH - y - 0.5) * cellH;
+    return patternUnit('diamond', xm, ym, holeScale) > 0.74;
+  };
+  const isLip = (x, y) => {
+    if (!neonChannel) return false;
+    if (!filled(x, y) || isBoundary(x, y)) return false;
+    return !filled(x - 2, y) || !filled(x + 2, y) || !filled(x, y - 2) || !filled(x, y + 2);
+  };
+  const lipH = Math.min(d.depthMm, 6);
+  /* Bombeli ön yüz: harfin dışına doğru incelen kubbe */
+  const domeH = (x, y) => {
+    const nx = (((x + 0.5) * cellW) / Math.max(1, d.widthCm * 10)) * 2 - 1;
+    const ny = (((gH - y - 0.5) * cellH) / Math.max(1, d.heightCm * 10)) * 2 - 1;
+    const r = 1 - nx * nx - ny * ny;
+    return r > 0 ? Math.sqrt(r) * Math.min(2.4, d.faceMm * 1.5) : 0;
+  };
 
   const cellW = (d.widthCm * 10) / gW;
   const cellH = (d.heightCm * 10) / gH;
@@ -3437,32 +3512,43 @@ function generateHollowChannelTriangles() {
       const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
 
       if (partMode === 'body' || partMode === 'both') {
-        const top = hBody(x, y);
-        box(x0, x1, y0, y1, 0, top, top,
-          filled(x - 1, y) ? hBody(x - 1, y) : 0,
-          filled(x + 1, y) ? hBody(x + 1, y) : 0,
-          filled(x, y - 1) ? hBody(x, y - 1) : 0,
-          filled(x, y + 1) ? hBody(x, y + 1) : 0);
+        if (!isWallHole(x, y)) {
+          const top = isLip(x, y) ? lipH : hBody(x, y);
+          box(x0, x1, y0, y1, 0, top, top,
+            filled(x - 1, y) ? hBody(x - 1, y) : 0,
+            filled(x + 1, y) ? hBody(x + 1, y) : 0,
+            filled(x, y - 1) ? hBody(x, y - 1) : 0,
+            filled(x, y + 1) ? hBody(x, y + 1) : 0);
+        }
       }
-      if (partMode === 'cap' || partMode === 'both') {
+      /* Neon kanal tipinde ön pleksi yok: kanal yuvası gövdede basılır */
+      if ((partMode === 'cap' || partMode === 'both') && !neonChannel) {
         const yOff = partMode === 'both' ? (d.heightCm * 10 + 18) : 0;
         // Geçme toleransı: sadece dışa bakan kenarlar tol/2 kadar içeri çekilir
         const inL = filled(x - 1, y) ? 0 : tol / 2;
         const inR = filled(x + 1, y) ? 0 : tol / 2;
         const inT = filled(x, y - 1) ? 0 : tol / 2;
         const inB = filled(x, y + 1) ? 0 : tol / 2;
-        const ch = capH(x, y);
+        const capAt = (cx2, cy2) => capH(cx2, cy2) + (curvedFace ? domeH(cx2, cy2) : 0);
+        const ch = capAt(x, y);
         box(x0 + inL, x1 - inR, y0 + inB + yOff, y1 - inT + yOff, 0, ch, ch,
-          filled(x - 1, y) ? capH(x - 1, y) : 0,
-          filled(x + 1, y) ? capH(x + 1, y) : 0,
-          filled(x, y - 1) ? capH(x, y - 1) : 0,
-          filled(x, y + 1) ? capH(x, y + 1) : 0);
+          filled(x - 1, y) ? capAt(x - 1, y) : 0,
+          filled(x + 1, y) ? capAt(x + 1, y) : 0,
+          filled(x, y - 1) ? capAt(x, y - 1) : 0,
+          filled(x, y + 1) ? capAt(x, y + 1) : 0);
       }
     }
   }
 
+  /* Kasa tipi destek tırnakları: harfin altından geriye uzanan baskı ayakları */
+  if (cast.supports > 0 && (partMode === 'body' || partMode === 'both')) {
+    caseSupportTabs(d, filled, gW, gH, cellW, cellH, cast.supports * charCount).forEach(tb => {
+      box(tb.x0, tb.x1, tb.y0, tb.y1, 0, tb.depth, tb.depth, 0, 0, 0, 0);
+    });
+  }
+
   /* Kapak tırnakları: alt kenar boyunca boydan boya geçen kapalı kutular */
-  if ((partMode === 'cap' || partMode === 'both') && d.toothCount > 0) {
+  if ((partMode === 'cap' || partMode === 'both') && !neonChannel && d.toothCount > 0) {
     const yOff = partMode === 'both' ? (d.heightCm * 10 + 18) : 0;
     const bottoms = [];
     for (let x = 0; x < gW; x++) {
@@ -3507,7 +3593,7 @@ function exportHollowStl() {
   const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `İçi Oyuk LED Kanal STL İndirildi: ${tris.length} üçgen, kapalı hacim (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm). Basamak yüzleri eklendi, su sızdırmaz.`;
+  info.textContent = `İçi Oyuk LED Kanal STL İndirildi: ${tris.length} üçgen, kapalı hacim (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm). Kasa: ${(CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).name}. Basamak ve kasa ekleri dahil, su sızdırmaz.`;
 }
 
 function crc32(buf) {
@@ -3597,41 +3683,85 @@ function exportRealZip3mf() {
 
 /* Metnin gerçek dış hatlarını kesim segmentleri olarak üretir */
 function buildOutlineSegments(d) {
-  const { gW, gH, filled } = rasterizeText(d);
-  const cellW = (d.widthCm * 10) / gW;
-  const cellH = (d.heightCm * 10) / gH;
-  const segs = [];
-  for (let y = 0; y < gH; y++) {
-    for (let x = 0; x < gW; x++) {
-      if (!filled(x, y)) continue;
-      const x0 = x * cellW, x1 = (x + 1) * cellW;
-      const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
-      if (!filled(x, y - 1)) segs.push([x0, y0, x1, y0]);
-      if (!filled(x, y + 1)) segs.push([x0, y1, x1, y1]);
-      if (!filled(x - 1, y)) segs.push([x0, y0, x0, y1]);
-      if (!filled(x + 1, y)) segs.push([x1, y0, x1, y1]);
+  const g = rasterizeText(d);
+  return outlineSegmentsFrom(d, g, g.filled);
+}
+
+/* Kasa tipinin kesim özellikleri: destek tırnakları, duvar delikleri, neon kanal, geçmeli pleksi */
+function buildCaseCutFeatures(d) {
+  const g = rasterizeText(d);
+  const cast = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  const cellW = (d.widthCm * 10) / g.gW;
+  const cellH = (d.heightCm * 10) / g.gH;
+  const inner = (x, y) => g.filled(x, y) && g.filled(x - 1, y) && g.filled(x + 1, y) && g.filled(x, y - 1) && g.filled(x, y + 1);
+  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [] };
+
+  if (cast.supports > 0) {
+    const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
+    caseSupportTabs(d, g.filled, g.gW, g.gH, cellW, cellH, cast.supports * charCount).forEach(tb => {
+      out.destek.push(
+        [tb.x0, tb.y0, tb.x1, tb.y0], [tb.x1, tb.y0, tb.x1, tb.y1],
+        [tb.x1, tb.y1, tb.x0, tb.y1], [tb.x0, tb.y1, tb.x0, tb.y0]);
+    });
+  }
+
+  if (cast.perforated) {
+    const scale = Math.max(9, d.patternScale * 1.5);
+    const r = Math.max(1.2, Math.min(cellW, cellH) * 0.45);
+    for (let y = 0; y < g.gH; y++) {
+      for (let x = 0; x < g.gW; x++) {
+        if (!g.filled(x, y)) continue;
+        const boundary = !g.filled(x - 1, y) || !g.filled(x + 1, y) || !g.filled(x, y - 1) || !g.filled(x, y + 1);
+        if (!boundary) continue;
+        const xm = (x + 0.5) * cellW, ym = (g.gH - y - 0.5) * cellH;
+        if (patternUnit('diamond', xm, ym, scale) > 0.74) out.delik.push([xm, ym, r]);
+      }
     }
   }
-  return segs;
+
+  if (cast.groove || cast.fit) {
+    const segs = outlineSegmentsFrom(d, g, inner);
+    if (cast.groove) out.neon = segs;
+    if (cast.fit) out.pleksi = segs;
+  }
+
+  if (d.caseType === 'curva') {
+    out.kavis = outlineSegmentsFrom(d, g, (x, y) =>
+      inner(x, y) && inner(x - 1, y) && inner(x + 1, y) && inner(x, y - 1) && inner(x, y + 1));
+  }
+
+  return out;
 }
 
 function exportLaserSvg() {
   const d = getDesign();
   const w = d.widthCm * 10, h = d.heightCm * 10;
   const segs = buildOutlineSegments(d);
+  const feat = buildCaseCutFeatures(d);
+  const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const path = segs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
-  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#ff0000" stroke-width="0.2"><path d="${path}"/></g><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.1"/></svg>`;
+  const pathOf = list => list.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
+  const extra = [
+    feat.pleksi.length ? `<path d="${pathOf(feat.pleksi)}" stroke="#00a2ff" stroke-width="0.2"/>` : '',
+    feat.neon.length ? `<path d="${pathOf(feat.neon)}" stroke="#ff00cc" stroke-width="0.3" stroke-dasharray="2,1"/>` : '',
+    feat.kavis.length ? `<path d="${pathOf(feat.kavis)}" stroke="#00aa44" stroke-width="0.2" stroke-dasharray="4,2"/>` : '',
+    feat.destek.length ? `<path d="${pathOf(feat.destek)}" stroke="#ff8800" stroke-width="0.3"/>` : '',
+    feat.delik.map(c => `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${c[2].toFixed(2)}" stroke="#ff0000" stroke-width="0.3"/>`).join('')
+  ].join('');
+  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#ff0000" stroke-width="0.2"><path d="${path}"/>${extra}</g><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.1"/></svg>`;
   downloadBlob(svg, `KRAX-${d.text}-Lazer.svg`, 'image/svg+xml');
   const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `Lazer SVG indirildi: ${segs.length} kesim çizgisi, 1:1 mm ölçek. Kırmızı = kesim hattı, mavi = dış çerçeve.`;
+  info.textContent = `Lazer SVG indirildi: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.delik.length} duvar deliği, ${feat.neon.length} neon kanal çizgisi, ${feat.destek.length / 4} destek tırnağı. 1:1 mm ölçek.`;
 }
 
 function exportCncDxf() {
   const d = getDesign();
   const w = d.widthCm * 10, h = d.heightCm * 10;
   const segs = buildOutlineSegments(d);
+  const feat = buildCaseCutFeatures(d);
+  const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const lines = [
     '0', 'SECTION', '2', 'HEADER',
     '9', '$INSUNITS', '70', '4',
@@ -3643,6 +3773,13 @@ function exportCncDxf() {
     lines.push('0', 'LINE', '8', 'KESIM', '10', s[0].toFixed(2), '20', s[1].toFixed(2), '30', '0',
       '11', s[2].toFixed(2), '21', s[3].toFixed(2), '31', '0');
   });
+  const dxfLine = (layer, s) => lines.push('0', 'LINE', '8', layer, '10', s[0].toFixed(2), '20', s[1].toFixed(2), '30', '0',
+    '11', s[2].toFixed(2), '21', s[3].toFixed(2), '31', '0');
+  feat.destek.forEach(s => dxfLine('DESTEK', s));
+  feat.neon.forEach(s => dxfLine('NEON', s));
+  feat.pleksi.forEach(s => dxfLine('PLEKSI', s));
+  feat.kavis.forEach(s => dxfLine('KAVIS', s));
+  feat.delik.forEach(c => lines.push('0', 'CIRCLE', '8', 'DELIK', '10', c[0].toFixed(2), '20', c[1].toFixed(2), '30', '0', '40', c[2].toFixed(2)));
   lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
     '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
   lines.push('0', 'ENDSEC', '0', 'EOF');
@@ -3650,7 +3787,7 @@ function exportCncDxf() {
   const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi, birim milimetre ($INSUNITS=4). CAD programında 1:1 açılır.`;
+  info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.destek.length / 4} destek tırnağı (DESTEK), ${feat.delik.length} duvar deliği (DELIK), ${feat.neon.length} neon kanal çizgisi (NEON), ${feat.pleksi.length} geçmeli pleksi hattı (PLEKSI). Birim milimetre ($INSUNITS=4).`;
 }
 
 /* --- LAZER / CNC LEVHA YERLEŞİMİ (NESTING) --- */
