@@ -126,6 +126,12 @@ html, body {
   display: inline-flex; align-items: center; justify-content: center;
 }
 .card-hint { font-size: 11px; color: var(--muted); }
+.card.collapsed > :not(.card-head) { display: none !important; }
+.collapse-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+@media (max-width: 768px) and (orientation: portrait) {
+  .stage-box { max-height: 260px !important; }
+  .preview-card .card-head { margin-bottom: 4px; padding-bottom: 4px; }
+}
 .group-title {
   font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
   color: var(--cyan); margin: 16px 2px 8px; padding-left: 8px;
@@ -635,6 +641,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <div class="card-head">
             <div class="card-title"><span class="step-num">1</span> Dilimleyici Ön İzleme</div>
             <div style="display:flex;gap:6px;">
+              <button type="button" class="collapse-btn" onclick="toggleCardCollapse('previewCard',this)">Daralt</button>
               <button type="button" class="icon-btn" onclick="toggleStageFull(this)" id="btnFull">Tam Ekran</button>
               <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
             </div>
@@ -736,6 +743,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <div class="card" id="crossSectionCard" style="margin-top:10px;">
           <div class="card-head">
             <div class="card-title"><span class="step-num">K</span> Canlı Kesit & Görünüm</div>
+            <button type="button" class="collapse-btn" onclick="toggleCardCollapse('crossSectionCard',this)">Daralt</button>
           </div>
           <div id="crossSectionBody" style="font-size:12px;line-height:1.6;color:var(--text);"></div>
           <div style="margin-top:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:11px;" id="viewSwitches">
@@ -3589,6 +3597,12 @@ function setScenario(sc, btn) {
   persistState();
 }
 
+function toggleCardCollapse(id, btn) {
+  const card = $(id);
+  if (!card) return;
+  card.classList.toggle('collapsed');
+  if (btn) btn.textContent = card.classList.contains('collapsed') ? 'Genişlet' : 'Daralt';
+}
 function isPro() { return $('inpProMode') ? $('inpProMode').checked : false; }
 function updateProLock() {
   const info = $('proInfo');
