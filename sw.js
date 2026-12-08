@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krax-3d-v19';
+const CACHE_NAME = 'krax-3d-v20';
 const CORE = ['./', './index.html', './manifest.json', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -47,12 +47,13 @@ html, body {
 /* Üst Çubuk */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  background: rgba(11, 15, 23, 0.92);
+  background: rgba(11, 15, 23, 0.97);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 10px 14px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 8px 12px;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand-logo {
@@ -371,7 +372,7 @@ html, body {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
-.topbar { border-bottom: 1px solid rgba(255,255,255,0.3); }
+.topbar { border-bottom: 1px solid rgba(255,255,255,0.3); background: linear-gradient(rgba(255,255,255,0.05), rgba(255,255,255,0.05)), rgba(11,15,23,0.96); }
 .bottom-nav { border-top: 1px solid rgba(255,255,255,0.3); }
 /* Kart içindeki küçük yüzeyler: blur yok (mobil performans) */
 .kpi, .chip, .step-pill, .style-tile, .icon-btn, .btn-secondary, .orca-bar,
@@ -417,13 +418,14 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 /* ===== v2.4.0 — Dilimleyici ön izleme, sabit ön izleme, görünüm küpü ===== */
-.preview-col { min-width: 0; position: sticky; top: calc(56px + var(--safe-top)); z-index: 30; align-self: start; }
+.preview-col { min-width: 0; position: sticky; top: calc(var(--topbar-h, 48px) + 6px + var(--safe-top)); z-index: 30; align-self: start; }
+.preview-col .card.preview-card { margin-bottom: 0; }
+.preview-col .step-strip { margin: 0; padding: 6px 0 4px; background: var(--bg); }
 .card.preview-card {
   background: linear-gradient(160deg, rgba(27,35,49,0.985), rgba(17,24,35,0.985));
   border-color: rgba(255,255,255,0.22);
   box-shadow: 0 12px 30px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.13);
 }
-@media (min-width: 768px) { .preview-col { top: calc(64px + var(--safe-top)); } }
 .stage-box { height: clamp(190px, 38vh, 320px); }
 @media (min-width: 768px) { .stage-box { height: clamp(250px, 44vh, 360px); } }
 @media (max-height: 560px) {
@@ -489,7 +491,6 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 .switch-row:focus-within { outline: 1px solid var(--cyan); }
 /* Kısa ekran (yatay telefon): ön izleme sığsın, sabit kalsın */
 @media (max-height: 560px) {
-  .preview-col { top: calc(52px + var(--safe-top)); }
   .stage-meta, .orca-legend { display: none; }
   .card.preview-card { padding: 10px; }
   .card.preview-card .card-head { margin-bottom: 5px; padding-bottom: 5px; }
@@ -504,6 +505,28 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   #designWarnings { margin-top: 6px; }
   #designWarnings .alert-box { padding: 5px 8px; font-size: 10px; margin-top: 4px; }
   .stage-layer-pill { font-size: 9px; padding: 2px 5px; }
+}
+/* Telefon: ön izleme kompakt ama sabit kalır */
+@media (max-width: 767px) {
+  .card.preview-card { padding: 9px; }
+  .card.preview-card .card-head { margin-bottom: 6px; padding-bottom: 6px; }
+  .card.preview-card .card-title { font-size: 12px; }
+  .card.preview-card .icon-btn { padding: 4px 7px; font-size: 10.5px; }
+  .stage-box { height: clamp(108px, 20vh, 165px); }
+  .stage-toolbar { gap: 3px; margin-top: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .stage-toolbar::-webkit-scrollbar { display: none; }
+  .stage-toolbar .tool-btn { width: 29px; height: 27px; flex: 0 0 auto; border-radius: 7px; }
+  .stage-toolbar .tool-btn svg { width: 15px; height: 15px; }
+  .orca-bar { margin-top: 6px; padding: 5px 8px; }
+  .orca-head { font-size: 9.5px; }
+  .orca-legend, .stage-meta { display: none; }
+  .stage-layer-pill { font-size: 9px; padding: 2px 5px; }
+  .viewcube svg { width: 56px; height: 56px; }
+  .vc-home { width: 24px; height: 21px; }
+  #designWarnings { margin-top: 4px; }
+  #designWarnings .alert-box { padding: 5px 8px; font-size: 10px; margin-top: 3px; }
+  #designWarnings .alert-box.ok { display: none; }
+  .preview-col .step-strip { margin: 0; padding: 6px 0 8px; }
 }
 @media print { .preview-card { position: static !important; } }
 
@@ -528,13 +551,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
 <!-- ÜST BAŞLIK -->
 <header class="topbar no-print">
-  <div class="brand">
-    <div class="brand-logo" aria-label="KRAX Karga Logosu"><img src="assets/logo.png" alt="KRAX"></div>
-    <div>
-      <div class="brand-title"><span>KRAX</span> 3D STUDIO</div>
-      <span class="brand-sub" id="activeJobSub">Yeni Proje • Çevrimdışı Hazır</span>
-    </div>
-  </div>
+  <span class="brand-sub" id="activeJobSub" hidden></span>
   <div class="top-actions">
     <button type="button" class="icon-btn" onclick="openVitrinPreview()" title="Müşteri Vitrini">Vitrin</button>
     <button type="button" class="role-badge" id="roleBadgeBtn" onclick="toggleRoleAuth()">Yönetici</button>
@@ -631,9 +648,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
             <button type="button" class="tool-btn js-flag active" data-flag="dims" onclick="toggleFlag('dims',this)" title="Ölçü çizgileri" aria-label="Ölçü">
               <svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16"/><path d="M7 9v6M17 9v6"/></svg>
             </button>
-            <button type="button" class="tool-btn js-flag" data-flag="human" onclick="toggleFlag('human',this)" title="175 cm insan ölçeği" aria-label="İnsan ölçeği">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v7M12 10l-4 2M12 10l4 2M12 15l-3 6M12 15l3 6"/></svg>
-            </button>
             <button type="button" class="tool-btn js-flag" data-flag="spin" onclick="toggleFlag('spin',this)" title="Otomatik döndürme" aria-label="Döndür">
               <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg>
             </button>
@@ -660,17 +674,17 @@ body.light .quote-paper { border: 1px solid var(--border); }
           </div>
           <div id="designWarnings"></div>
         </div>
-      </div>
 
-      <!-- SAĞ: ADIMLAR, HARF TASARIMI, ÖZELLİK ANAHTARLARI, PARAMETRELER -->
-      <div>
         <nav class="step-strip" aria-label="Tasarım adımları">
           <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Yazı &amp; Stil</button>
           <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">2 · Ölçü &amp; Malzeme</button>
           <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">3 · Montaj &amp; Donanım</button>
           <button type="button" class="step-pill" onclick="jumpToStep(this,'previewCard')">4 · Ön İzleme</button>
         </nav>
+      </div>
 
+      <!-- SAĞ: HARF TASARIMI, ÖZELLİK ANAHTARLARI, PARAMETRELER -->
+      <div>
         <!-- Harf Tasarımı: LetterMaker mantığı, simgeli hazır stiller -->
         <div class="card" id="cardStyle">
           <div class="card-head">
@@ -756,7 +770,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
             <label class="switch-row"><span>Ölçü çizgileri</span><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><i class="switch-ui"></i></label>
             <label class="switch-row"><span>Kesit</span><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><i class="switch-ui"></i></label>
             <label class="switch-row"><span>Patlatma</span><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>175 cm insan</span><input type="checkbox" class="js-flag" data-flag="human" onchange="setFlag('human',this.checked)"><i class="switch-ui"></i></label>
             <label class="switch-row"><span>Otomatik döndürme</span><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><i class="switch-ui"></i></label>
             <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
           </div>
@@ -1003,13 +1016,9 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <input type="number" id="inpLedWatt" inputmode="decimal" min="0.24" max="3" step="0.12" value="1.2" oninput="onDesignChanged()">
             </div>
           </div>
-          <div class="grid-2">
-            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
-              <input type="checkbox" id="inpBelt" checked onchange="onDesignChanged()"> Birleştirici Kuşak
-            </label>
-            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
-              <input type="checkbox" id="inpWallRing" onchange="onDesignChanged()"> Duvar Halkası
-            </label>
+          <div class="switch-grid">
+            <label class="switch-row"><span>Birleştirici Kuşak</span><input type="checkbox" id="inpBelt" checked onchange="onDesignChanged()"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Duvar Halkası</span><input type="checkbox" id="inpWallRing" onchange="onDesignChanged()"><i class="switch-ui"></i></label>
           </div>
           <div id="patternHint" class="alert-box ok" style="margin-top:8px;">Düz gövde, desensiz ön yüz.</div>
         </div>
@@ -1159,9 +1168,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
             <option value="600x400">600 × 400</option>
           </select>
         </div>
-        <label class="icon-btn" style="justify-content:center;cursor:pointer;">
-          <input type="checkbox" id="inpNestRotate" checked onchange="updateNestInfo()"> 90° Döndürerek Yerleştir
-        </label>
+        <label class="switch-row"><span>90° Döndürerek Yerleştir</span><input type="checkbox" id="inpNestRotate" checked onchange="updateNestInfo()"><i class="switch-ui"></i></label>
         <button type="button" class="btn btn-secondary" onclick="exportNestSvg()">Yerleşim .SVG İndir</button>
       </div>
       <div id="nestInfo" class="alert-box ok" style="margin-top:8px;">Yerleşim hesaplanıyor…</div>
@@ -1627,8 +1634,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.4.0';
-const SW_CACHE = 'krax-3d-v19';
+const APP_VERSION = '2.5.0';
+const SW_CACHE = 'krax-3d-v20';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1642,7 +1649,12 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
-  '2.4.0 — Ön izleme dilimleyici mantığına çevrildi: baskı tablası, gerçek katman sayacı ve katman kaydırıcısı, takım yolu renkleri, eksen göstergesi (Orca/Cura/Bambu tarzı).',
+  '2.5.0 — Telefonda ön izleme kompaktlaştı (daha kısa tuval, tek satır araç çubuğu); sabit kalma özelliği korundu, altta kartlara yer açıldı.',
+  '2.5.0 — Adım sekmeleri masaüstünde de ön izlemenin hemen altında; ön izleme ile birlikte sabit duruyor.',
+  '2.5.0 — Üst çubuktaki logo ve “KRAX 3D STUDIO” yazısı kaldırıldı; yalnızca Vitrin ve Yönetici düğmeleri kaldı.',
+  '2.5.0 — 175 cm insan ölçeği tamamen kaldırıldı.',
+  '2.5.0 — Kalan tüm aç/kapat kutusu (birleştirici kuşak, duvar halkası, 90° yerleştirme) uygulamanın on/off anahtarına çevrildi.',
+  '2.5.0 — Katman kesiti geliştirildi: harflerin arkasına tabladan yükselen zemin paneli, 10 mm ölçü ızgarası, katman kesme düzlemi ve dilim kenar çizgileri eklendi.',
   '2.4.0 — İzometrik görünüm küpü: üst/ön/sağ yüzler, 45° köşe ve kenar noktaları; ev simgesiyle başlangıç görünümüne tek dokunuşla dönüş.',
   '2.4.0 — Ön izleme telefonda ve tablette sabit (sticky); kartlar kayarken yatay/dikey konumunu korur.',
   '2.4.0 — Ön izleme tuvali temizlendi: düğmeler tuvalin dışına taşındı; adım sekmeleri ön izlemenin altına alındı.',
@@ -1680,7 +1692,7 @@ const appState = {
   pendingAction: null,
   scenario: 'base',
   cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: false },
-  flags: { spin: false, led: true, explode: false, section: false, orca: true, human: false, dims: true,
+  flags: { spin: false, led: true, explode: false, section: false, orca: true, dims: true,
            plate: true, grid: true, cap: true, shadow: true, day: false },
   jobs: [],
   activeJobId: null,
@@ -2369,11 +2381,84 @@ function drawSlicerPlate(d, cx, cy, sc, groundY) {
   cadCtx.restore();
 }
 
+/* Harflerin arkasındaki zemin paneli: tabladan yükselir, harfler bu zemine oturur */
+function drawSlicerBackdrop(d, cx, cy, sc, groundY, zBack) {
+  const halfW = Math.max(d.widthCm * 0.54, 18);
+  const yTop = groundY - d.heightCm - 5;
+  const P = (x, y) => proj(x, y, zBack, cx, cy, sc);
+  const a = P(-halfW, yTop), b = P(halfW, yTop);
+  const c = P(halfW, groundY), e = P(-halfW, groundY);
+  cadCtx.save();
+  cadCtx.beginPath();
+  cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.lineTo(c.x, c.y); cadCtx.lineTo(e.x, e.y);
+  cadCtx.closePath();
+  const grad = cadCtx.createLinearGradient(0, Math.min(a.y, b.y), 0, Math.max(c.y, e.y));
+  if (appState.cam.day) {
+    grad.addColorStop(0, 'rgba(210,219,230,0.88)');
+    grad.addColorStop(1, 'rgba(160,174,192,0.62)');
+  } else {
+    grad.addColorStop(0, 'rgba(20,29,43,0.90)');
+    grad.addColorStop(1, 'rgba(8,13,21,0.96)');
+  }
+  cadCtx.fillStyle = grad;
+  cadCtx.fill();
+  cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.24)' : 'rgba(86,132,180,0.32)';
+  cadCtx.lineWidth = 1.2;
+  cadCtx.stroke();
+
+  /* yatay ölçü çizgileri (dilimleyici zemin ızgarası) */
+  const stepMm = Math.max(4, d.heightCm / 12);
+  cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.10)' : 'rgba(0,229,255,0.10)';
+  cadCtx.lineWidth = 1;
+  for (let y = groundY - stepMm; y > yTop; y -= stepMm) {
+    const p1 = P(-halfW, y), p2 = P(halfW, y);
+    cadCtx.beginPath(); cadCtx.moveTo(p1.x, p1.y); cadCtx.lineTo(p2.x, p2.y); cadCtx.stroke();
+  }
+
+  /* taban çizgisi: harflerin oturduğu zemin */
+  cadCtx.beginPath();
+  cadCtx.moveTo(e.x, e.y); cadCtx.lineTo(c.x, c.y);
+  cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.5)' : 'rgba(0,229,255,0.55)';
+  cadCtx.lineWidth = 2;
+  cadCtx.stroke();
+  cadCtx.restore();
+}
+
+/* Geçerli katman kesme düzlemi */
+function drawCutPlane(d, cx, cy, sc, groundY, zPlane, pct) {
+  const halfW = Math.max(d.widthCm * 0.54, 18);
+  const yTop = groundY - d.heightCm - 5;
+  const P = (x, y) => proj(x, y, zPlane, cx, cy, sc);
+  const a = P(-halfW, yTop), b = P(halfW, yTop);
+  const c = P(halfW, groundY), e = P(-halfW, groundY);
+  cadCtx.save();
+  cadCtx.beginPath();
+  cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.lineTo(c.x, c.y); cadCtx.lineTo(e.x, e.y);
+  cadCtx.closePath();
+  cadCtx.fillStyle = 'rgba(0,229,255,0.10)';
+  cadCtx.fill();
+  cadCtx.setLineDash([5, 4]);
+  cadCtx.strokeStyle = 'rgba(0,229,255,0.8)';
+  cadCtx.lineWidth = 1.3;
+  cadCtx.stroke();
+  cadCtx.restore();
+
+  const total = totalLayerCount();
+  const cur = Math.max(1, Math.round(total * pct));
+  const lp = P(-halfW, yTop);
+  cadCtx.save();
+  cadCtx.fillStyle = appState.cam.day ? '#0e7490' : 'rgba(0,229,255,0.95)';
+  cadCtx.font = 'bold 10px Inter, sans-serif';
+  cadCtx.textAlign = 'left';
+  cadCtx.fillText('Kesit ' + cur + '/' + total, lp.x + 2, lp.y - 6);
+  cadCtx.restore();
+}
+
 function slicerSliceColor(d, t) {
   if (appState.flags.orca) {
     const band = Math.floor(t * 30) % 3;
     const base = band === 0 ? '#ff9100' : (band === 1 ? '#ffb24d' : '#ff8a1f');
-    return shadeColor(base, -30 + 55 * t);
+    return shadeColor(base, -16 + 38 * t);
   }
   return shadeColor(d.bodyColor, -34 + 54 * t);
 }
@@ -2400,7 +2485,11 @@ function drawGlyphPlane(d, cx, cy, sc, z, color, opts) {
   let x = -totalPx / 2;
   lay.items.forEach(it => {
     const mid = x + (it.w * F) / 2;
-    if (opts && opts.led) {
+    if (opts && opts.wireOnly) {
+      cadCtx.lineWidth = Math.max(1.2, F * 0.022);
+      cadCtx.strokeStyle = color;
+      cadCtx.strokeText(it.ch, mid, 0);
+    } else if (opts && opts.led) {
       cadCtx.setLineDash([3, 5]);
       cadCtx.lineWidth = Math.max(1.2, F * 0.035);
       cadCtx.strokeStyle = color;
@@ -2416,6 +2505,11 @@ function drawGlyphPlane(d, cx, cy, sc, z, color, opts) {
       if (opts && opts.outline) {
         cadCtx.lineWidth = Math.max(0.6, F * 0.012);
         cadCtx.strokeStyle = 'rgba(0,0,0,0.35)';
+        cadCtx.strokeText(it.ch, mid, 0);
+      }
+      if (opts && opts.edge) {
+        cadCtx.lineWidth = Math.max(0.8, F * 0.009);
+        cadCtx.strokeStyle = 'rgba(255,255,255,0.16)';
         cadCtx.strokeText(it.ch, mid, 0);
       }
     }
@@ -2434,17 +2528,20 @@ function draw3DScene() {
   const d = getDesign();
   const c = appState.calc || {};
   const cx = W * 0.5, cy = H * 0.55;
-  const hFit = appState.flags.human ? (H * 0.66) / 175 : (H * 0.6) / Math.max(d.heightCm, 8);
+  const hFit = (H * 0.62) / Math.max(d.heightCm, 8);
   const sc = Math.min((W * 0.84) / Math.max(d.widthCm, 8), hFit) * appState.cam.zoom;
   const depthCm = d.depthMm / 10;
   const z0 = -depthCm * 0.5;
   const z1 = depthCm * 0.5;
   const gap = appState.flags.explode ? Math.max(6, depthCm * 1.1) : 0;
-  const groundY = d.heightCm * 0.5 + 4;
+  const groundY = d.heightCm * 0.5 + 1.5;
   const orcaPct = visibleLayerRatio();
 
   /* 1) Baskı tablası + zemin */
   if (appState.flags.plate) drawSlicerPlate(d, cx, cy, sc, groundY);
+
+  /* 1b) Katman modunda harf arkası zemin paneli (tabladan yükselir) */
+  if (appState.flags.orca && !appState.flags.section) drawSlicerBackdrop(d, cx, cy, sc, groundY, z0 - gap - 0.9);
 
   /* 2) Gölge */
   if (appState.flags.shadow) {
@@ -2458,51 +2555,33 @@ function draw3DScene() {
     cadCtx.restore();
   }
 
-  /* 3) 175 cm insan ölçeği */
-  if (appState.flags.human) {
-    const hx = -Math.max(d.widthCm, 30) * 0.5 - 16;
-    const hHead = proj(hx, groundY - 162, -depthCm * 0.5, cx, cy, sc);
-    const hNeck = proj(hx, groundY - 139, -depthCm * 0.5, cx, cy, sc);
-    const hHip = proj(hx, groundY - 89, -depthCm * 0.5, cx, cy, sc);
-    const hFL = proj(hx - 6, groundY, -depthCm * 0.5, cx, cy, sc);
-    const hFR = proj(hx + 6, groundY, -depthCm * 0.5, cx, cy, sc);
-    cadCtx.save();
-    cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.65)' : 'rgba(148,163,184,0.8)';
-    cadCtx.lineWidth = 2;
-    cadCtx.beginPath();
-    cadCtx.arc(hHead.x, hHead.y, Math.max(3, 8 * hHead.p * (sc / 2.2)), 0, Math.PI * 2);
-    cadCtx.moveTo(hNeck.x, hNeck.y); cadCtx.lineTo(hHip.x, hHip.y);
-    cadCtx.lineTo(hFL.x, hFL.y); cadCtx.moveTo(hHip.x, hHip.y); cadCtx.lineTo(hFR.x, hFR.y);
-    cadCtx.stroke();
-    cadCtx.fillStyle = appState.cam.day ? '#0f172a' : '#cbd5e1';
-    cadCtx.font = 'bold 10px Inter, sans-serif';
-    cadCtx.fillText('175 cm', hHead.x - 16, hHead.y - 11);
-    cadCtx.restore();
-  }
-
   /* 4) Gövde: arka kapaktan öne doğru dilimler */
-  const slices = clamp(Math.round(d.depthMm / 3), 10, 26);
+  const slices = clamp(Math.round(d.depthMm / 2.5), 12, 30);
   const maxT = appState.flags.section ? 0.55 : orcaPct;
 
-  drawGlyphPlane(d, cx, cy, sc, z0 - gap - 0.35, appState.cam.day ? '#475569' : '#0a0f18', { outline: false });
+  if (!appState.flags.orca) drawGlyphPlane(d, cx, cy, sc, z0 - gap - 0.35, appState.cam.day ? '#475569' : '#0a0f18', { outline: false });
+
+  /* Katman kesme düzlemi: dilimleyicideki gibi geçerli katmanı işaretler */
+  if (appState.flags.orca && !appState.flags.section && orcaPct < 0.995) {
+    drawCutPlane(d, cx, cy, sc, groundY, z0 + maxT * depthCm, orcaPct);
+  }
 
   for (let i = 0; i <= slices; i++) {
     const t = i / slices;
     if (t > maxT + 0.0001) break;
     const z = z0 + t * depthCm;
     const prof = profileScale(t, d.profileEffect);
-    let col;
-    if (appState.flags.orca) {
-      const cut = (i === slices) || Math.abs(t - maxT) < 0.02;
-      col = cut && orcaPct < 0.995 ? '#ff5252' : slicerSliceColor(d, t);
-    } else {
-      col = slicerSliceColor(d, t);
+    const cut = appState.flags.orca && orcaPct < 0.995 && ((i === slices) || Math.abs(t - maxT) < 0.02);
+    if (cut) {
+      /* kesilen katmanın sadece konturu: gövde rengi bozulmaz */
+      drawGlyphPlane(d, cx, cy, sc, z, '#ff5252', { wireOnly: true, xScale: prof });
+      continue;
     }
-    drawGlyphPlane(d, cx, cy, sc, z, col, { outline: false, solid: true, xScale: prof });
+    drawGlyphPlane(d, cx, cy, sc, z, slicerSliceColor(d, t), { outline: false, solid: true, edge: appState.flags.orca, xScale: prof });
   }
 
   /* 5) İç LED modülleri */
-  if (appState.flags.led && d.ledType !== 'none' && !appState.flags.section && orcaPct > 0.45) {
+  if (appState.flags.led && d.ledType !== 'none' && !appState.flags.section && (!appState.flags.orca || orcaPct > 0.98)) {
     const zLed = z0 + depthCm * 0.55;
     cadCtx.save();
     cadCtx.globalAlpha = appState.flags.orca ? 0.45 : 0.9;
@@ -3877,7 +3956,14 @@ async function pullJobsFromSupabase() {
 }
 
 /* --- BAŞLATMA --- */
-window.addEventListener('resize', () => { resizeCadCanvas(); drawOrcaBed(); });
+function syncTopbarHeight() {
+  const hd = document.querySelector('.topbar');
+  if (!hd) return;
+  const h = Math.round(hd.getBoundingClientRect().height || 48);
+  document.documentElement.style.setProperty('--topbar-h', (h > 0 ? h : 48) + 'px');
+}
+
+window.addEventListener('resize', () => { syncTopbarHeight(); resizeCadCanvas(); drawOrcaBed(); });
 window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -3899,6 +3985,7 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
   initNewControls();
+  syncTopbarHeight();
   resizeCadCanvas();
   onDesignChanged();
   updateNestInfo();
