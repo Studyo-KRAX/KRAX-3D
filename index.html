@@ -1794,8 +1794,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.5';
-const SW_CACHE = 'krax-3d-v33';
+const APP_VERSION = '2.13.6';
+const SW_CACHE = 'krax-3d-v34';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1818,6 +1818,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.13.6 — Birleştirme tipi (kırlangıç/pim/bindirme) ve baskı sırası (katman/nesne) anahtarları gram, süre, maliyet, STL ve DXF hesabına daha derin bağlandı; ek geçme malzemesi, baskı hazırlık firei, donanım maliyeti ve DXF/STL izleri eklendi.',
   '2.13.2 — Masaüstü ön izleme büyütüldü; canlı kesit kartı ve görünüm anahtarları eklendi; teklif PDF\'ine ürün fotoğrafı eklendi; başlangıç görünümü (home) ikonu büyütüldü.',
   '2.13.0 — Hazır Neon LED ile Neon Flex görsel olarak ayrıldı: hazır neon kanalı daha derin (14 mm vs 6 mm), dar lip bandı (1 hücre vs 2), ön çerçeve (bezel) STL/DXF katmanı ve ön izlemede iç içe çerçeve çizgisi; tolerans 0.4 mm.',
   '2.12.0 — Harf stili kartları artık gövde mimarisini de kuruyor: Neon Flex seçilince neon kanal tipi, Akrilik Yüz seçilince önden geçmeli, Organik seçilince arkası açık gövde otomatik geliyor.',
@@ -3002,6 +3003,37 @@ function draw3DScene() {
     cadCtx.restore();
   }
 
+  /* 8e) Birleştirme tipi işareti */
+  {
+    cadCtx.save();
+    cadCtx.strokeStyle = '#f59e0b';
+    cadCtx.fillStyle = '#f59e0b';
+    cadCtx.lineWidth = 1.2;
+    const yp = -d.heightCm * 0.5 - 0.6;
+    if (d.jointType === 'dovetail') {
+      const a = proj(-2, yp, z1 + gap + 0.1, cx, cy, sc);
+      const b = proj(2, yp, z1 + gap + 0.1, cx, cy, sc);
+      const c = proj(0, yp - 1.2, z1 + gap + 0.1, cx, cy, sc);
+      cadCtx.beginPath(); cadCtx.moveTo(a.x,a.y); cadCtx.lineTo(b.x,b.y); cadCtx.lineTo(c.x,c.y); cadCtx.closePath(); cadCtx.stroke();
+    } else if (d.jointType === 'pin') {
+      const p = proj(0, yp, z1 + gap + 0.1, cx, cy, sc);
+      cadCtx.beginPath(); cadCtx.arc(p.x, p.y, 3, 0, Math.PI*2); cadCtx.stroke();
+    } else {
+      const a = proj(-3, yp, z1 + gap + 0.1, cx, cy, sc);
+      const b = proj(3, yp, z1 + gap + 0.1, cx, cy, sc);
+      cadCtx.beginPath(); cadCtx.moveTo(a.x,a.y); cadCtx.lineTo(b.x,b.y); cadCtx.stroke();
+    }
+    cadCtx.restore();
+  }
+  /* 8f) Baskı sırası işareti */
+  if (d.printOrder === 'object') {
+    cadCtx.save();
+    cadCtx.fillStyle = '#22c55e';
+    const p = proj(d.widthCm * 0.5 + 0.8, -d.heightCm * 0.5 - 0.6, z1 + gap + 0.1, cx, cy, sc);
+    cadCtx.beginPath(); cadCtx.arc(p.x, p.y, 3, 0, Math.PI*2); cadCtx.fill();
+    cadCtx.restore();
+  }
+
   /* 9) Ölçüler */
   if (appState.flags.dims) drawDims(d, cx, cy, sc, z1 + gap);
 
@@ -3287,6 +3319,8 @@ function updateCrossSectionCard() {
   if (ct.halo) lines.push('Ters ışık halesi (halo) açık');
   if (ct.perforated) lines.push('Dantelli yan duvar (delikli)');
   if (ct.supports) lines.push(`Destek tırnağı: ${ct.supports} adet`);
+  lines.push(`Birleştirme: ${d.jointType === 'dovetail' ? 'Kırlangıç + pim' : d.jointType === 'pin' ? 'Silindirik pim' : 'Bindirme kanallı'}`);
+  lines.push(`Baskı sırası: ${d.printOrder === 'object' ? 'Nesne nesne' : 'Katman katman'}`);
   lines.push(`LED: ${appState.calc && appState.calc.ledMods ? appState.calc.ledMods : '-'} modül`);
   box.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
 }
@@ -3410,6 +3444,9 @@ function recalcAll() {
   let pinCount = partsPerChar > 1 ? (partsPerChar - 1) * 2 * charCount : 0;
   if (d.jointType === 'lap') pinCount = 0;
   if (d.jointType === 'pin') pinCount = Math.round(pinCount * 0.85);
+  /* Birleştirme tipine göre ek geçme malzemesi (tek parça olsa da bağlantı izi) */
+  const JOINT_EXTRA_CM3 = { dovetail: 0.6, pin: 0.3, lap: 0.9 };
+  const jointExtraCm3 = (JOINT_EXTRA_CM3[d.jointType] || 0.18) * charCount * Math.max(1, d.depthMm / 10) * (d.wallMm / 10);
 
   /* Geometri raster maskesinden ölçülür: tahmin yerine gerçek çevre/yüzey */
   const geo = measureGlyphGeometry(d);
@@ -3431,9 +3468,11 @@ function recalcAll() {
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const caseBackVolCm3 = ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) * Math.max(0, numVal('inpCaseBackFill', CALIB.caseBackFill)) : 0;
   const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * Math.max(0, numVal('inpSupportFill', CALIB.supportFill)) * (Math.max(6, d.heightCm * 0.3) / 10);
-  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3) * fil.density);
+  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3 + jointExtraCm3) * fil.density);
   /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit */
   if (d.belt) netGramSet += Math.round((d.widthCm * 10 * 6 * d.wallMm) / 1000 * fil.density);
+  /* Nesne nesne baskıda ek hazırlık/temizlik firei */
+  if (d.printOrder === 'object') netGramSet += Math.round(netGramSet * 0.03);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
   /* Çok renkli baskıda renk değişimi atığı: baskı ağırlığının yüzdesi */
   const multiColor = $('inpMultiColor') ? $('inpMultiColor').checked : false;
@@ -3441,7 +3480,8 @@ function recalcAll() {
   const purgeGrams = multiColor ? Number((netGramSet * (purgePct / 100)).toFixed(1)) : 0;
   const flowRate = Math.max(1, numVal('inpFlowRate', CALIB.flowRate));
   const printOrderFactor = d.printOrder === 'object' ? 1.2 : 1.0;
-  const hoursSet = Number(((netGramSet / flowRate) * (0.2 / layerH) + platesPerSet * 0.35 * printOrderFactor).toFixed(1));
+  const JOINT_TIME_FACTOR = { dovetail: 1.06, pin: 0.95, lap: 0.9 };
+  const hoursSet = Number(((netGramSet / flowRate) * (0.2 / layerH) + platesPerSet * 0.35 * printOrderFactor * (JOINT_TIME_FACTOR[d.jointType] || 1)).toFixed(1));
 
   const ledMods = d.ledType === 'none' ? 0
     : Math.max(charCount, Math.round((charCount * d.heightCm * 2.65) / Math.max(4, d.ledSpacing))) * (ct.strips === 2 ? 2 : 1);
@@ -3508,13 +3548,15 @@ function recalcAll() {
   const cMount = MOUNT_COST[d.mountType] || 0;
   const CAP_STYLE_COST = { snap: 0, screw: 6, halo: 14 };
   const cCapStyle = CAP_STYLE_COST[d.capStyle] || 0;
+  const JOINT_COST = { dovetail: 0, pin: 3.5, lap: 1.2 };
+  const cJoint = (JOINT_COST[d.jointType] || 0) * Math.max(1, charCount);
 
   const desi = Math.max(1, Math.ceil(((d.widthCm + 6) * (d.heightCm + 6) * ((d.depthMm / 10) + 4)) / 3000));
   const cShip = desi * desiRate + 45;
   const cFixedShare = (monthlyFixed / 22) * (hoursSet / 10);
   const cNreSet = nre / qty;
 
-  const unitCost = cFil + cElec + cOven + cAmort + cPlexi + cPurge + ledCost + labor + cShip + cFixedShare + cNreSet + cMount + cCapStyle;
+  const unitCost = cFil + cElec + cOven + cAmort + cPlexi + cPurge + ledCost + labor + cShip + cFixedShare + cNreSet + cMount + cCapStyle + cJoint;
   const totalCost = unitCost * qty;
 
   const mode = $('inpPriceMode').value;
@@ -4012,6 +4054,22 @@ function generateHollowChannelTriangles() {
   if (d.belt && (partMode === 'body' || partMode === 'both')) {
     box(0, d.widthCm * 10, 0, 6, 0, d.depthMm, 6, 0, 0, 0, 0);
   }
+  /* Birleştirme tipi STL izi */
+  if (partMode === 'body' || partMode === 'both') {
+    const jd = Math.min(4, d.depthMm);
+    if (d.jointType === 'dovetail') {
+      box(0, 3, 0, 3, 0, jd, jd, 0, 0, 0, 0);
+      box(d.widthCm * 10 - 3, d.widthCm * 10, d.heightCm * 10 - 3, d.heightCm * 10, 0, jd, jd, 0, 0, 0, 0);
+    } else if (d.jointType === 'pin') {
+      box(0, 2, 0, 2, 0, jd, jd, 0, 0, 0, 0);
+    } else {
+      box(0, d.widthCm * 10 * 0.25, d.heightCm * 10 * 0.5 - 1, d.heightCm * 10 * 0.5 + 1, 0, jd, jd, 0, 0, 0, 0);
+    }
+  }
+  /* Baskı sırası STL izi */
+  if (d.printOrder === 'object' && (partMode === 'body' || partMode === 'both')) {
+    box(d.widthCm * 10 + 2, d.widthCm * 10 + 5, 0, 3, 0, 2, 2, 0, 0, 0, 0);
+  }
   return tris;
 }
 
@@ -4138,7 +4196,7 @@ function buildCaseCutFeatures(d) {
   const cellW = (d.widthCm * 10) / g.gW;
   const cellH = (d.heightCm * 10) / g.gH;
   const inner = (x, y) => g.filled(x, y) && g.filled(x - 1, y) && g.filled(x + 1, y) && g.filled(x, y - 1) && g.filled(x, y + 1);
-  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [], cerceve: [] };
+  const out = { destek: [], delik: [], neon: [], pleksi: [], kavis: [], cerceve: [], joint: [], order: [] };
 
   if (cast.supports > 0) {
     const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
@@ -4178,6 +4236,20 @@ function buildCaseCutFeatures(d) {
   if (d.caseType === 'curva') {
     out.kavis = outlineSegmentsFrom(d, g, (x, y) =>
       inner(x, y) && inner(x - 1, y) && inner(x + 1, y) && inner(x, y - 1) && inner(x, y + 1));
+  }
+
+  /* Birleştirme tipi DXF izi */
+  const jw = d.widthCm * 10, jh = d.heightCm * 10;
+  if (d.jointType === 'dovetail') {
+    out.joint.push([jw*0.15, jh*0.15, jw*0.15+8, jh*0.15], [jw*0.15+8, jh*0.15, jw*0.15+8, jh*0.15+8], [jw*0.15+8, jh*0.15+8, jw*0.15, jh*0.15+8], [jw*0.15, jh*0.15+8, jw*0.15, jh*0.15]);
+  } else if (d.jointType === 'pin') {
+    out.joint.push([jw*0.2, jh*0.2, jw*0.2+6, jh*0.2], [jw*0.2+6, jh*0.2, jw*0.2+6, jh*0.2+6], [jw*0.2+6, jh*0.2+6, jw*0.2, jh*0.2+6], [jw*0.2, jh*0.2+6, jw*0.2, jh*0.2]);
+  } else {
+    out.joint.push([jw*0.1, jh*0.5, jw*0.35, jh*0.5]);
+  }
+  /* Baskı sırası DXF izi */
+  if (d.printOrder === 'object') {
+    out.order.push([jw*0.8, jh*0.8, jw*0.95, jh*0.8], [jw*0.95, jh*0.8, jw*0.95, jh*0.95], [jw*0.95, jh*0.95, jw*0.8, jh*0.95], [jw*0.8, jh*0.95, jw*0.8, jh*0.8]);
   }
 
   return out;
@@ -4234,6 +4306,8 @@ function exportCncDxf() {
   feat.pleksi.forEach(s => dxfLine('PLEKSI', s));
   feat.kavis.forEach(s => dxfLine('KAVIS', s));
   feat.cerceve.forEach(s => dxfLine('CERCEVE', s));
+  feat.joint.forEach(s => dxfLine('JOINT', s));
+  feat.order.forEach(s => dxfLine('BASKI', s));
   feat.delik.forEach(c => lines.push('0', 'CIRCLE', '8', 'DELIK', '10', c[0].toFixed(2), '20', c[1].toFixed(2), '30', '0', '40', c[2].toFixed(2)));
   lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
     '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
