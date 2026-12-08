@@ -1794,8 +1794,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.4';
-const SW_CACHE = 'krax-3d-v32';
+const APP_VERSION = '2.13.5';
+const SW_CACHE = 'krax-3d-v33';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2958,6 +2958,50 @@ function draw3DScene() {
   drawSvgLogoOverlay(d, cx, cy, sc, z1 + gap + 0.15);
   drawModelWireframe(d, cx, cy, sc);
 
+  /* 8b) Birleştirici kuşak (varsa) */
+  if (d.belt) {
+    cadCtx.save();
+    cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.7)' : 'rgba(200,220,255,0.7)';
+    cadCtx.lineWidth = 1.6;
+    const yBelt = d.heightCm * 0.5 - 0.3;
+    const a = proj(-d.widthCm * 0.5, yBelt, z0, cx, cy, sc);
+    const b = proj(d.widthCm * 0.5, yBelt, z0, cx, cy, sc);
+    const c = proj(d.widthCm * 0.5, yBelt, z1, cx, cy, sc);
+    const e = proj(-d.widthCm * 0.5, yBelt, z1, cx, cy, sc);
+    cadCtx.beginPath();
+    cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.lineTo(c.x, c.y); cadCtx.lineTo(e.x, e.y);
+    cadCtx.closePath(); cadCtx.stroke();
+    cadCtx.restore();
+  }
+
+  /* 8c) Kapak stili halo (varsa) */
+  if (d.capStyle === 'halo' && appState.flags.cap && !appState.flags.section) {
+    cadCtx.save();
+    cadCtx.shadowColor = d.ledColor;
+    cadCtx.shadowBlur = appState.cam.day ? 6 : 18;
+    cadCtx.globalAlpha = 0.85;
+    drawGlyphPlane(d, cx, cy, sc, z1 + gap + 0.12, d.ledColor, { wireOnly: true, xScale: 1.02 });
+    cadCtx.restore();
+  }
+
+  /* 8d) Kablo çıkışı işareti (varsa) */
+  {
+    cadCtx.save();
+    cadCtx.fillStyle = '#22c55e';
+    cadCtx.strokeStyle = '#22c55e';
+    cadCtx.lineWidth = 1.2;
+    let px, py;
+    if (d.cableExit === 'bottom') { px = 0; py = d.heightCm * 0.5 + 0.5; }
+    else if (d.cableExit === 'back') { px = 0; py = 0; }
+    else { px = d.widthCm * 0.5 + 0.5; py = 0; }
+    const zc = d.cableExit === 'back' ? z0 - 0.6 : z1 + 0.2;
+    const pt = proj(px, py, zc, cx, cy, sc);
+    cadCtx.beginPath();
+    cadCtx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+    cadCtx.stroke();
+    cadCtx.restore();
+  }
+
   /* 9) Ölçüler */
   if (appState.flags.dims) drawDims(d, cx, cy, sc, z1 + gap);
 
@@ -3387,7 +3431,9 @@ function recalcAll() {
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const caseBackVolCm3 = ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) * Math.max(0, numVal('inpCaseBackFill', CALIB.caseBackFill)) : 0;
   const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * Math.max(0, numVal('inpSupportFill', CALIB.supportFill)) * (Math.max(6, d.heightCm * 0.3) / 10);
-  const netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3) * fil.density);
+  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3) * fil.density);
+  /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit */
+  if (d.belt) netGramSet += Math.round((d.widthCm * 10 * 6 * d.wallMm) / 1000 * fil.density);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
   /* Çok renkli baskıda renk değişimi atığı: baskı ağırlığının yüzdesi */
   const multiColor = $('inpMultiColor') ? $('inpMultiColor').checked : false;
@@ -3453,15 +3499,22 @@ function recalcAll() {
   const cAmort = hoursSet * amort;
   /* Pleksi plaka: gerçek yüzey + fire; neon kanal tipinde ön pleksi yok */
   const hasPlexi = !ct.groove;
-  const cPlexi = hasPlexi ? ((geo.areaCm2 * (1 + numVal('inpPlexiWaste', 12) / 100)) / 10000) * numVal('inpPlexiPrice', 900) : 0;
+  const CAP_MATERIAL_FACTOR = { pleksi: 1, akrilik: 1.22, abs: 0.83, forex: 0.67, mdf: 0.44 };
+  const plexiFactor = CAP_MATERIAL_FACTOR[d.capMaterial] || 1;
+  const cPlexi = hasPlexi ? ((geo.areaCm2 * (1 + numVal('inpPlexiWaste', 12) / 100)) / 10000) * numVal('inpPlexiPrice', 900) * plexiFactor : 0;
   const cPurge = (purgeGrams / 1000) * filKgPrice;
+  /* Montaj donanımı maliyeti (seçilen montaj tipine göre) */
+  const MOUNT_COST = { stud: 12, hang: 8, stand: 22 };
+  const cMount = MOUNT_COST[d.mountType] || 0;
+  const CAP_STYLE_COST = { snap: 0, screw: 6, halo: 14 };
+  const cCapStyle = CAP_STYLE_COST[d.capStyle] || 0;
 
   const desi = Math.max(1, Math.ceil(((d.widthCm + 6) * (d.heightCm + 6) * ((d.depthMm / 10) + 4)) / 3000));
   const cShip = desi * desiRate + 45;
   const cFixedShare = (monthlyFixed / 22) * (hoursSet / 10);
   const cNreSet = nre / qty;
 
-  const unitCost = cFil + cElec + cOven + cAmort + cPlexi + cPurge + ledCost + labor + cShip + cFixedShare + cNreSet;
+  const unitCost = cFil + cElec + cOven + cAmort + cPlexi + cPurge + ledCost + labor + cShip + cFixedShare + cNreSet + cMount + cCapStyle;
   const totalCost = unitCost * qty;
 
   const mode = $('inpPriceMode').value;
@@ -3954,6 +4007,11 @@ function generateHollowChannelTriangles() {
       }
     }
   }
+
+  /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit */
+  if (d.belt && (partMode === 'body' || partMode === 'both')) {
+    box(0, d.widthCm * 10, 0, 6, 0, d.depthMm, 6, 0, 0, 0, 0);
+  }
   return tris;
 }
 
@@ -4139,7 +4197,10 @@ function exportLaserSvg() {
     feat.kavis.length ? `<path d="${pathOf(feat.kavis)}" stroke="#00aa44" stroke-width="0.2" stroke-dasharray="4,2"/>` : '',
     feat.cerceve.length ? `<path d="${pathOf(feat.cerceve)}" stroke="#00ccff" stroke-width="0.4"/>` : '',
     feat.destek.length ? `<path d="${pathOf(feat.destek)}" stroke="#ff8800" stroke-width="0.3"/>` : '',
-    feat.delik.map(c => `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${c[2].toFixed(2)}" stroke="#ff0000" stroke-width="0.3"/>`).join('')
+    feat.delik.map(c => `<circle cx="${c[0].toFixed(2)}" cy="${c[1].toFixed(2)}" r="${c[2].toFixed(2)}" stroke="#ff0000" stroke-width="0.3"/>`).join(''),
+    d.cableExit === 'bottom' ? `<circle cx="${(w / 2).toFixed(2)}" cy="${h.toFixed(2)}" r="4" stroke="#00aa00" stroke-width="0.4"/>` :
+    d.cableExit === 'back' ? `<rect x="${(w / 2 - 4).toFixed(2)}" y="${(h - 8).toFixed(2)}" width="8" height="8" stroke="#00aa00" stroke-width="0.4"/>` :
+    `<circle cx="${w.toFixed(2)}" cy="${(h / 2).toFixed(2)}" r="4" stroke="#00aa00" stroke-width="0.4"/>`
   ].join('');
   const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#ff0000" stroke-width="0.2"><path d="${path}"/>${extra}</g><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.1"/></svg>`;
   downloadBlob(svg, `KRAX-${d.text}-Lazer.svg`, 'image/svg+xml');
