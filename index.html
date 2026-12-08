@@ -1164,8 +1164,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div>
         <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
   <section id="tab-uretim" class="tab-panel">
+    <nav class="step-strip" aria-label="Üretim adımları" style="margin-bottom:10px;">
+      <button type="button" class="step-pill active" onclick="jumpToStep(this,'bedCard')">Yatak</button>
+      <button type="button" class="step-pill" onclick="jumpToStep(this,'cutCard')">Kesim</button>
+      <button type="button" class="step-pill" onclick="jumpToStep(this,'assemblyCard')">Montaj</button>
+    </nav>
     <!-- KART 1: Orca Slicer Tabla & Parça Yerleşim Önizlemesi -->
-    <div class="card">
+    <div class="card" id="bedCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">1</span> Orca Slicer Tabla Yerleşimi & Parça Bölme</div>
         <button type="button" class="icon-btn" onclick="autoPackBed()">Oto Diz (+ Plaka)</button>
@@ -1198,6 +1203,15 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <label>Yasak Kenar (mm)</label>
           <input type="number" id="inpKeepout" inputmode="numeric" min="0" max="30" value="10" oninput="recalcAll()">
         </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:6px;">
+        <div class="field">
+          <label>Özel Tabla (mm)</label>
+          <input type="number" id="inpCustomBed" inputmode="numeric" min="0" max="600" value="0" oninput="recalcAll();drawOrcaBed()" placeholder="0 = seçili profil">
+        </div>
+        <label class="switch-row"><span>Tabla Döndürme</span><input type="checkbox" id="inpBedRotate" onchange="recalcAll();drawOrcaBed()"><i class="switch-ui"></i></label>
+        <label class="switch-row"><span>Oto Yerleşim</span><input type="checkbox" id="inpAutoPack" checked onchange="recalcAll();drawOrcaBed()"><i class="switch-ui"></i></label>
       </div>
 
       <div class="grid-3">
@@ -1308,7 +1322,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
     </div>
 
     <!-- KART 2: Gerçek İçi Boş Kabuk (Hollow) STL, ZIP .3MF, SVG & DXF Üretimi -->
-    <div class="card">
+    <div class="card" id="cutCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">2</span> Gerçek Üretim Dosyaları (STL / ZIP .3MF / SVG / DXF)</div>
         <span class="card-hint">İçi Oyuk Kanal + Kapak</span>
@@ -1326,8 +1340,17 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <button type="button" class="btn btn-purple" onclick="exportRealZip3mf()">Gerçek ZIP .3MF İndir</button>
         <button type="button" class="btn btn-secondary" onclick="exportLaserSvg()">Lazer Kesim .SVG</button>
         <button type="button" class="btn btn-secondary" onclick="exportCncDxf()">CNC Kesim .DXF</button>
+        <button type="button" class="btn btn-purple" onclick="exportFullZip()">Tam Export ZIP (Klasörlü)</button>
       </div>
       <div id="exportInfoBox" class="alert-box ok" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="assemblyCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">3</span> Montaj & Donanım</div>
+        <span class="card-hint">Montaj parametreleri Tasarım sekmesindeki karttan yönetilir</span>
+      </div>
+      <div class="alert-box ok">Ayak, vida boyutu, birleştirici kuşak ve duvar halkası ayarları "Tasarım" sekmesindeki Montaj kartından değiştirilir; burada yalnızca üretim dosyaları ve tabla yerleşimi görüntülenir.</div>
     </div>
   </section>
 
@@ -1846,8 +1869,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.8';
-const SW_CACHE = 'krax-3d-v36';
+const APP_VERSION = '2.13.9';
+const SW_CACHE = 'krax-3d-v37';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3413,7 +3436,8 @@ function drawOrcaBed() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 
-  const bedMm = numVal('inpBedSize', 320);
+  const customBed = numVal('inpCustomBed', 0);
+  const bedMm = customBed > 0 ? customBed : numVal('inpBedSize', 320);
   const keepout = numVal('inpKeepout', 10);
   const d = getDesign();
   const size = Math.min(W - 24, H - 20);
@@ -3441,9 +3465,10 @@ function drawOrcaBed() {
   const charW = Math.min(usable, (d.widthCm * 10) / Math.max(1, chars.length));
   const charH = Math.min(usable, d.heightCm * 10);
 
-  if (!bedLayout || bedLayout.key !== `${d.text}|${bedMm}|${keepout}|${d.heightCm}`) {
-    bedLayout = packBedLayout(chars, charW, charH, usable, bedMm, keepout);
-    bedLayout.key = `${d.text}|${bedMm}|${keepout}|${d.heightCm}`;
+  const rotateBed = $('inpBedRotate') ? $('inpBedRotate').checked : false;
+  if (!bedLayout || bedLayout.key !== `${d.text}|${bedMm}|${keepout}|${d.heightCm}|${rotateBed}`) {
+    bedLayout = packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotateBed);
+    bedLayout.key = `${d.text}|${bedMm}|${keepout}|${d.heightCm}|${rotateBed}`;
   }
 
   const plateCount = Math.max(1, ...bedLayout.map(o => o.plate + 1));
@@ -3467,15 +3492,16 @@ function drawOrcaBed() {
 }
 
 /* Parçaları gerçekten yasak bölgeye göre yerleştirir; sığmayan sonraki plakaya geçer */
-function packBedLayout(chars, charW, charH, usable, bedMm, keepout) {
+function packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotate) {
   const gap = 4;
   const out = [];
   let x = 0, y = 0, rowH = 0, plate = 0;
   chars.forEach(ch => {
-    const w = Math.min(usable, charW), h = Math.min(usable, charH);
+    let w = Math.min(usable, charW), h = Math.min(usable, charH);
+    if (rotate && charH > charW) { const t = w; w = h; h = t; }
     if (x + w > usable) { x = 0; y += rowH + gap; rowH = 0; }
     if (y + h > usable) { plate++; x = 0; y = 0; rowH = 0; }
-    out.push({ ch, x, y, w, h, plate });
+    out.push({ ch, x, y, w, h, plate, rot: rotate && charH > charW });
     x += w + gap;
     rowH = Math.max(rowH, h);
   });
@@ -3508,7 +3534,8 @@ function setScenario(sc, btn) {
 
 function recalcAll() {
   const d = getDesign();
-  const bedMm = numVal('inpBedSize', 320);
+  const customBed = numVal('inpCustomBed', 0);
+  const bedMm = customBed > 0 ? customBed : numVal('inpBedSize', 320);
   const keepout = numVal('inpKeepout', 10);
   const usable = Math.max(120, bedMm - keepout * 2);
 
@@ -4424,9 +4451,121 @@ function exportCncDxf() {
   lines.push('0', 'ENDSEC', '0', 'EOF');
   downloadBlob(lines.join('\n'), `KRAX-${d.text}-CNC.dxf`, 'application/dxf');
   const info = $('exportInfoBox');
-  info.style.display = 'block';
-  info.className = 'alert-box ok';
-  info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.destek.length / 4} destek tırnağı (DESTEK), ${feat.delik.length} duvar deliği (DELIK), ${feat.neon.length} neon kanal çizgisi (NEON), ${feat.pleksi.length} geçmeli pleksi hattı (PLEKSI). Birim milimetre ($INSUNITS=4).`;
+  if (info) {
+    info.style.display = 'block';
+    info.className = 'alert-box ok';
+    info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.destek.length / 4} destek tırnağı (DESTEK), ${feat.delik.length} duvar deliği (DELIK), ${feat.neon.length} neon kanal çizgisi (NEON), ${feat.pleksi.length} geçmeli pleksi hattı (PLEKSI). Birim milimetre ($INSUNITS=4).`;
+  }
+}
+
+/* Tam export: tüm üretim dosyalarını klasör yapılı tek ZIP'te toplar */
+function exportFullZip() {
+  const d = getDesign();
+  const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  const files = [];
+
+  // STL (gövde)
+  const prevPart = $('inpExportPart') ? $('inpExportPart').value : 'body';
+  if ($('inpExportPart')) $('inpExportPart').value = 'body';
+  const stlTris = generateHollowChannelTriangles();
+  if ($('inpExportPart')) $('inpExportPart').value = prevPart;
+  const stlLines = [`solid KRAX_HOLLOW_${d.text}`];
+  for (const t of stlTris) {
+    stlLines.push(`  facet normal ${t.n[0]} ${t.n[1]} ${t.n[2]}`, `    outer loop`);
+    for (const v of t.v) stlLines.push(`      vertex ${v[0].toFixed(3)} ${v[1].toFixed(3)} ${v[2].toFixed(3)}`);
+    stlLines.push(`    endloop`, `  endfacet`);
+  }
+  stlLines.push(`endsolid KRAX_HOLLOW_${d.text}`);
+  files.push({ name: 'STL/IcOyukKanal.stl', content: stlLines.join('\n') });
+
+  // DXF
+  const w = d.widthCm * 10, h = d.heightCm * 10;
+  const segs = buildOutlineSegments(d);
+  const feat = buildCaseCutFeatures(d);
+  const dxfLines = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '9', '$MEASUREMENT', '70', '1', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES'];
+  segs.forEach(s => { dxfLines.push('0', 'LINE', '8', 'KESIM', '10', s[0].toFixed(2), '20', s[1].toFixed(2), '30', '0', '11', s[2].toFixed(2), '21', s[3].toFixed(2), '31', '0'); });
+  const dxfLine = (layer, s) => dxfLines.push('0', 'LINE', '8', layer, '10', s[0].toFixed(2), '20', s[1].toFixed(2), '30', '0', '11', s[2].toFixed(2), '21', s[3].toFixed(2), '31', '0');
+  (feat.destek || []).forEach(s => dxfLine('DESTEK', s));
+  (feat.neon || []).forEach(s => dxfLine('NEON', s));
+  (feat.pleksi || []).forEach(s => dxfLine('PLEKSI', s));
+  (feat.kavis || []).forEach(s => dxfLine('KAVIS', s));
+  (feat.cerceve || []).forEach(s => dxfLine('CERCEVE', s));
+  (feat.joint || []).forEach(s => dxfLine('JOINT', s));
+  (feat.order || []).forEach(s => dxfLine('BASKI', s));
+  (feat.base || []).forEach(s => dxfLine('BASE', s));
+  (feat.akrilik || []).forEach(s => dxfLine('AKRILIK', s));
+  (feat.lining || []).forEach(s => dxfLine('LINING', s));
+  (feat.bridge || []).forEach(s => dxfLine('BRIDGE', s));
+  (feat.delik || []).forEach(c => dxfLines.push('0', 'CIRCLE', '8', 'DELIK', '10', c[0].toFixed(2), '20', c[1].toFixed(2), '30', '0', '40', c[2].toFixed(2)));
+  dxfLines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1', '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
+  dxfLines.push('0', 'ENDSEC', '0', 'EOF');
+  files.push({ name: 'DXF/CNC.dxf', content: dxfLines.join('\n') });
+
+  // Laser SVG
+  const laserSegs = buildOutlineSegments(d);
+  const laserPath = laserSegs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
+  const laserSvg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#ff0000" stroke-width="0.2"><path d="${laserPath}"/></g><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.1"/></svg>`;
+  files.push({ name: 'SVG/LazerKesim.svg', content: laserSvg });
+
+  // Nest SVG
+  const nest = computeNest();
+  if (nest && nest.total) {
+    const sheetGap = 40;
+    const totalH = nest.sheets.length * nest.sh + (nest.sheets.length - 1) * sheetGap;
+    let body = '';
+    nest.sheets.forEach((s, si) => {
+      const oy = si * (nest.sh + sheetGap);
+      body += `<g transform="translate(0,${oy})"><rect x="0" y="0" width="${nest.sw}" height="${nest.sh}" fill="none" stroke="#0000ff" stroke-width="0.6"/>`;
+      s.items.forEach(it => {
+        const path = it.segs.map(sg => `M${sg[0].toFixed(2)} ${sg[1].toFixed(2)}L${sg[2].toFixed(2)} ${sg[3].toFixed(2)}`).join('');
+        const tr = it.rot ? `translate(${it.x + it.w},${it.y}) rotate(90)` : `translate(${it.x},${it.y})`;
+        body += `<g transform="${tr}"><path d="${path}" fill="none" stroke="#ff0000" stroke-width="0.3"/></g>`;
+      });
+      body += '</g>';
+    });
+    const nestSvg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${nest.sw}mm" height="${totalH}mm" viewBox="0 0 ${nest.sw} ${totalH}">${body}</svg>`;
+    files.push({ name: 'SVG/LevhaYerlesim.svg', content: nestSvg });
+  }
+
+  // Mount PDF
+  const pdf = buildMountPdf(d);
+  files.push({ name: `PDF/Montaj_${pdf.paper}.pdf`, content: pdf.text });
+
+  // 3MF model xml
+  const tris3 = generateHollowChannelTriangles();
+  const vMap = new Map(), verts = [], triXml = [];
+  const getIdx = v => {
+    const k = `${v[0].toFixed(3)},${v[1].toFixed(3)},${v[2].toFixed(3)}`;
+    if (vMap.has(k)) return vMap.get(k);
+    const idx = verts.length;
+    verts.push(`<vertex x="${v[0].toFixed(3)}" y="${v[1].toFixed(3)}" z="${v[2].toFixed(3)}" />`);
+    vMap.set(k, idx);
+    return idx;
+  };
+  for (const t of tris3) triXml.push(`<triangle v1="${getIdx(t.v[0])}" v2="${getIdx(t.v[1])}" v3="${getIdx(t.v[2])}" />`);
+  const modelXml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="tr-TR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">KRAX 3D Studio ${APP_VERSION}</metadata><resources><object id="1" type="model" name="KRAX_${esc(d.text)}"><mesh><vertices>${verts.join('')}</vertices><triangles>${triXml.join('')}</triangles></mesh></object></resources><build><item objectid="1" /></build></model>`;
+  files.push({ name: '3MF/3dmodel.model', content: modelXml });
+
+  // JSON backup
+  persistState();
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { data = {}; }
+  delete data.pin; delete data.supaKey; delete data.supaUrl;
+  data.exportedAt = new Date().toISOString();
+  data.appVersion = APP_VERSION;
+  files.push({ name: 'JSON/Yedek.json', content: JSON.stringify(data, null, 2) });
+
+  // README
+  files.push({ name: 'README.txt', content: `KRAX 3D Studio tam export\nMetin: ${d.text}\nBoyut: ${d.widthCm} x ${d.heightCm} cm, Derinlik: ${d.depthMm} mm\nKasa: ${ct.name}\nSürüm: ${APP_VERSION}\n` });
+
+  const zipBlob = buildZipBlob(files);
+  downloadBlob(zipBlob, `KRAX-${d.text}-TamExport.zip`, 'application/zip');
+  const info = $('exportInfoBox');
+  if (info) {
+    info.style.display = 'block';
+    info.className = 'alert-box ok';
+    info.textContent = `Tam export ZIP indirildi: ${files.length} dosya (STL, DXF, SVG, PDF, 3MF, JSON) klasör yapılı.`;
+  }
 }
 
 /* --- LAZER / CNC LEVHA YERLEŞİMİ (NESTING) --- */
