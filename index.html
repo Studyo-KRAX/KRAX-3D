@@ -1794,8 +1794,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.2';
-const SW_CACHE = 'krax-3d-v30';
+const APP_VERSION = '2.13.3';
+const SW_CACHE = 'krax-3d-v31';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -4812,7 +4812,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   restoreState();
   appState.flags.day = appState.cam.day;
-  syncFlagUI('day');
+  Object.keys(appState.flags).forEach(k => syncFlagUI(k));
   const _sb = $('stageBox'); if (_sb) _sb.classList.toggle('day-mode', appState.cam.day);
   const qp = new URLSearchParams(window.location.search).get('vitrin');
   if (qp) {
