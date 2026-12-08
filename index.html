@@ -1351,6 +1351,41 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div id="geoInfo" class="alert-box ok" style="margin-top:8px;"></div>
     </div>
 
+    <!-- KART 2B: Kalibrasyon (gizli baskı katsayıları) -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">⚙</span> Kalibrasyon</div>
+        <span class="card-hint">Baskı Motoru Katsayıları</span>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Arka Kapak Doluluğu</label>
+          <input type="number" id="inpCaseBackFill" inputmode="decimal" min="0" max="1" step="0.05" value="0.55" oninput="recalcAll()">
+        </div>
+        <div class="field">
+          <label>Destek Tırnağı Doluluğu</label>
+          <input type="number" id="inpSupportFill" inputmode="decimal" min="0" max="1" step="0.05" value="0.5" oninput="recalcAll()">
+        </div>
+        <div class="field">
+          <label>Akış Verimi (g/sa)</label>
+          <input type="number" id="inpFlowRate" inputmode="decimal" min="1" step="1" value="38" oninput="recalcAll()">
+        </div>
+      </div>
+      <div class="grid-3" style="margin-top:6px;">
+        <div class="field">
+          <label>Tabla Doluluğu</label>
+          <input type="number" id="inpBedFill" inputmode="decimal" min="0.1" max="1" step="0.02" value="0.72" oninput="recalcAll()">
+        </div>
+        <div class="field">
+          <label>Nestleme Payı</label>
+          <input type="number" id="inpNestFactor" inputmode="decimal" min="1" step="0.05" value="1.45" oninput="recalcAll()">
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+        Baskı süresi, gramaj ve plaka sayısının arkasındaki sabitler. Gerçek baskı sonuçlarınızla eşleşene kadar varsayılanlarda bırakın; değerler kayda ve yedeğe otomatik girer.
+      </div>
+    </div>
+
     <!-- KART 3: Fiyatlandırma Modu, Kargo Desi, Kâr & Vergi -->
     <div class="card">
       <div class="card-head">
@@ -1688,10 +1723,19 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.9.0';
-const SW_CACHE = 'krax-3d-v24';
+const APP_VERSION = '2.10.0';
+const SW_CACHE = 'krax-3d-v25';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
+
+/* Baskı motoru kalibrasyon varsayılanları — arayüzdeki “Kalibrasyon” panelinden değiştirilir */
+const CALIB = {
+  caseBackFill: 0.55,   // arka kapak plakası doluluk oranı
+  supportFill: 0.5,     // destek tırnağı doluluk oranı
+  flowRate: 38,         // efektif eriyik akışı (g/sa)
+  bedFill: 0.72,        // tabla kullanılabilir doluluk oranı
+  nestFactor: 1.45      // parça aralığı / nestleme payı
+};
 
 const FILAMENTS = {
   ASA:    { density: 1.07, price: 650,  name: 'ASA UV Dayanımlı' },
@@ -1703,6 +1747,9 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.10.0 — Baskı motorundaki gizli katsayılar tek “Kalibrasyon” panelinde toplandı: arka kapak doluluğu, destek tırnağı doluluğu, akış verimi (g/sa), tabla doluluğu ve nestleme payı varsayılan değerleriyle görünüp değiştirilebiliyor.',
+  '2.10.0 — Kalibrasyon değerleri kayda ve yedeğe otomatik giriyor; bir kez ayarlanınca sonraki projelerde de geçerli oluyor.',
+  '2.10.0 — Varsayılanlar korundu (0.55 / 0.5 / 38 g/sa / 0.72 / 1.45): paneli açmadan hesap eskisiyle aynı sonucu veriyor.',
   '2.9.0 — Maliyet motorundaki keyfi katsayılar sadeleşti: kapak hacmi artık gerçek ön yüz kalınlığıyla hesaplanıyor (0.42 çarpanı ve +1.4 mm eki kaldırıldı).',
   '2.9.0 — Purge (renk değişimi atığı) katman başına gram yerine baskı ağırlığının yüzdesi olarak hesaplanıyor; oran maliyet kartından değiştirilebilir (varsayılan %8).',
   '2.9.0 — Filament gramajı yeni kapak hacmiyle yeniden dengelendi; gram, süre ve birim maliyet aynı tasarımda biraz artıyor.',
@@ -3162,8 +3209,9 @@ function recalcAll() {
   /* Geometri raster maskesinden ölçülür: tahmin yerine gerçek çevre/yüzey */
   const geo = measureGlyphGeometry(d);
   const charAreaCm2 = geo.areaCm2 / charCount;
-  const bedAreaCm2 = Math.pow(usable / 10, 2) * 0.72;
-  const platesPerSet = Math.max(1, Math.ceil((charAreaCm2 * charCount * 1.45) / bedAreaCm2));
+  const bedAreaCm2 = Math.pow(usable / 10, 2) * clamp(numVal('inpBedFill', CALIB.bedFill), 0.1, 1);
+  const nestFactor = Math.max(1, numVal('inpNestFactor', CALIB.nestFactor));
+  const platesPerSet = Math.max(1, Math.ceil((charAreaCm2 * charCount * nestFactor) / bedAreaCm2));
 
   const filKey = $('inpFilament').value;
   const fil = FILAMENTS[filKey] || FILAMENTS.ASA;
@@ -3176,15 +3224,16 @@ function recalcAll() {
   const toothVolCm3 = d.toothCount * (d.toothLength / 10) * (Math.max(6, d.heightCm * 0.3) / 10) * (d.toothThick / 10);
   /* Kasa tipi: arka kapak hacmi + destek tırnakları filamente eklenir */
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
-  const caseBackVolCm3 = ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) * 0.55 : 0;
-  const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * 0.5 * (Math.max(6, d.heightCm * 0.3) / 10);
+  const caseBackVolCm3 = ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) * Math.max(0, numVal('inpCaseBackFill', CALIB.caseBackFill)) : 0;
+  const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * Math.max(0, numVal('inpSupportFill', CALIB.supportFill)) * (Math.max(6, d.heightCm * 0.3) / 10);
   const netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3) * fil.density);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
   /* Çok renkli baskıda renk değişimi atığı: baskı ağırlığının yüzdesi */
   const multiColor = $('inpMultiColor') ? $('inpMultiColor').checked : false;
   const purgePct = numVal('inpPurgePct', 8);
   const purgeGrams = multiColor ? Number((netGramSet * (purgePct / 100)).toFixed(1)) : 0;
-  const hoursSet = Number(((netGramSet / 38) * (0.2 / layerH) + platesPerSet * 0.35).toFixed(1));
+  const flowRate = Math.max(1, numVal('inpFlowRate', CALIB.flowRate));
+  const hoursSet = Number(((netGramSet / flowRate) * (0.2 / layerH) + platesPerSet * 0.35).toFixed(1));
 
   const ledMods = d.ledType === 'none' ? 0
     : Math.max(charCount, Math.round((charCount * d.heightCm * 2.65) / Math.max(4, d.ledSpacing))) * (ct.strips === 2 ? 2 : 1);
