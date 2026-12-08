@@ -196,6 +196,20 @@ input[type="color"] {
 .style-tile .style-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.2; }
 .style-tile.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
 
+/* Kasa mimarisi kesit ızgarası */
+.case-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+@media (min-width: 768px) { .case-grid { grid-template-columns: repeat(4, 1fr); } }
+.case-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 7px 6px 6px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.case-tile .case-ico { width: 100%; max-width: 62px; height: 42px; display: block; }
+.case-tile .case-name { font-size: 10.5px; font-weight: 800; color: var(--text); line-height: 1.15; }
+.case-tile .case-code { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+.case-tile.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
+body.light .case-tile { background: rgba(255,255,255,0.9); border-color: rgba(15,23,42,0.12); }
+
 /* Tam ekran ön izleme */
 .stage-box.full {
   position: fixed; inset: 6px; width: auto; height: auto !important; z-index: 9999;
@@ -749,6 +763,20 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <span><span class="style-name">Organik</span><span class="style-desc">Gizli kapak · askı montaj</span></span>
             </button>
           </div>
+        </div>
+
+        <!-- Kasa Mimarisi: 12 endüstriyel kutu harf tipi -->
+        <div class="card no-print" id="cardCase">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="title-ico" viewBox="0 0 24 24"><path d="M3 6h18M3 18h18M9 6v12M15 6v12"/></svg>
+              Kasa Mimarisi (12 Tip)
+            </div>
+            <span class="card-hint">Kesit seç → ayarlar kurulur</span>
+          </div>
+          <input type="hidden" id="inpCaseType" value="printedBack">
+          <div class="case-grid" id="caseGrid"></div>
+          <div id="caseHint" class="alert-box ok" style="margin-top:8px;"></div>
         </div>
 
         <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
@@ -1634,8 +1662,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.5.0';
-const SW_CACHE = 'krax-3d-v20';
+const APP_VERSION = '2.6.0';
+const SW_CACHE = 'krax-3d-v21';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1649,6 +1677,11 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.6.0 — 12 endüstriyel kasa mimarisi eklendi (Arka Kapaklı, Arkası Açık, Tek/Çift Destek, Arkadan/Önden Geçmeli, Ters Tava, Ön Yüz 3D, Çift LED, Bombeli, Neon Kanal 2G, Dantelli).',
+  '2.6.0 — Her kasa tipi için 36×36 yan kesit ikonu; seçim tek dokunuşla kapak, LED, tolerans ve profili kurar.',
+  '2.6.0 — Ön izleme kasa tipine göre çiziyor: arka kapak plakası, destek tırnakları, ters ışık halesi, çift LED hattı, delikli duvar konturu.',
+  '2.6.0 — Gramaj ve maliyet kasa tipine bağlandı: arka kapak hacmi filamente, çift LED modül sayısına, destek tırnakları baskı süresine eklenir.',
+  '2.6.0 — Kasa seçimi iş kaydına ve yedeğe dahil; sayfa yenilenince korunur.',
   '2.5.0 — Telefonda ön izleme kompaktlaştı (daha kısa tuval, tek satır araç çubuğu); sabit kalma özelliği korundu, altta kartlara yer açıldı.',
   '2.5.0 — Adım sekmeleri masaüstünde de ön izlemenin hemen altında; ön izleme ile birlikte sabit duruyor.',
   '2.5.0 — Üst çubuktaki logo ve “KRAX 3D STUDIO” yazısı kaldırıldı; yalnızca Vitrin ve Yönetici düğmeleri kaldı.',
@@ -1930,6 +1963,107 @@ const LETTER_STYLES = {
   organic: { name: 'Organik',            desc: 'Gizli kapak · askı montaj',    filament: 'PETG', depth: 45, wall: 1.8, face: 1.6, cap: 'rimless', led: 'cob',    mount: 'hang' }
 };
 
+/* --- KASA MİMARİLERİ (12 endüstriyel kutu harf tipi) --- */
+const CASE_TYPES = {
+  printedBack: { code: 'A', name: 'Arka Kapaklı',       desc: 'Pleksi ön + düz arka kapak',        backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
+  hollow:      { code: 'B', name: 'Arkası Açık',        desc: 'Duvara monte, arka kapak yok',       backMm: 0,   supports: 0, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.25 },
+  single:      { code: 'C', name: 'Tek Destek',         desc: 'Arkası açık + 1 destek tırnağı',     backMm: 0,   supports: 1, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.25 },
+  dual:        { code: 'D', name: 'Çift Destek',        desc: 'Arkası açık + 2 destek tırnağı',     backMm: 0,   supports: 2, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.25 },
+  backFit:     { code: 'E', name: 'Arkadan Geçmeli',    desc: 'Kapak duvar içine oturur',           backMm: 1.8, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
+  frontFit:    { code: 'F', name: 'Önden Geçmeli',      desc: 'Pleksi duvar içine gömülür',         backMm: 1.8, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
+  backlit:     { code: 'G', name: 'Ters Tava (Halo)',   desc: 'Arkadan duvara ışık vurur',          backMm: 2.0, supports: 0, cap: 'halo',     led: 'cob',    strips: 1, tolerance: 0.3, halo: true },
+  printFace:   { code: 'H', name: 'Ön Yüz 3D',          desc: 'Pleksi yerine 3D baskı yüz',         backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25 },
+  doubleLed:   { code: 'I', name: 'Çift Yönlü LED',     desc: 'Ön + arka iki ışık hattı',           backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 2, tolerance: 0.25 },
+  curva:       { code: 'J', name: 'Bombeli (Curva)',    desc: 'Kavisli ön yüz',                     backMm: 1.8, supports: 0, cap: 'rimless',  led: 'module', strips: 1, tolerance: 0.3, profile: 'bulge' },
+  neon2g:      { code: 'K', name: 'Neon Kanal 2G',      desc: 'Silikon neon için ön kanal',         backMm: 2.0, supports: 0, cap: 'rimless',  led: 'neon',   strips: 1, tolerance: 0.3, groove: true },
+  rendada:     { code: 'L', name: 'Dantelli Duvar',     desc: 'Yan duvar delikli desen',            backMm: 2.0, supports: 0, cap: 'snap',     led: 'module', strips: 1, tolerance: 0.25, perforated: true }
+};
+
+/* 12 tip için yan kesit ikonu (gövde gri, pleksi mavi, LED amber) */
+function caseIcon(id) {
+  const W = '#94A3B8', B = '#64748B', A = '#38BDF8', L = '#F59E0B';
+  const walls = `<rect x="8" y="9" width="3.2" height="19" rx="1" fill="${W}"/><rect x="24.8" y="9" width="3.2" height="19" rx="1" fill="${W}"/>`;
+  const front = `<rect x="8" y="5.5" width="20" height="3.2" rx="1" fill="${A}"/>`;
+  const frontIn = `<rect x="11.2" y="6.2" width="13.6" height="3.2" rx="1" fill="${A}"/>`;
+  const back = `<rect x="8" y="28" width="20" height="3" rx="1" fill="${B}"/>`;
+  const backIn = `<rect x="11.2" y="26.2" width="13.6" height="3" rx="1" fill="${B}"/>`;
+  const led = (y) => `<rect x="12" y="${y || 18}" width="2.4" height="2.4" rx="0.6" fill="${L}"/><rect x="17" y="${y || 18}" width="2.4" height="2.4" rx="0.6" fill="${L}"/><rect x="22" y="${y || 18}" width="2.4" height="2.4" rx="0.6" fill="${L}"/>`;
+  const tab = (x) => `<rect x="${x}" y="21" width="3" height="10" rx="1" fill="${L}" opacity="0.85"/>`;
+  switch (id) {
+    case 'hollow':   return walls + front + led();
+    case 'single':   return walls + front + led() + tab(16.5);
+    case 'dual':     return walls + front + led() + tab(11.5) + tab(21.5);
+    case 'backFit':  return walls + front + backIn + led();
+    case 'frontFit': return walls + frontIn + back + led();
+    case 'backlit':  return walls + back + led() +
+      `<path d="M6 26l-3 4M30 26l3 4M4 20l-3 2M32 20l3 2" stroke="${L}" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`;
+    case 'printFace': return walls + back +
+      `<rect x="8" y="3.4" width="20" height="5" rx="1" fill="${A}"/>` +
+      `<path d="M11 3.4v5M15.5 3.4v5M20 3.4v5M24.5 3.4v5" stroke="#0b0f17" stroke-width="0.9" opacity="0.35"/>` + led();
+    case 'doubleLed': return walls + front + back + led(13) + led(21);
+    case 'curva':    return walls + `<path d="M8 12C8 2.5 28 2.5 28 12Z" fill="${A}"/>` + back + led();
+    case 'neon2g':   return walls + back +
+      `<rect x="8" y="6" width="4.2" height="4.5" rx="1" fill="${A}"/><rect x="23.8" y="6" width="4.2" height="4.5" rx="1" fill="${A}"/>` +
+      `<path d="M13.6 8.2h8.8" stroke="${L}" stroke-width="2.6" stroke-linecap="round"/>`;
+    case 'rendada':  return walls + front + back + led() +
+      `<circle cx="9.6" cy="13" r="1.1" fill="#0b0f17"/><circle cx="9.6" cy="18" r="1.1" fill="#0b0f17"/><circle cx="9.6" cy="23" r="1.1" fill="#0b0f17"/>` +
+      `<circle cx="26.4" cy="13" r="1.1" fill="#0b0f17"/><circle cx="26.4" cy="18" r="1.1" fill="#0b0f17"/><circle cx="26.4" cy="23" r="1.1" fill="#0b0f17"/>`;
+    default:         return walls + front + back + led();
+  }
+}
+
+function currentCaseType() {
+  const t = $('inpCaseType') ? $('inpCaseType').value : 'printedBack';
+  return CASE_TYPES[t] ? t : 'printedBack';
+}
+
+function renderCaseGrid() {
+  const grid = $('caseGrid');
+  if (!grid) return;
+  const active = currentCaseType();
+  grid.innerHTML = Object.keys(CASE_TYPES).map(id => {
+    const t = CASE_TYPES[id];
+    return `<button type="button" class="case-tile${id === active ? ' active' : ''}" data-case="${id}" title="${esc(t.desc)}" onclick="setCaseType('${id}')">` +
+      `<svg class="case-ico" viewBox="0 0 36 36" aria-hidden="true">${caseIcon(id)}</svg>` +
+      `<span class="case-name">${esc(t.name)}</span><span class="case-code">${t.code}</span></button>`;
+  }).join('');
+  updateCaseHint();
+}
+
+function syncCaseHighlight() {
+  const active = currentCaseType();
+  document.querySelectorAll('#caseGrid .case-tile').forEach(b => b.classList.toggle('active', b.dataset.case === active));
+  updateCaseHint();
+}
+
+function updateCaseHint() {
+  const box = $('caseHint');
+  if (!box) return;
+  const t = CASE_TYPES[currentCaseType()] || CASE_TYPES.printedBack;
+  const bits = [t.desc, t.backMm ? `arka kapak ${t.backMm} mm` : 'arka kapak yok'];
+  if (t.supports) bits.push(`${t.supports} destek tırnağı`);
+  if (t.halo) bits.push('ters ışık halesi');
+  if (t.strips === 2) bits.push('ikinci LED hattı');
+  if (t.perforated) bits.push('delikli yan duvar');
+  if (t.groove) bits.push('neon kanal yuvası');
+  bits.push(`geçme payı ${t.tolerance} mm`);
+  box.className = 'alert-box ok';
+  box.textContent = `${t.code} · ${t.name}: ` + bits.join(' • ');
+}
+
+/* Tek dokunuşla kasa tipinin kapak, LED, tolerans ve profil ayarlarını kurar */
+function setCaseType(id) {
+  if (!CASE_TYPES[id]) return;
+  const t = CASE_TYPES[id];
+  $('inpCaseType').value = id;
+  if (t.cap && $('inpCapStyle')) $('inpCapStyle').value = t.cap;
+  if (t.led && $('inpLedType')) $('inpLedType').value = t.led;
+  if (t.profile && $('inpBodyProfile')) $('inpBodyProfile').value = t.profile;
+  if ($('inpTolerance')) $('inpTolerance').value = t.tolerance;
+  syncCaseHighlight();
+  onDesignChanged();
+}
+
 function applyLetterStyle(id, el) {
   const s = LETTER_STYLES[id];
   if (!s) return;
@@ -2090,6 +2224,7 @@ function getDesign() {
     bodyColor: $('inpBodyColor').value,
     faceColor: $('inpFaceColor').value,
     ledColor: $('inpLedColor').value,
+    caseType: currentCaseType(),
     capStyle: $('inpCapStyle').value,
     ledType: $('inpLedType').value,
     mountType: $('inpMountType').value,
@@ -2129,6 +2264,7 @@ function initNewControls() {
     Object.entries(PRINTER_PROFILES).forEach(([k, v]) => pr.add(new Option(v.name, k)));
     pr.value = 'h2s';
   }
+  renderCaseGrid();
   syncProfileEffect(numVal('rngProfileEffect', 100));
 }
 
@@ -2161,6 +2297,7 @@ function updatePatternHint() {
   const pat = (SURFACE_PATTERNS[d.pattern] || SURFACE_PATTERNS.none).name;
   const parts = [`Profil: ${prof} (%${Math.round(d.profileEffect)})`];
   parts.push(`Desen: ${pat}${d.pattern === 'none' ? '' : ` (${d.patternDepth} mm / ${d.patternScale} mm)`}`);
+  parts.push(`Kasa: ${(CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).name}`);
   parts.push(`Tırnak: ${d.toothCount} adet`);
   parts.push(`Ayak: ${d.feetCount} adet ${d.screwSize}`);
   box.className = 'alert-box ok';
@@ -2196,6 +2333,7 @@ function onDesignChanged() {
     wBox.innerHTML = warns.map(w => `<div class="alert-box ${esc(w.cls)}">${esc(w.msg)}</div>`).join('');
   }
   updatePatternHint();
+  syncCaseHighlight();
   scheduleRecalc();
   schedulePersist();
 }
@@ -2560,6 +2698,7 @@ function draw3DScene() {
   const maxT = appState.flags.section ? 0.55 : orcaPct;
 
   if (!appState.flags.orca) drawGlyphPlane(d, cx, cy, sc, z0 - gap - 0.35, appState.cam.day ? '#475569' : '#0a0f18', { outline: false });
+  drawCaseBack(d, cx, cy, sc, z0, groundY, gap);
 
   /* Katman kesme düzlemi: dilimleyicideki gibi geçerli katmanı işaretler */
   if (appState.flags.orca && !appState.flags.section && orcaPct < 0.995) {
@@ -2579,6 +2718,8 @@ function draw3DScene() {
     }
     drawGlyphPlane(d, cx, cy, sc, z, slicerSliceColor(d, t), { outline: false, solid: true, edge: appState.flags.orca, xScale: prof });
   }
+
+  drawCaseFront(d, cx, cy, sc, z0, gap);
 
   /* 5) İç LED modülleri */
   if (appState.flags.led && d.ledType !== 'none' && !appState.flags.section && (!appState.flags.orca || orcaPct > 0.98)) {
@@ -2628,6 +2769,69 @@ function draw3DScene() {
 
   /* 10) Eksen göstergesi */
   drawAxisGizmo(cx, cy, sc);
+}
+
+/* Kasa tipinin gövde arkası ekleri: arka kapak, destek tırnağı, halo ışığı */
+function drawCaseBack(d, cx, cy, sc, z0, groundY, gap) {
+  const t = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  if (appState.flags.section) return;
+
+  if (t.backMm > 0) {
+    cadCtx.save();
+    cadCtx.globalAlpha = appState.flags.orca ? 0.55 : 0.95;
+    drawGlyphPlane(d, cx, cy, sc, z0 - gap - 0.3, shadeColor(d.bodyColor, 28), { solid: true });
+    cadCtx.restore();
+  }
+
+  if (t.halo && appState.flags.led && d.ledType !== 'none') {
+    cadCtx.save();
+    cadCtx.shadowColor = d.ledColor;
+    cadCtx.shadowBlur = appState.cam.day ? 6 : 22;
+    drawGlyphPlane(d, cx, cy, sc, z0 - gap - 0.55, d.ledColor, { wireOnly: true });
+    cadCtx.restore();
+  }
+
+  if (t.supports > 0) {
+    const yb = -d.heightCm * 0.5;
+    const zt = z0 + (d.depthMm / 10) * 0.18;
+    const zl = Math.max(1.2, (d.depthMm / 10) * 0.42);
+    const halfW = Math.max(1.6, d.widthCm * 0.022);
+    cadCtx.save();
+    cadCtx.fillStyle = shadeColor(d.bodyColor, 38);
+    cadCtx.strokeStyle = appState.cam.day ? 'rgba(15,23,42,0.45)' : 'rgba(0,0,0,0.45)';
+    cadCtx.lineWidth = 1;
+    for (let i = 0; i < t.supports; i++) {
+      const px = -d.widthCm * 0.5 + (d.widthCm / (t.supports + 1)) * (i + 1);
+      const a = proj(px - halfW, yb, zt, cx, cy, sc);
+      const b = proj(px + halfW, yb, zt, cx, cy, sc);
+      const c = proj(px + halfW, yb, zt - zl, cx, cy, sc);
+      const e = proj(px - halfW, yb, zt - zl, cx, cy, sc);
+      cadCtx.beginPath();
+      cadCtx.moveTo(a.x, a.y); cadCtx.lineTo(b.x, b.y); cadCtx.lineTo(c.x, c.y); cadCtx.lineTo(e.x, e.y);
+      cadCtx.closePath(); cadCtx.fill(); cadCtx.stroke();
+    }
+    cadCtx.restore();
+  }
+}
+
+/* Kasa tipinin ön ekleri: ikinci LED hattı, delikli duvar konturu */
+function drawCaseFront(d, cx, cy, sc, z0, gap) {
+  const t = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  if (appState.flags.section) return;
+
+  if (t.strips === 2 && appState.flags.led && d.ledType !== 'none' && (!appState.flags.orca || visibleLayerRatio() > 0.98)) {
+    cadCtx.save();
+    cadCtx.globalAlpha = 0.55;
+    drawGlyphPlane(d, cx, cy, sc, z0 + (d.depthMm / 10) * 0.22, d.ledColor, { led: true });
+    cadCtx.restore();
+  }
+
+  if (t.perforated) {
+    cadCtx.save();
+    cadCtx.setLineDash([3, 3]);
+    drawGlyphPlane(d, cx, cy, sc, z0 + (d.depthMm / 10) * 0.5, '#FB7185', { wireOnly: true });
+    cadCtx.restore();
+  }
 }
 
 /* Eksen göstergesi (X kırmızı, Y yeşil, Z mavi) */
@@ -2928,16 +3132,20 @@ function recalcAll() {
   const relief = (d.pattern && d.pattern !== 'none') ? d.patternDepth : 0;
   const capVol = charCount * (d.heightCm * (avgCharW / 10) * 0.42) * ((d.faceMm + 1.4 + relief * 0.5) / 10);
   const toothVolCm3 = d.toothCount * (d.toothLength / 10) * (Math.max(6, d.heightCm * 0.3) / 10) * (d.toothThick / 10);
-  const netGramSet = Math.round((wallVol + capVol + pinCount * 0.45 + toothVolCm3) * fil.density);
+  /* Kasa tipi: arka kapak hacmi + destek tırnakları filamente eklenir */
+  const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
+  const caseBackVolCm3 = ct.backMm > 0 ? charCount * (avgCharW / 10) * (d.heightCm / 10) * (ct.backMm / 10) * 0.55 : 0;
+  const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * 0.5 * (Math.max(6, d.heightCm * 0.3) / 10);
+  const netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3) * fil.density);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
   const hoursSet = Number(((netGramSet / 38) * (0.2 / layerH) + platesPerSet * 0.35).toFixed(1));
 
   const ledMods = d.ledType === 'none' ? 0
-    : Math.max(charCount, Math.round((charCount * d.heightCm * 2.65) / Math.max(4, d.ledSpacing)));
+    : Math.max(charCount, Math.round((charCount * d.heightCm * 2.65) / Math.max(4, d.ledSpacing))) * (ct.strips === 2 ? 2 : 1);
   const ledWatts = d.ledType === 'none' ? 0 : Number((ledMods * d.ledWattEach).toFixed(1));
   const ledAmps = d.ledType === 'none' ? 0 : Number(((ledWatts * 1.25) / 12).toFixed(1));
 
-  $('hudDimText').textContent = `${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm`;
+  $('hudDimText').textContent = `${d.widthCm} × ${d.heightCm} cm • Derinlik: ${d.depthMm} mm • ${ct.name}`;
   $('hudLedText').textContent = d.ledType === 'none'
     ? 'Işıksız Model'
     : `LED: ${ledMods} Modül (${ledWatts}W) • Trafo: ${ledAmps}A / 12V`;
@@ -3056,6 +3264,7 @@ function recalcAll() {
   renderRiskBox(computeOverhangRisk(d, profF, layerH));
 
   appState.calc = {
+    caseType: d.caseType,
     partsPerChar, totalPlates, netGramSet, hoursSet, ledMods, ledWatts, desi,
     unitCost, totalCost, netSaleUnit, unitCommission, grossSaleUnit, totalSaleGross,
     netProfit, marginPct, qty, fmt
