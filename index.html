@@ -1381,6 +1381,21 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <input type="number" id="inpNestFactor" inputmode="decimal" min="1" step="0.05" value="1.45" oninput="recalcAll()">
         </div>
       </div>
+      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:9px;">
+        <div style="font-size:12px;font-weight:800;margin-bottom:6px;">Gerçek Baskıdan Öneri</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Gerçek Gram (g)</label>
+            <input type="number" id="inpCalGram" inputmode="decimal" min="0" step="1" value="0" oninput="clearCalibSuggestion()">
+          </div>
+          <div class="field">
+            <label>Gerçek Süre (sa)</label>
+            <input type="number" id="inpCalHours" inputmode="decimal" min="0" step="0.1" value="0" oninput="clearCalibSuggestion()">
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" style="margin-top:7px;" onclick="suggestCalibration()">Öneriyi Hesapla</button>
+        <div id="calibSuggestion" style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">Bu işin gerçek baskı gramını ve süresini girin; motor akış verimi ile tabla doluluğu için öneri çıkarsın.</div>
+      </div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">
         Baskı süresi, gramaj ve plaka sayısının arkasındaki sabitler. Gerçek baskı sonuçlarınızla eşleşene kadar varsayılanlarda bırakın; değerler kayda ve yedeğe otomatik girer.
       </div>
@@ -1723,8 +1738,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.10.0';
-const SW_CACHE = 'krax-3d-v25';
+const APP_VERSION = '2.11.0';
+const SW_CACHE = 'krax-3d-v26';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1747,6 +1762,9 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.11.0 — “Kalibrasyon” paneline gerçek baskıdan öneri akışı eklendi: bu işin gerçek gramı ve süresi girilince motor akış verimini ve tabla doluluğunu kendisi hesaplayıp öneriyor, tek dokunuşla uygulanıyor.',
+  '2.11.0 — Öneri, gerçek süreyi eritme süresi ve plaka yükü olarak ayırıp akış verimini (g/sa) ile gereken plaka sayısından tabla doluluğunu geri hesaplıyor; uygulanınca tahmini süre gerçek süreye oturuyor.',
+  '2.11.0 — Gerçek gram/süre ile tahmin arasındaki fark yüzde olarak gösteriliyor; öneri değerleri kayda ve yedeğe otomatik giriyor.',
   '2.10.0 — Baskı motorundaki gizli katsayılar tek “Kalibrasyon” panelinde toplandı: arka kapak doluluğu, destek tırnağı doluluğu, akış verimi (g/sa), tabla doluluğu ve nestleme payı varsayılan değerleriyle görünüp değiştirilebiliyor.',
   '2.10.0 — Kalibrasyon değerleri kayda ve yedeğe otomatik giriyor; bir kez ayarlanınca sonraki projelerde de geçerli oluyor.',
   '2.10.0 — Varsayılanlar korundu (0.55 / 0.5 / 38 g/sa / 0.72 / 1.45): paneli açmadan hesap eskisiyle aynı sonucu veriyor.',
@@ -3375,9 +3393,12 @@ function recalcAll() {
   appState.calc = {
     caseType: d.caseType,
     geo, purgeGrams, cPlexi, cPurge,
-    partsPerChar, totalPlates, netGramSet, hoursSet, ledMods, ledWatts, desi,
+    partsPerChar, totalPlates, platesPerSet, netGramSet, hoursSet, ledMods, ledWatts, desi,
     unitCost, totalCost, netSaleUnit, unitCommission, grossSaleUnit, totalSaleGross,
-    netProfit, marginPct, qty, fmt
+    netProfit, marginPct, qty, jobQty: d.qty,
+    layerH, flowRate, bedFillUsed: clamp(numVal('inpBedFill', CALIB.bedFill), 0.1, 1),
+    bedLoadCm2: charAreaCm2 * charCount * nestFactor, bedUsableCm2: Math.pow(usable / 10, 2),
+    fmt
   };
   renderQuote();
 }
@@ -3448,6 +3469,76 @@ function renderActualDeviation(netGramSet, hoursSet, d) {
   const dH = aH ? (((aH - hEst) / Math.max(0.1, hEst)) * 100) : 0;
   box.innerHTML =
     `<strong>Gerçek / Tahmin:</strong> ${aG || '-'} g (tahmin ${gEst} g, %${dG.toFixed(1)}) • ${aH || '-'} sa (tahmin ${hEst.toFixed(1)} sa, %${dH.toFixed(1)})`;
+}
+
+/* Gerçek baskı sonucundan katsayı geri hesaplama: akış verimi + tabla doluluğu */
+function clearCalibSuggestion() {
+  appState.calibSuggest = null;
+  const box = $('calibSuggestion');
+  if (box) box.innerHTML = 'Bu işin gerçek baskı gramını ve süresini girin; motor akış verimi ile tabla doluluğu için öneri çıkarsın.';
+}
+
+function suggestCalibration() {
+  const box = $('calibSuggestion');
+  if (!box) return;
+  const c = appState.calc;
+  const gAct = numVal('inpCalGram', 0);
+  const hAct = numVal('inpCalHours', 0);
+  appState.calibSuggest = null;
+  if (!c) {
+    box.innerHTML = '<span style="color:#ff5252;">Önce tasarım ve maliyet alanlarını doldurun.</span>';
+    return;
+  }
+  if (!(gAct > 0) || !(hAct > 0)) {
+    box.innerHTML = '<span style="color:#ff5252;">Gerçek gram ve süre sıfırdan büyük olmalı.</span>';
+    return;
+  }
+  const qty = Math.max(1, c.jobQty || c.qty || 1);
+  const gEst = c.netGramSet * qty;
+  const hEst = c.hoursSet * qty;
+  const flowNow = Math.max(1, c.flowRate || CALIB.flowRate);
+  const bedNow = clamp(c.bedFillUsed || CALIB.bedFill, 0.1, 1);
+  const layerH = Math.max(0.08, c.layerH || numVal('inpLayerHeight', 0.2));
+
+  /* Gerçek süre: eritme (gram / akış) + plaka yükleme payı (plaka × 0.35 sa) */
+  const meltHAct = (gAct / flowNow) * (0.2 / layerH);
+  const overheadH = Math.max(0, hAct - meltHAct);
+  const platesAct = clamp(Math.round(overheadH / 0.35), 1, 999);
+  const platesPerSetAct = Math.max(1, Math.round(platesAct / qty));
+  /* Motorun gram tahminiyle gerçek süreyi tutturacak akış verimi */
+  const flowNew = clamp((gEst * (0.2 / layerH)) / Math.max(0.1, hAct - platesPerSetAct * qty * 0.35), 1, 300);
+  /* Bu plaka sayısını üretecek tabla doluluğu */
+  const bedNew = clamp(c.bedLoadCm2 / Math.max(1, c.bedUsableCm2 * platesPerSetAct), 0.1, 1);
+  const predPlates = Math.max(1, Math.ceil(c.bedLoadCm2 / Math.max(1, c.bedUsableCm2 * bedNew)));
+  const predH = (gEst / flowNew) * (0.2 / layerH) + predPlates * qty * 0.35;
+  const gDev = ((gAct - gEst) / Math.max(1, gEst)) * 100;
+  const hDev = ((hAct - hEst) / Math.max(0.1, hEst)) * 100;
+
+  appState.calibSuggest = { flow: flowNew, bedFill: bedNew, gAct, hAct, gEst, hEst, platesAct, predH };
+  box.innerHTML =
+    `<strong>Öneri:</strong> Akış verimi <strong>${flowNew.toFixed(1)} g/sa</strong> (şu an ${flowNow.toFixed(1)}) · ` +
+    `Tabla doluluğu <strong>${bedNew.toFixed(2)}</strong> (şu an ${bedNow.toFixed(2)})<br>` +
+    `Tahmin ${gEst} g / ${hEst.toFixed(1)} sa → gerçek ${Math.round(gAct)} g / ${hAct.toFixed(1)} sa ` +
+    `(gram %${gDev.toFixed(0)}, süre %${hDev.toFixed(0)}). Gerçek süre ${platesAct} plaka yüküne denk geliyor; ` +
+    `uygulanınca tahmin ${predH.toFixed(1)} sa olur.` +
+    `<br><button type="button" class="btn btn-primary" style="margin-top:6px;" onclick="applyCalibrationSuggestion()">Öneriyi Uygula</button>`;
+}
+
+function applyCalibrationSuggestion() {
+  const s = appState.calibSuggest;
+  if (!s) return;
+  $('inpFlowRate').value = String(Number(s.flow.toFixed(1)));
+  $('inpBedFill').value = String(Number(s.bedFill.toFixed(2)));
+  appState.calibSuggest = null;
+  recalcAll();
+  persistState();
+  const c = appState.calc;
+  const box = $('calibSuggestion');
+  if (box) {
+    const qty = Math.max(1, (c && (c.jobQty || c.qty)) || 1);
+    box.innerHTML = `<span style="color:#22c55e;">Uygulandı:</span> akış ${Number(s.flow.toFixed(1))} g/sa, tabla doluluğu ${Number(s.bedFill.toFixed(2))}. ` +
+      (c ? `Yeni tahmin ${(c.hoursSet * qty).toFixed(1)} sa / ${c.netGramSet * qty} g.` : '');
+  }
 }
 
 /* 90 günden eski fiyat uyarısı */
