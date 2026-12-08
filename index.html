@@ -1341,8 +1341,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <input type="number" id="inpPlexiWaste" inputmode="decimal" value="12" oninput="recalcAll()">
         </div>
         <div class="field">
-          <label>Purge (g / katman)</label>
-          <input type="number" id="inpPurgeGram" inputmode="decimal" step="0.05" value="0.35" oninput="recalcAll()">
+          <label>Purge (% filament)</label>
+          <input type="number" id="inpPurgePct" inputmode="decimal" step="0.5" value="8" oninput="recalcAll()">
         </div>
       </div>
       <div class="switch-grid" style="margin-top:6px;">
@@ -1688,8 +1688,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.8.0';
-const SW_CACHE = 'krax-3d-v23';
+const APP_VERSION = '2.9.0';
+const SW_CACHE = 'krax-3d-v24';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1703,6 +1703,9 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.9.0 — Maliyet motorundaki keyfi katsayılar sadeleşti: kapak hacmi artık gerçek ön yüz kalınlığıyla hesaplanıyor (0.42 çarpanı ve +1.4 mm eki kaldırıldı).',
+  '2.9.0 — Purge (renk değişimi atığı) katman başına gram yerine baskı ağırlığının yüzdesi olarak hesaplanıyor; oran maliyet kartından değiştirilebilir (varsayılan %8).',
+  '2.9.0 — Filament gramajı yeni kapak hacmiyle yeniden dengelendi; gram, süre ve birim maliyet aynı tasarımda biraz artıyor.',
   '2.8.0 — Birim maliyet motoru artık harfin gerçek raster geometrisini ölçüyor: gerçek çevre (cm) ve yüzey (cm²) filament, LED ve pleksi hesabına giriyor.',
   '2.8.0 — Purge (renk değişimi atığı): çok renkli/AMS anahtarı açıkken katman sayısı × purge gramı filamente ve maliyete ekleniyor.',
   '2.8.0 — Pleksi plaka maliyeti (₺/m²) ve pleksi fire oranı ayrı kalem oldu; neon kanal tipinde ön pleksi hesaba katılmıyor.',
@@ -3168,7 +3171,8 @@ function recalcAll() {
   const profF = profileAvg(d.profileEffect);
   const wallVol = perimCm * (d.depthMm / 10) * (d.wallMm / 10) * profF;
   const relief = (d.pattern && d.pattern !== 'none') ? d.patternDepth : 0;
-  const capVol = geo.areaCm2 * 0.42 * ((d.faceMm + 1.4 + relief * 0.5) / 10);
+  /* Kapak hacmi: gerçek ön yüz kalınlığında dolu plaka; desenli yüzde desen derinliğinin yarısı ortalama kalınlık */
+  const capVol = geo.areaCm2 * ((d.faceMm + relief / 2) / 10);
   const toothVolCm3 = d.toothCount * (d.toothLength / 10) * (Math.max(6, d.heightCm * 0.3) / 10) * (d.toothThick / 10);
   /* Kasa tipi: arka kapak hacmi + destek tırnakları filamente eklenir */
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
@@ -3176,12 +3180,10 @@ function recalcAll() {
   const caseSupportVolCm3 = ct.supports * charCount * (d.depthMm / 10) * 0.5 * (Math.max(6, d.heightCm * 0.3) / 10);
   const netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3) * fil.density);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
-  /* Çok renkli baskıda her katmanda renk değişimi: purge atığı */
+  /* Çok renkli baskıda renk değişimi atığı: baskı ağırlığının yüzdesi */
   const multiColor = $('inpMultiColor') ? $('inpMultiColor').checked : false;
-  const purgePerLayer = numVal('inpPurgeGram', 0.35);
-  const purgeGrams = multiColor
-    ? Number((Math.max(1, Math.round(d.depthMm / layerH)) * purgePerLayer * charCount).toFixed(1))
-    : 0;
+  const purgePct = numVal('inpPurgePct', 8);
+  const purgeGrams = multiColor ? Number((netGramSet * (purgePct / 100)).toFixed(1)) : 0;
   const hoursSet = Number(((netGramSet / 38) * (0.2 / layerH) + platesPerSet * 0.35).toFixed(1));
 
   const ledMods = d.ledType === 'none' ? 0
