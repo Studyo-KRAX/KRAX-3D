@@ -747,6 +747,62 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <!-- SAĞ: HARF TASARIMI, ÖZELLİK ANAHTARLARI, PARAMETRELER -->
       <div>
         <!-- Harf Tasarımı: LetterMaker mantığı, simgeli hazır stiller -->
+        <div class="card no-print" id="cardText">
+          <div class="card-head">
+            <div class="card-title"><span class="step-num">2</span> Metin, Tipografi & Dosya Girişi</div>
+            <span class="card-hint">22 Font + Özel Yükleme</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Tabela Metni</label>
+              <input type="text" id="inpText" value="KRAX" maxlength="24" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Yazı Tipi</label>
+              <select id="inpFont" onchange="onDesignChanged()">
+                <option value="Montserrat">Montserrat Black</option>
+                <option value="Orbitron">Orbitron Tekno</option>
+                <option value="Anton">Anton Kalın</option>
+                <option value="Bebas Neue">Bebas Neue</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Poppins">Poppins ExtraBold</option>
+                <option value="Rajdhani">Rajdhani</option>
+                <option value="Rubik">Rubik</option>
+                <option value="Cinzel">Cinzel Klasik</option>
+                <option value="Playfair Display">Playfair Display</option>
+                <option value="Roboto Slab">Roboto Slab</option>
+                <option value="Inter">Inter Modern</option>
+                <option value="Arial Black">Arial Black</option>
+                <option value="Impact">Impact</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Tahoma">Tahoma</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Lucida Console">Lucida Console</option>
+                <option value="CustomFont">Özel Yüklenen Font</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-top:6px;">
+            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
+              .TTF/.OTF Font
+              <input type="file" accept=".ttf,.otf,.woff" style="display:none;" onchange="handleFontUpload(event)">
+            </label>
+            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
+              .SVG Vektör
+              <input type="file" accept=".svg" style="display:none;" onchange="handleSvgUpload(event)">
+            </label>
+            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
+              .STL / .3MF
+              <input type="file" accept=".stl,.3mf" style="display:none;" onchange="handleModelUpload(event)">
+            </label>
+          </div>
+          <div id="importedAssetTag" style="font-size:11px;color:var(--cyan);margin-top:6px;display:none;"></div>
+        </div>
+
+        <!-- KART 3: Boyut, Et Kalınlığı & Renkler -->
         <div class="card" id="cardStyle">
           <div class="card-head">
             <div class="card-title">
@@ -819,102 +875,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- Kasa Mimarisi: 12 endüstriyel kutu harf tipi -->
-        <div class="card no-print" id="cardCase">
-          <div class="card-head">
-            <div class="card-title">
-              <svg class="title-ico" viewBox="0 0 24 24"><path d="M3 6h18M3 18h18M9 6v12M15 6v12"/></svg>
-              Kasa Mimarisi (13 Tip)
-            </div>
-            <span class="card-hint">Kesit seç → ayarlar kurulur</span>
-          </div>
-          <input type="hidden" id="inpCaseType" value="printedBack">
-          <div class="case-grid" id="caseGrid"></div>
-          <div id="caseHint" class="alert-box ok" style="margin-top:8px;"></div>
-        </div>
-
-        <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
-        <div class="card" id="cardFlags">
-          <div class="card-head">
-            <div class="card-title">
-              <svg class="title-ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-              Özellikler Aç / Kapat
-            </div>
-            <span class="card-hint">Hepsi tek dokunuşla</span>
-          </div>
-          <div class="switch-grid">
-            <label class="switch-row"><span>Baskı tablası</span><input type="checkbox" class="js-flag" data-flag="plate" checked onchange="setFlag('plate',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Tabla ızgarası</span><input type="checkbox" class="js-flag" data-flag="grid" checked onchange="setFlag('grid',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Katman (dilimleyici)</span><input type="checkbox" class="js-flag" data-flag="orca" checked onchange="setFlag('orca',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>LED aydınlatma</span><input type="checkbox" class="js-flag" data-flag="led" checked onchange="setFlag('led',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Ön kapak</span><input type="checkbox" class="js-flag" data-flag="cap" checked onchange="setFlag('cap',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Gölge</span><input type="checkbox" class="js-flag" data-flag="shadow" checked onchange="setFlag('shadow',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Ölçü çizgileri</span><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Kesit</span><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Patlatma</span><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Otomatik döndürme</span><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" checked onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
-          </div>
-        </div>
-
-      <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
-      <div>
-        <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
-        <div class="card no-print" id="cardText">
-          <div class="card-head">
-            <div class="card-title"><span class="step-num">2</span> Metin, Tipografi & Dosya Girişi</div>
-            <span class="card-hint">22 Font + Özel Yükleme</span>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>Tabela Metni</label>
-              <input type="text" id="inpText" value="KRAX" maxlength="24" oninput="onDesignChanged()">
-            </div>
-            <div class="field">
-              <label>Yazı Tipi</label>
-              <select id="inpFont" onchange="onDesignChanged()">
-                <option value="Montserrat">Montserrat Black</option>
-                <option value="Orbitron">Orbitron Tekno</option>
-                <option value="Anton">Anton Kalın</option>
-                <option value="Bebas Neue">Bebas Neue</option>
-                <option value="Oswald">Oswald</option>
-                <option value="Poppins">Poppins ExtraBold</option>
-                <option value="Rajdhani">Rajdhani</option>
-                <option value="Rubik">Rubik</option>
-                <option value="Cinzel">Cinzel Klasik</option>
-                <option value="Playfair Display">Playfair Display</option>
-                <option value="Roboto Slab">Roboto Slab</option>
-                <option value="Inter">Inter Modern</option>
-                <option value="Arial Black">Arial Black</option>
-                <option value="Impact">Impact</option>
-                <option value="Georgia">Georgia</option>
-                <option value="Verdana">Verdana</option>
-                <option value="Trebuchet MS">Trebuchet MS</option>
-                <option value="Courier New">Courier New</option>
-                <option value="Tahoma">Tahoma</option>
-                <option value="Times New Roman">Times New Roman</option>
-                <option value="Lucida Console">Lucida Console</option>
-                <option value="CustomFont">Özel Yüklenen Font</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-3" style="margin-top:6px;">
-            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
-              .TTF/.OTF Font
-              <input type="file" accept=".ttf,.otf,.woff" style="display:none;" onchange="handleFontUpload(event)">
-            </label>
-            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
-              .SVG Vektör
-              <input type="file" accept=".svg" style="display:none;" onchange="handleSvgUpload(event)">
-            </label>
-            <label class="icon-btn" style="justify-content:center;cursor:pointer;">
-              .STL / .3MF
-              <input type="file" accept=".stl,.3mf" style="display:none;" onchange="handleModelUpload(event)">
-            </label>
-          </div>
-          <div id="importedAssetTag" style="font-size:11px;color:var(--cyan);margin-top:6px;display:none;"></div>
-        </div>
-
-        <!-- KART 3: Boyut, Et Kalınlığı & Renkler -->
         <div class="card no-print" id="cardSize">
           <div class="card-head">
             <div class="card-title"><span class="step-num">3</span> Boyut, Et Kalınlığı & Renk</div>
@@ -965,56 +925,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 4: Kapak, LED & Montaj Donanımı -->
-        <div class="card no-print" id="cardMount">
-          <div class="card-head">
-            <div class="card-title"><span class="step-num">4</span> Kapak, LED & Montaj Donanımı</div>
-            <span class="card-hint">İç Yapı & Kablo</span>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label>Kapak & Tırnak Tipi</label>
-              <select id="inpCapStyle" onchange="onDesignChanged()">
-                <option value="snap">Geçme Tırnaklı Kapak</option>
-                <option value="screw">Vidalı & Havşalı Kapak</option>
-                <option value="rimless">Sıfır Kenar (Trimless)</option>
-                <option value="halo">Ters Işık (Arkadan Halo)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>LED / Neon Sistemi</label>
-              <select id="inpLedType" onchange="onDesignChanged()">
-                <option value="module">3 Çipli Modül LED (1.2W)</option>
-                <option value="cob">COB Şerit LED (10W/m)</option>
-                <option value="neon">Silikon Neon Flex Kanal</option>
-                <option value="none">Işıksız (LED Yok)</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-3">
-            <div class="field">
-              <label>Montaj Tipi</label>
-              <select id="inpMountType" onchange="onDesignChanged()">
-                <option value="stud">Duvar Saplama (M4)</option>
-                <option value="hang">Askı Kulaklı</option>
-                <option value="stand">Masaüstü Ayaklı</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Kablo Çıkışı</label>
-              <select id="inpCableExit" onchange="onDesignChanged()">
-                <option value="bottom">Alt Arka</option>
-                <option value="back">Tam Arka</option>
-                <option value="side">Yan Kanal</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Takım Adedi</label>
-              <input type="number" id="inpQty" inputmode="numeric" min="1" max="500" value="1" oninput="onDesignChanged()">
-            </div>
-          </div>
-        </div>
-
-        <!-- KART 5: Gövde Profili, Yüzey Deseni & Kapak Donanımı -->
         <div class="card no-print" id="cardProfile">
           <div class="card-head">
             <div class="card-title"><span class="step-num">5</span> Gövde Kesiti, Yüzey Deseni & Kapak Donanımı</div>
@@ -1111,6 +1021,96 @@ body.light .quote-paper { border: 1px solid var(--border); }
        SEKME 2: ORCA DİLİMLEYİCİ & ÜRETİM DOSYALARI
        BÖLÜM-URETIM
   ======================================================================== -->
+        <div class="card no-print" id="cardCase">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="title-ico" viewBox="0 0 24 24"><path d="M3 6h18M3 18h18M9 6v12M15 6v12"/></svg>
+              Kasa Mimarisi (13 Tip)
+            </div>
+            <span class="card-hint">Kesit seç → ayarlar kurulur</span>
+          </div>
+          <input type="hidden" id="inpCaseType" value="printedBack">
+          <div class="case-grid" id="caseGrid"></div>
+          <div id="caseHint" class="alert-box ok" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
+        <div class="card no-print" id="cardMount">
+          <div class="card-head">
+            <div class="card-title"><span class="step-num">4</span> Kapak, LED & Montaj Donanımı</div>
+            <span class="card-hint">İç Yapı & Kablo</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Kapak & Tırnak Tipi</label>
+              <select id="inpCapStyle" onchange="onDesignChanged()">
+                <option value="snap">Geçme Tırnaklı Kapak</option>
+                <option value="screw">Vidalı & Havşalı Kapak</option>
+                <option value="rimless">Sıfır Kenar (Trimless)</option>
+                <option value="halo">Ters Işık (Arkadan Halo)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>LED / Neon Sistemi</label>
+              <select id="inpLedType" onchange="onDesignChanged()">
+                <option value="module">3 Çipli Modül LED (1.2W)</option>
+                <option value="cob">COB Şerit LED (10W/m)</option>
+                <option value="neon">Silikon Neon Flex Kanal</option>
+                <option value="none">Işıksız (LED Yok)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Montaj Tipi</label>
+              <select id="inpMountType" onchange="onDesignChanged()">
+                <option value="stud">Duvar Saplama (M4)</option>
+                <option value="hang">Askı Kulaklı</option>
+                <option value="stand">Masaüstü Ayaklı</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Kablo Çıkışı</label>
+              <select id="inpCableExit" onchange="onDesignChanged()">
+                <option value="bottom">Alt Arka</option>
+                <option value="back">Tam Arka</option>
+                <option value="side">Yan Kanal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Takım Adedi</label>
+              <input type="number" id="inpQty" inputmode="numeric" min="1" max="500" value="1" oninput="onDesignChanged()">
+            </div>
+          </div>
+        </div>
+
+        <!-- KART 5: Gövde Profili, Yüzey Deseni & Kapak Donanımı -->
+        <div class="card" id="cardFlags">
+          <div class="card-head">
+            <div class="card-title">
+              <svg class="title-ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+              Özellikler Aç / Kapat
+            </div>
+            <span class="card-hint">Hepsi tek dokunuşla</span>
+          </div>
+          <div class="switch-grid">
+            <label class="switch-row"><span>Baskı tablası</span><input type="checkbox" class="js-flag" data-flag="plate" checked onchange="setFlag('plate',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Tabla ızgarası</span><input type="checkbox" class="js-flag" data-flag="grid" checked onchange="setFlag('grid',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Katman (dilimleyici)</span><input type="checkbox" class="js-flag" data-flag="orca" checked onchange="setFlag('orca',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>LED aydınlatma</span><input type="checkbox" class="js-flag" data-flag="led" checked onchange="setFlag('led',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Ön kapak</span><input type="checkbox" class="js-flag" data-flag="cap" checked onchange="setFlag('cap',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Gölge</span><input type="checkbox" class="js-flag" data-flag="shadow" checked onchange="setFlag('shadow',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Ölçü çizgileri</span><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Kesit</span><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Patlatma</span><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Otomatik döndürme</span><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><i class="switch-ui"></i></label>
+            <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" checked onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
+          </div>
+        </div>
+
+      <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
+      <div>
+        <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
   <section id="tab-uretim" class="tab-panel">
     <!-- KART 1: Orca Slicer Tabla & Parça Yerleşim Önizlemesi -->
     <div class="card">
@@ -1794,8 +1794,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.3';
-const SW_CACHE = 'krax-3d-v31';
+const APP_VERSION = '2.13.4';
+const SW_CACHE = 'krax-3d-v32';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2421,6 +2421,8 @@ function getDesign() {
     footHeight: clamp(numVal('inpFootHeight', 18), 8, 80),
     belt: $('inpBelt') ? $('inpBelt').checked : true,
     wallRing: $('inpWallRing') ? $('inpWallRing').checked : false,
+    jointType: $('inpJointType') ? $('inpJointType').value : 'dovetail',
+    printOrder: $('inpPrintOrder') ? $('inpPrintOrder').value : 'layer',
     ledSpacing: clamp(numVal('inpLedSpacing', 12), 4, 40),
     ledWattEach: clamp(numVal('inpLedWatt', 1.2), 0.24, 3)
   };
@@ -3361,7 +3363,9 @@ function recalcAll() {
   const splitX = Math.max(1, Math.ceil(avgCharW / usable));
   const splitY = Math.max(1, Math.ceil((d.heightCm * 10) / usable));
   const partsPerChar = splitX * splitY;
-  const pinCount = partsPerChar > 1 ? (partsPerChar - 1) * 2 * charCount : 0;
+  let pinCount = partsPerChar > 1 ? (partsPerChar - 1) * 2 * charCount : 0;
+  if (d.jointType === 'lap') pinCount = 0;
+  if (d.jointType === 'pin') pinCount = Math.round(pinCount * 0.85);
 
   /* Geometri raster maskesinden ölçülür: tahmin yerine gerçek çevre/yüzey */
   const geo = measureGlyphGeometry(d);
@@ -3390,7 +3394,8 @@ function recalcAll() {
   const purgePct = numVal('inpPurgePct', 8);
   const purgeGrams = multiColor ? Number((netGramSet * (purgePct / 100)).toFixed(1)) : 0;
   const flowRate = Math.max(1, numVal('inpFlowRate', CALIB.flowRate));
-  const hoursSet = Number(((netGramSet / flowRate) * (0.2 / layerH) + platesPerSet * 0.35).toFixed(1));
+  const printOrderFactor = d.printOrder === 'object' ? 1.2 : 1.0;
+  const hoursSet = Number(((netGramSet / flowRate) * (0.2 / layerH) + platesPerSet * 0.35 * printOrderFactor).toFixed(1));
 
   const ledMods = d.ledType === 'none' ? 0
     : Math.max(charCount, Math.round((charCount * d.heightCm * 2.65) / Math.max(4, d.ledSpacing))) * (ct.strips === 2 ? 2 : 1);
