@@ -547,13 +547,19 @@ const P = {
   faceColor: q.get('faceC') || '#f4f6fa',
   ledColor: q.get('led') || '#ff8a3d'
 };
+if (q.has('capOn')) P.show.cap = q.get('capOn') === '1';
 
 /* görünüm durumu (3B sahnede) */
 const viewState = {
   layFlat: q.get('lay') === '1',
   coverOpen: qNum('open', 0) / 100,
   section: q.get('sec') === '1',
-  explode: P.explode
+  explode: P.explode,
+  ledOn: q.get('ledOn') !== '0',
+  shadowOn: q.get('shadow') !== '0',
+  gridOn: q.get('gridOn') !== '0',
+  spinOn: q.get('spin') === '1',
+  dayOn: q.get('day') === '1'
 };
 
 /* gövde profilleri (index.html ile aynı) */
@@ -650,7 +656,8 @@ controls.rotateSpeed = 0.9;
 controls.zoomSpeed = 0.9;
 controls.maxPolarAngle = Math.PI * 0.53;
 
-scene.add(new THREE.HemisphereLight(0xc9dcf2, 0x141a22, 1.15));
+const hemi = new THREE.HemisphereLight(0xc9dcf2, 0x141a22, 1.15);
+scene.add(hemi);
 
 const key = new THREE.DirectionalLight(0xffffff, 2.4);
 key.castShadow = true;
@@ -1188,6 +1195,10 @@ function build() {
   applyCoverOpen();
   applyLayFlat();
   applySection();
+  applyGrid();
+  applyShadow();
+  applySpin();
+  applyDay();
   updateLights();
   fitCamera(true);
   $('#loading').classList.add('done');
@@ -1271,6 +1282,28 @@ function applySection() {
   if (btn) btn.classList.toggle('on', on);
 }
 
+function applyGrid() {
+  if (grid) grid.visible = !!viewState.gridOn;
+}
+function applyShadow() {
+  renderer.shadowMap.enabled = !!viewState.shadowOn;
+  if (key) key.castShadow = !!viewState.shadowOn;
+  if (fill) fill.castShadow = false;
+}
+function applySpin() {
+  controls.autoRotate = !!viewState.spinOn;
+  controls.autoRotateSpeed = 2;
+}
+function applyDay() {
+  if (viewState.dayOn) {
+    scene.background = new THREE.Color(0xe8eef5);
+    if (hemi) hemi.intensity = 0.6;
+  } else {
+    scene.background = new THREE.Color(0x0a1018);
+    if (hemi) hemi.intensity = 0.35;
+  }
+}
+
 /* ---------- ışık ve kamera ---------- */
 function updateLights() {
   const w = Math.max(modelW, 1), h = Math.max(modelH, 1), d = Math.max(P.depth, 20);
@@ -1287,7 +1320,7 @@ function updateLights() {
   const lit = P.capStyle === 'halo' && P.show.cap;
   glowLights.forEach((l, i) => {
     l.color.set(P.ledColor);
-    l.intensity = lit ? h * h * 2.4 : 0;
+    l.intensity = (viewState.ledOn && lit) ? h * h * 2.4 : 0;
     l.position.set((i ? 0.3 : -0.3) * w, h * 0.55, -d * 2.4 - 80);
   });
 

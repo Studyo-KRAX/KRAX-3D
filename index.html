@@ -2403,6 +2403,13 @@ function glSceneUrl() {
     faceC: d.faceColor,
     led: d.ledColor,
     explode: appState.flags.explode ? '1' : '0',
+    capOn: appState.flags.cap ? '1' : '0',
+    ledOn: appState.flags.led ? '1' : '0',
+    shadow: appState.flags.shadow ? '1' : '0',
+    gridOn: appState.flags.grid ? '1' : '0',
+    sec: appState.flags.section ? '1' : '0',
+    spin: appState.flags.spin ? '1' : '0',
+    day: appState.flags.day ? '1' : '0',
     embed: '1'
   });
   return 'kanal3d.html?' + p.toString();
@@ -2748,8 +2755,9 @@ function setFlag(key, on) {
   appState.flags[key] = val;
   syncFlagUI(key);
   draw3DScene();
-  /* 3B sahne açıksa patlatma ayarı oraya da işlenir */
-  if (key === 'explode' && $('stageBox').classList.contains('gl')) $('glFrame').src = glSceneUrl();
+  /* 3B sahne açıksa ilgili ayarlar oraya da işlenir */
+  const glKeys = ['explode','cap','led','shadow','grid','section','spin','day'];
+  if (glKeys.includes(key) && $('stageBox').classList.contains('gl')) $('glFrame').src = glSceneUrl();
 }
 
 function toggleFlag(key, btn) {
