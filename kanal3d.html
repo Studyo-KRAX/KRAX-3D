@@ -155,9 +155,10 @@
   <div class="sect">Kapak stili</div>
   <div class="field">
     <select id="capStyle">
-      <option value="duz">Düz kapak</option>
-      <option value="neon">Neon LED kanallı</option>
-      <option value="halo">Arkadan aydınlatmalı (halo)</option>
+      <option value="snap">Geçme Tırnaklı Kapak</option>
+      <option value="screw">Vidalı & Havşalı Kapak</option>
+      <option value="rimless">Sıfır Kenar (Trimless)</option>
+      <option value="halo">Ters Işık (Arkadan Halo)</option>
     </select>
   </div>
 
@@ -178,11 +179,155 @@
       <label>LED<input id="cLed" type="color" value="#ff8a3d"></label>
     </div>
   </div>
+  <div class="sect">Profil & Desen</div>
+  <div class="field">
+    <label class="lbl" for="prof">Gövde profili</label>
+    <select id="prof"></select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="profe">Profil etkisi <b id="profev">100 %</b></label>
+    <input id="profe" type="range" min="0" max="100" step="5" value="100">
+  </div>
+  <div class="field">
+    <label class="lbl" for="pat">Desen</label>
+    <select id="pat">
+      <option value="none">Yok</option>
+      <option value="dots">Nokta</option>
+      <option value="lines">Çizgi</option>
+      <option value="grid">Izgara</option>
+      <option value="diamond">Elmas</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="patd">Desen derinliği <b id="patdv">0.8 mm</b></label>
+    <input id="patd" type="range" min="0" max="2.5" step="0.1" value="0.8">
+  </div>
+  <div class="field">
+    <label class="lbl" for="pats">Desen ölçeği <b id="patsv">14 mm</b></label>
+    <input id="pats" type="range" min="4" max="60" step="1" value="14">
+  </div>
+
+  <div class="sect">Kapak & Kablo</div>
+  <div class="field">
+    <label class="lbl" for="capmat">Kapak malzemesi</label>
+    <select id="capmat">
+      <option value="pleksi">Pleksi</option>
+      <option value="akrilik">Dökme Akrilik</option>
+      <option value="abs">ABS</option>
+      <option value="forex">Forex</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="cable">Kablo çıkışı</label>
+    <select id="cable">
+      <option value="bottom">Alttan</option>
+      <option value="back">Arkadan</option>
+      <option value="side">Yandan</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="ledt">LED tipi</label>
+    <select id="ledt">
+      <option value="module">Modül</option>
+      <option value="strip">Şerit</option>
+      <option value="neon">Neon</option>
+      <option value="cob">COB</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="leds">LED aralığı <b id="ledsv">12 mm</b></label>
+    <input id="leds" type="range" min="4" max="40" step="1" value="12">
+  </div>
+
+  <div class="sect">Tırnak & Kalınlıklar</div>
+  <div class="field">
+    <label class="lbl" for="tooc">Tırnak sayısı <b id="toocv">4</b></label>
+    <input id="tooc" type="range" min="0" max="8" step="1" value="4">
+  </div>
+  <div class="field">
+    <label class="lbl" for="toot">Tırnak kalınlığı <b id="tootv">2.4 mm</b></label>
+    <input id="toot" type="range" min="1" max="6" step="0.2" value="2.4">
+  </div>
+  <div class="field">
+    <label class="lbl" for="baset">Taban kalınlığı <b id="basetv">2.0 mm</b></label>
+    <input id="baset" type="range" min="1" max="6" step="0.2" value="2.0">
+  </div>
+  <div class="field">
+    <label class="lbl" for="acrt">Akrilik kalınlığı <b id="acrtv">3.0 mm</b></label>
+    <input id="acrt" type="range" min="1" max="8" step="0.2" value="3.0">
+  </div>
+  <div class="field">
+    <label class="lbl" for="clr">Temizlik payı <b id="clrv">0.1 mm</b></label>
+    <input id="clr" type="range" min="0" max="1" step="0.1" value="0.1">
+  </div>
+
+  <div class="sect">İç & Destek</div>
+  <div class="field">
+    <div class="row">
+      <button class="btn" id="btnLining" type="button">Astar</button>
+      <button class="btn" id="btnBridge" type="button">Köprü</button>
+      <button class="btn" id="btnBelt" type="button">Kuşak</button>
+      <button class="btn" id="btnRing" type="button">Halka</button>
+    </div>
+  </div>
+
+  <div class="sect">Montaj & Ayak</div>
+  <div class="field">
+    <label class="lbl" for="mount">Montaj tipi</label>
+    <select id="mount">
+      <option value="stud">Stud</option>
+      <option value="hang">Askı</option>
+      <option value="stand">Aya k</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="case">Kasa tipi</label>
+    <select id="case"></select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="joint">Birleşim</label>
+    <select id="joint">
+      <option value="dovetail">Kırlangıç</option>
+      <option value="finger">Parmak</option>
+      <option value="butt">Düz</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="screw">Vida ölçüsü</label>
+    <select id="screw">
+      <option value="M4">M4</option>
+      <option value="M5">M5</option>
+      <option value="M6">M6</option>
+      <option value="M8">M8</option>
+    </select>
+  </div>
+  <div class="field">
+    <label class="lbl" for="feet">Ayak sayısı <b id="feetv">2</b></label>
+    <input id="feet" type="range" min="0" max="6" step="1" value="2">
+  </div>
+  <div class="field">
+    <label class="lbl" for="footh">Ayak yüksekliği <b id="foothv">18 mm</b></label>
+    <input id="footh" type="range" min="8" max="60" step="1" value="18">
+  </div>
+
+  <div class="sect">Yazı Tipi</div>
+  <div class="field">
+    <label class="lbl" for="fontsel">Font</label>
+    <select id="fontsel"></select>
+    <div class="hint">Sistem fontları yedek (helvetica) ile gösterilir.</div>
+  </div>
+
   <div class="hint" id="dimInfo">—</div>
 </section>
 
 <button id="pbtn" type="button">Ayarlar</button>
 <div id="tip">Sürükle: döndür · İki parmak: yakınlaştır</div>
+<div id="vbar" style="position:fixed;left:12px;bottom:12px;z-index:8;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 24px);">
+  <button class="btn" id="btnLay" type="button">Yatır</button>
+  <button class="btn" id="btnOpen" type="button">Kapak Aç</button>
+  <button class="btn" id="btnSec" type="button">Kesit</button>
+  <button class="btn" id="btnExpl" type="button">Patlat</button>
+</div>
 <div id="loading">3B sahne hazırlanıyor…</div>
 <div id="err"></div>
 
@@ -200,15 +345,129 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import opentype from 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js';
 
 const FONT_URLS = {
   droid: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/droid/droid_sans_bold.typeface.json',
   helv: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json'
 };
-function fontUrlFor(name) {
-  const n = String(name || '').toLowerCase();
-  if (n.includes('orbitron') || n.includes('cinzel') || n.includes('playfair') || n.includes('slab') || n.includes('georgia') || n.includes('times')) return FONT_URLS.helv;
-  return FONT_URLS.droid;
+
+/* opentype -> three.js shape dönüşümü */
+function replayPath(target, cmds) {
+  for (const c of cmds) {
+    if (c.type === 'M') target.moveTo(c.x, c.y);
+    else if (c.type === 'L') target.lineTo(c.x, c.y);
+    else if (c.type === 'Q') target.quadraticCurveTo(c.x1, c.y1, c.x, c.y);
+    else if (c.type === 'C') target.bezierCurveTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y);
+    else if (c.type === 'Z') target.closePath();
+  }
+}
+function contourPoints(cmds) {
+  const pts = [];
+  for (const c of cmds) {
+    if (c.type === 'M' || c.type === 'L' || c.type === 'Q' || c.type === 'C') pts.push({ x: c.x, y: c.y });
+  }
+  if (!pts.length) return pts;
+  return pts;
+}
+function signedAreaPts(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return a / 2;
+}
+function pointInPoly(pt, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+    const inter = ((yi > pt.y) !== (yj > pt.y)) && (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-12) + xi);
+    if (inter) inside = !inside;
+  }
+  return inside;
+}
+function opentypeToShapes(otFont, text, size) {
+  const out = [];
+  try {
+    const path = otFont.getPath(text, 0, 0, size);
+    // collect contours
+    const contours = [];
+    let cur = null;
+    for (const c of path.commands) {
+      if (c.type === 'M') {
+        if (cur && cur.length) contours.push(cur);
+        cur = [c];
+      } else {
+        if (!cur) cur = [c];
+        else cur.push(c);
+        if (c.type === 'Z') { contours.push(cur); cur = null; }
+      }
+    }
+    if (cur && cur.length) contours.push(cur);
+
+    const infos = contours.map(cmds => {
+      const pts = contourPoints(cmds);
+      return { cmds, pts, area: signedAreaPts(pts) };
+    }).filter(i => i.pts.length >= 3);
+    if (!infos.length) return out;
+
+    const totalArea = infos.reduce((s, i) => s + i.area, 0);
+    const dominant = totalArea >= 0 ? 1 : -1;
+    const outers = infos.filter(i => (i.area >= 0 ? 1 : -1) === dominant);
+    const holes = infos.filter(i => (i.area >= 0 ? 1 : -1) === -dominant);
+
+    const outerList = outers.length ? outers : infos;
+    for (const o of outerList) {
+      const s = new THREE.Shape();
+      replayPath(s, o.cmds);
+      for (const h of holes) {
+        if (h.pts.length && pointInPoly(h.pts[0], o.pts)) {
+          const hp = new THREE.Path();
+          replayPath(hp, h.cmds);
+          s.holes.push(hp);
+        }
+      }
+      out.push(s);
+    }
+    if (outers.length === 0) {
+      // fallback: each contour separate
+      for (const i of infos) {
+        const s = new THREE.Shape();
+        replayPath(s, i.cmds);
+        out.push(s);
+      }
+    }
+  } catch (e) {
+    console.warn('opentype convert error', e);
+  }
+  return out;
+}
+
+function makeFontWrapper(otFont) {
+  return {
+    generateShapes: (text, size) => opentypeToShapes(otFont, text, size),
+    advanceWidth: (ch, size) => {
+      try { return otFont.getAdvanceWidth(ch, size); }
+      catch (e) { return size * 0.5; }
+    }
+  };
+}
+
+async function loadOpentypeFont(name) {
+  const family = String(name || '').replace(/ /g, '+');
+  const cssUrl = 'https://fonts.googleapis.com/css2?family=' + family + ':wght@900&display=swap';
+  const cssRes = await fetch(cssUrl, { mode: 'cors' });
+  if (!cssRes.ok) throw new Error('css ' + cssRes.status);
+  const css = await cssRes.text();
+  const m = css.match(/src:\s*url\(([^)]+)\)/);
+  if (!m) throw new Error('no src');
+  const fontUrl = m[1].replace(/['"]/g, '');
+  const bufRes = await fetch(fontUrl, { mode: 'cors' });
+  if (!bufRes.ok) throw new Error('font ' + bufRes.status);
+  const buf = await bufRes.arrayBuffer();
+  const otFont = opentype.parse(buf);
+  return makeFontWrapper(otFont);
 }
 const $ = s => document.querySelector(s);
 
@@ -234,7 +493,7 @@ const P = {
   drawBridge: q.get('drawBridge') === '1',
   ledSpacing: qNum('ledSpacing', 12),
   explode: qNum('explode', 0) / 100,
-  capStyle: ['duz', 'neon', 'halo'].includes(q.get('cap')) ? q.get('cap') : 'duz',
+  capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
   profileEffect: qNum('profEff', 100),
   pattern: q.get('pattern') || 'none',
@@ -255,9 +514,30 @@ const P = {
   ledColor: q.get('led') || '#ff8a3d'
 };
 
+/* görünüm durumu (3B sahnede) */
+const viewState = {
+  layFlat: q.get('lay') === '1',
+  coverOpen: qNum('open', 0) / 100,
+  section: q.get('sec') === '1',
+  explode: P.explode
+};
+
 /* gövde profilleri (index.html ile aynı) */
 const BODY_PROFILES = {
-  flat:       { name: 'Düz', f: t => 1 },
+  flat:       { name: 'Düz Kutu / Silindirik', f: t => 1 },
+  taper:      { name: 'Eğimli (öne daralan)', f: t => 0.78 + 0.22 * t },
+  bulge:      { name: 'Bombeli', f: t => 0.80 + 0.20 * Math.sin(Math.PI * t) },
+  stepped:    { name: 'Kademeli', f: t => 0.82 + 0.18 * Math.round(t * 3) / 3 },
+  hourglass:  { name: 'Kum Saati', f: t => 0.78 + 0.22 * Math.abs(2 * t - 1) },
+  wave:       { name: 'Dalgalı', f: t => 0.90 + 0.10 * Math.sin(2 * Math.PI * t) },
+  flute:      { name: 'Yivli', f: t => 0.90 + 0.10 * Math.abs(Math.sin(3 * Math.PI * t)) },
+  bell:       { name: 'Çan', f: t => 0.75 + 0.25 * Math.pow(t, 2) },
+  scurve:     { name: 'S Kıvrım', f: t => 0.84 + 0.16 * (t * t * (3 - 2 * t)) },
+  round:      { name: 'Yuvarlatılmış', f: t => 0.86 + 0.14 * Math.sin(Math.PI * t) },
+  bevel:      { name: 'Pahlı (ön)', f: t => 0.80 + 0.20 * Math.min(1, t * 2) },
+  backTaper:  { name: 'Ters Eğim (arkaya daralan)', f: t => 0.78 + 0.22 * (1 - t) },
+  pillow:     { name: 'Yastık', f: t => 0.84 + 0.16 * Math.pow(Math.sin(Math.PI * t), 0.7) },
+  conic:      { name: 'Konik Kademe', f: t => 0.80 + 0.20 * (1 - Math.abs(2 * t - 1)) },
   barrel:     { name: 'Fıçı', f: t => 0.85 + 0.15 * Math.sin(Math.PI * t) },
   slim:       { name: 'İnce Hat', f: t => 1 - 0.12 * Math.sin(Math.PI * t) },
   doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) }
@@ -321,6 +601,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0f17);
@@ -365,7 +646,11 @@ const root = new THREE.Group();
 scene.add(root);
 const parts = { base: new THREE.Group(), body: new THREE.Group(), cap: new THREE.Group() };
 const extras = { feet: new THREE.Group(), belt: new THREE.Group(), mount: new THREE.Group(), caseAdd: new THREE.Group(), screws: new THREE.Group() };
-root.add(parts.base, parts.body, parts.cap, extras.feet, extras.belt, extras.mount, extras.caseAdd, extras.screws);
+const capPivot = new THREE.Group();
+const basePivot = new THREE.Group();
+root.add(basePivot, parts.body, capPivot, extras.feet, extras.belt, extras.mount, extras.caseAdd, extras.screws);
+basePivot.add(parts.base);
+capPivot.add(parts.cap);
 
 const glowLights = [new THREE.PointLight(0xffb066, 0, 0, 2), new THREE.PointLight(0xffb066, 0, 0, 2)];
 scene.add(glowLights[0], glowLights[1]);
@@ -428,18 +713,23 @@ let sourceIsSvg = false;
 let items = [];
 
 function textItems(text) {
-  const data = font.data || {};
-  const glyphs = data.glyphs || {};
-  const res = data.resolution || 1000;
   const out = [];
   let cursor = 0;
+  const isThreeFont = !!(font && font.data);
   for (const ch of text) {
-    const g = glyphs[ch] || glyphs[ch.toUpperCase()] || null;
-    if (!g) { cursor += 100 * 0.34; continue; }
+    if (ch === ' ') { cursor += 100 * 0.34; continue; }
     let shapes = [];
     try { shapes = font.generateShapes(ch, 100); } catch (e) { shapes = []; }
     for (const s of shapes) out.push({ shape: s, dx: cursor });
-    cursor += (g.ha * 100) / res;
+    if (isThreeFont) {
+      const data = font.data || {};
+      const glyphs = data.glyphs || {};
+      const res = data.resolution || 1000;
+      const g = glyphs[ch] || glyphs[ch.toUpperCase()] || null;
+      cursor += g ? (g.ha * 100) / res : 100 * 0.5;
+    } else {
+      cursor += font.advanceWidth ? font.advanceWidth(ch, 100) : 100 * 0.5;
+    }
   }
   return out;
 }
@@ -796,10 +1086,10 @@ function build() {
       if (s2) solid(s2, it.dx, bodyH, baseT, MAT.body, parts.body);
     }
 
-    /* kapak: ön plaka + geçmeli tırnak çerçevesi (neon kanalda koyu yüz) */
-    const capMat = P.capStyle === 'neon' ? MAT.capDark : MAT.cap;
+    /* kapak: ön plaka + geçmeli tırnak çerçevesi */
+    const capMat = MAT.cap;
     solid(it.shape, it.dx, capT, P.depth - capT, capMat, parts.cap);
-    if (rim > 0.2 && outer.length >= 3) {
+    if (rim > 0.2 && outer.length >= 3 && P.capStyle !== 'rimless') {
       const lip = ringShape(outer, offsetPts(outer, wallU * 1.25));
       if (lip) solid(lip, it.dx, rim, P.depth - capT - rim, MAT.body, parts.cap);
     }
@@ -843,6 +1133,9 @@ function build() {
 
   applyVisibility();
   applyExplode();
+  applyCoverOpen();
+  applyLayFlat();
+  applySection();
   updateLights();
   fitCamera(true);
   $('#loading').classList.add('done');
@@ -861,9 +1154,9 @@ function countTris() {
 /* ---------- patlatma + parça görünürlüğü ---------- */
 function applyExplode() {
   const spread = Math.max(24, P.depth * 0.85) * P.explode;
-  parts.base.position.z = -spread;
+  basePivot.position.z = -spread;
   parts.body.position.z = 0;
-  parts.cap.position.z = spread;
+  capPivot.position.z = spread;
   extras.feet.position.z = -spread;
   extras.mount.position.z = -spread;
   extras.belt.position.z = 0;
@@ -884,6 +1177,46 @@ function applyVisibility() {
   for (const b of document.querySelectorAll('[data-part]')) {
     b.classList.toggle('on', !!P.show[b.dataset.part]);
   }
+}
+
+function applyLayFlat() {
+  root.rotation.x = viewState.layFlat ? -Math.PI / 2 : 0;
+  controls.maxPolarAngle = viewState.layFlat ? Math.PI : Math.PI * 0.53;
+  const btn = document.getElementById('btnLay');
+  if (btn) btn.classList.toggle('on', viewState.layFlat);
+  if (items.length) {
+    // yatık modda üstten açılı görünüm
+    if (viewState.layFlat) {
+      const bb = new THREE.Box3().setFromObject(root);
+      const c = bb.getCenter(new THREE.Vector3());
+      const sz = bb.getSize(new THREE.Vector3());
+      const dist = Math.max(sz.x, sz.z) * 1.6 + 200;
+      camera.position.set(c.x + dist * 0.5, c.y + dist * 1.1, c.z + dist * 0.5);
+      controls.target.copy(c);
+    }
+    fitCamera(true);
+  }
+}
+
+function applyCoverOpen() {
+  const a = viewState.coverOpen * (Math.PI / 2);
+  capPivot.rotation.x = -a;
+  basePivot.rotation.x = a;
+  const btn = document.getElementById('btnOpen');
+  if (btn) btn.classList.toggle('on', viewState.coverOpen > 0.01);
+}
+
+function applySection() {
+  const on = viewState.section;
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), on ? -(P.depth * 0.35) : 100000);
+  scene.traverse(o => {
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m => { m.clippingPlanes = on ? [plane] : null; m.needsUpdate = true; });
+    }
+  });
+  const btn = document.getElementById('btnSec');
+  if (btn) btn.classList.toggle('on', on);
 }
 
 /* ---------- ışık ve kamera ---------- */
@@ -1033,6 +1366,76 @@ $('#capStyle').addEventListener('change', e => {
   build();
 });
 
+/* --- gelişmiş ayarlar --- */
+// profil select doldur
+const profSel = $('#prof');
+Object.keys(BODY_PROFILES).forEach(k => {
+  const o = document.createElement('option');
+  o.value = k; o.textContent = BODY_PROFILES[k].name;
+  profSel.appendChild(o);
+});
+profSel.value = P.profile || 'flat';
+profSel.addEventListener('change', e => { P.profile = e.target.value; build(); });
+bindRange('profe', 'profileEffect', v => v + ' %');
+
+const patSel = $('#pat');
+patSel.value = P.pattern || 'none';
+patSel.addEventListener('change', e => { P.pattern = e.target.value; build(); });
+bindRange('patd', 'patternDepth', v => v.toFixed(1) + ' mm');
+bindRange('pats', 'patternScale', v => v + ' mm');
+
+$('#capmat').value = P.capMaterial || 'pleksi';
+$('#capmat').addEventListener('change', e => { P.capMaterial = e.target.value; build(); });
+$('#cable').value = P.cableExit || 'bottom';
+$('#cable').addEventListener('change', e => { P.cableExit = e.target.value; build(); });
+$('#ledt').value = P.ledType || 'module';
+$('#ledt').addEventListener('change', e => { P.ledType = e.target.value; build(); });
+bindRange('leds', 'ledSpacing', v => v + ' mm');
+
+bindRange('tooc', 'toothCount', v => v);
+bindRange('toot', 'toothThick', v => v.toFixed(1) + ' mm');
+bindRange('baset', 'baseThick', v => v.toFixed(1) + ' mm');
+bindRange('acrt', 'acrylicThick', v => v.toFixed(1) + ' mm');
+bindRange('clr', 'clearance', v => v.toFixed(1) + ' mm');
+
+// iç & destek toggle butonları
+const syncToggle = (id, key) => {
+  const btn = $('#' + id);
+  const upd = () => { btn.classList.toggle('on', !!P[key]); };
+  upd();
+  btn.addEventListener('click', () => { P[key] = !P[key]; upd(); build(); });
+};
+syncToggle('btnLining', 'lining');
+syncToggle('btnBridge', 'drawBridge');
+syncToggle('btnBelt', 'belt');
+syncToggle('btnRing', 'wallRing');
+
+// montaj & ayak
+$('#mount').value = P.mountType || 'stud';
+$('#mount').addEventListener('change', e => { P.mountType = e.target.value; build(); });
+const caseSel = $('#case');
+Object.keys({printedBack:1,hollow:1,single:1,dual:1,backFit:1,neonReady:1,rendada:1}).forEach(k => {
+  const o = document.createElement('option'); o.value = k; o.textContent = k; caseSel.appendChild(o);
+});
+$('#case').value = P.caseType || 'printedBack';
+$('#case').addEventListener('change', e => { P.caseType = e.target.value; build(); });
+$('#joint').value = P.jointType || 'dovetail';
+$('#joint').addEventListener('change', e => { P.jointType = e.target.value; build(); });
+$('#screw').value = P.screwSize || 'M4';
+$('#screw').addEventListener('change', e => { P.screwSize = e.target.value; build(); });
+bindRange('feet', 'feetCount', v => v);
+bindRange('footh', 'footHeight', v => v + ' mm');
+
+// font select
+const fontSel = $('#fontsel');
+const fontOptions = ['Montserrat','Roboto','Oswald','Bebas Neue','Poppins','Inter','Arial','Helvetica','Times New Roman','Georgia','Courier New'];
+fontOptions.forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f; fontSel.appendChild(o); });
+fontSel.value = P.font || 'Montserrat';
+fontSel.addEventListener('change', e => {
+  P.font = e.target.value;
+  loadFont(P.font).then(f => { font = f; items = textItems(P.text.trim() || 'KRAX'); build(); }).catch(() => {});
+});
+
 document.querySelectorAll('[data-part]').forEach(btn => {
   btn.addEventListener('click', () => {
     const k = btn.dataset.part;
@@ -1055,6 +1458,26 @@ $('#cLed').addEventListener('input', e => {
   updateLights();
 });
 
+/* ---------- görünüm araçları ---------- */
+document.getElementById('btnLay').addEventListener('click', () => {
+  viewState.layFlat = !viewState.layFlat;
+  applyLayFlat();
+});
+document.getElementById('btnOpen').addEventListener('click', () => {
+  viewState.coverOpen = viewState.coverOpen > 0.5 ? 0 : 1;
+  applyCoverOpen();
+});
+document.getElementById('btnSec').addEventListener('click', () => {
+  viewState.section = !viewState.section;
+  applySection();
+});
+document.getElementById('btnExpl').addEventListener('click', () => {
+  P.explode = P.explode > 0.5 ? 0 : 1;
+  const expEl = document.getElementById('exp');
+  if (expEl) expEl.value = String(Math.round(P.explode * 100));
+  applyExplode();
+});
+
 /* ---------- döngü ---------- */
 function loop() {
   requestAnimationFrame(loop);
@@ -1067,11 +1490,67 @@ if (q.get('embed') === '1') {
   document.body.classList.add('embed');
 }
 
-new FontLoader().load(fontUrlFor(P.font), f => {
+const SYSTEM_FONTS = new Set(['arial','helvetica','times','georgia','verdana','tahoma','trebuchet ms','courier new','system-ui','-apple-system','segoe ui','roboto','sans-serif','serif','monospace','helvetica neue','comic sans ms','impact']);
+function isSystemFont(name) { return SYSTEM_FONTS.has(String(name || '').toLowerCase().trim()); }
+function fontUrlFor(name) {
+  const n = String(name || '').toLowerCase();
+  if (isSystemFont(n)) return FONT_URLS.helv;
+  if (n.includes('orbitron') || n.includes('cinzel') || n.includes('playfair') || n.includes('slab') || n.includes('georgia') || n.includes('times') || n.includes('serif')) return FONT_URLS.helv;
+  return FONT_URLS.droid;
+}
+async function loadFont(name) {
+  // sistem fontları Google Fonts'tan yüklenemez; doğrudan yedek kullan
+  if (isSystemFont(name)) {
+    return new Promise((resolve, reject) => {
+      new FontLoader().load(fontUrlFor(name), f => {
+        const wrapped = {
+          data: f.data,
+          generateShapes: (text, size) => f.generateShapes(text, size),
+          advanceWidth: (ch, size) => {
+            const data = f.data || {};
+            const glyphs = data.glyphs || {};
+            const res = data.resolution || 1000;
+            const g = glyphs[ch] || glyphs[String(ch).toUpperCase()] || null;
+            return g ? (g.ha * size) / res : size * 0.5;
+          }
+        };
+        resolve(wrapped);
+      }, undefined, reject);
+    });
+  }
+  // önce gerçek fontu (opentype) yüklemeyi dene
+  if (name && name !== 'CustomFont') {
+    try {
+      const w = await loadOpentypeFont(name);
+      return w;
+    } catch (e) {
+      console.warn('opentype font yüklenemedi, yedek kullanılıyor:', e);
+    }
+  }
+  // yedek: three.js font (droid/helv)
+  return new Promise((resolve, reject) => {
+    new FontLoader().load(fontUrlFor(name), f => {
+      const wrapped = {
+        data: f.data,
+        generateShapes: (text, size) => f.generateShapes(text, size),
+        advanceWidth: (ch, size) => {
+          const data = f.data || {};
+          const glyphs = data.glyphs || {};
+          const res = data.resolution || 1000;
+          const g = glyphs[ch] || glyphs[String(ch).toUpperCase()] || null;
+          return g ? (g.ha * size) / res : size * 0.5;
+        }
+      };
+      resolve(wrapped);
+    }, undefined, reject);
+  });
+}
+
+loadFont(P.font).then(f => {
   font = f;
   items = textItems(P.text.trim() || 'KRAX');
   build();
-}, undefined, () => {
+}).catch(() => {
   $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
 });
 

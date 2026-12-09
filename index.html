@@ -1927,7 +1927,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
 const APP_VERSION = '2.13.11';
-const SW_CACHE = 'krax-3d-v39';
+const SW_CACHE = 'krax-3d-v45';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2129,7 +2129,8 @@ function changeAdminPin() {
 
 /* --- TASARIM PARAMETRELERİ & REÇETELER --- */
 function syncPair(key, val, fromInput) {
-  const num = Number(val) || 0;
+  const parsed = Number(String(val).trim().replace(',', '.'));
+  const num = Number.isFinite(parsed) ? parsed : 0;
   if (fromInput) {
     const rng = $('rng' + key);
     rng.value = clamp(num, Number(rng.min), Number(rng.max));
@@ -3859,8 +3860,8 @@ function recalcAll() {
   const unitCommission = netSaleUnit * (commPct / 100);
   const grossSaleUnit = netSaleUnit * (1 + vatPct / 100);
   const totalSaleGross = grossSaleUnit * qty;
-  const netRevenue = (netSaleUnit - unitCommission) * qty;
-  const netProfit = netRevenue - totalCost;
+  const netRevenue = netSaleUnit * qty;
+  const netProfit = netRevenue - totalCost - (unitCommission * qty);
   const marginPct = netRevenue > 0 ? (netProfit / netRevenue) * 100 : 0;
   const breakeven = Math.ceil(monthlyFixed / Math.max(1, (netSaleUnit - unitCommission) - (unitCost - cFixedShare)));
 
@@ -5276,7 +5277,7 @@ function downloadCompanionPwaFiles() {
       { src: 'assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
     ]
   }, null, 2);
-  const sw = `const CACHE_NAME = '${SW_CACHE}';\nconst CORE = ['./', './index.html', './manifest.json', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];\nself.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE).catch(() => {}))); });\nself.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())); });\nself.addEventListener('fetch', e => { const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; if (req.mode === 'navigate' || /\\.(html|js|css|json)$/.test(new URL(req.url).pathname)) { e.respondWith(fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {}); return res; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))); } else { e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {}); return res; }))); } });\n`;
+  const sw = `const CACHE_NAME = '${SW_CACHE}';\nconst CORE = ['./', './index.html', './kanal3d.html', './manifest.json', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];\nself.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(CORE).catch(() => {}))); });\nself.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())); });\nself.addEventListener('fetch', e => { const req = e.request; if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return; if (req.mode === 'navigate' || /\\.(html|js|css|json)$/.test(new URL(req.url).pathname)) { e.respondWith(fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {}); return res; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))); } else { e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const cp = res.clone(); caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {}); return res; }))); } });\n`;
   downloadBlob(manifest, 'manifest.json', 'application/json');
   setTimeout(() => downloadBlob(sw, 'sw.js', 'application/javascript'), 350);
   alert('manifest.json ve sw.js indirildi. Bunlar canlıdaki dosyalarla aynıdır; sürüm numarasını elle değiştirmeyin.');
