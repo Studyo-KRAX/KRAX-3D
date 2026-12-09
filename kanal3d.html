@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<title>KRAX · 3B Kanal Harf</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:rgba(17,23,33,.94); --line:rgba(255,255,255,.09);
+    --text:#e9eef6; --dim:#93a1b5; --cyan:#00e5ff; --ink:#04202a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--text);background:var(--bg);overflow:hidden;overscroll-behavior:none;
+  }
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:8px;
+    padding:10px 14px;pointer-events:none;font-size:12px;color:var(--dim)
+  }
+  header b{color:var(--cyan);letter-spacing:.5px}
+
+  #panel{
+    position:fixed;z-index:6;right:14px;top:52px;width:308px;max-height:calc(100% - 74px);
+    overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 20px 50px rgba(0,0,0,.45);
+  }
+  .field{margin-bottom:11px}
+  .field:last-child{margin-bottom:0}
+  label.lbl{
+    display:flex;justify-content:space-between;align-items:baseline;font-size:11px;
+    letter-spacing:.4px;text-transform:uppercase;color:var(--dim);margin-bottom:6px;font-weight:600
+  }
+  label.lbl b{color:var(--cyan);font-size:12px;font-variant-numeric:tabular-nums}
+  input[type=text]{
+    width:100%;height:40px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:var(--text);font-size:15px;font-weight:600;
+    padding:0 12px;outline:none;text-transform:uppercase;letter-spacing:1px
+  }
+  select{
+    width:100%;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:#151d29;color:var(--text);font-family:inherit;font-size:13px;padding:0 8px
+  }
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:rgba(255,255,255,.14)}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:20px;height:20px;border-radius:50%;margin-top:-8px;
+    background:radial-gradient(circle at 35% 30%,#a8f6ff,#00bcd4);border:1px solid rgba(0,0,0,.4)
+  }
+  input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:rgba(255,255,255,.14)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#00bcd4}
+
+  .row{display:flex;gap:6px}
+  .btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:5px;
+    min-height:34px;border-radius:9px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:var(--text);font-family:inherit;font-size:11.5px;
+    font-weight:600;cursor:pointer;padding:0 8px
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.on{border-color:rgba(0,229,255,.6);background:rgba(0,229,255,.14);color:#bff7ff}
+  .parts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .colors label{font-size:10.5px;color:var(--dim);display:flex;flex-direction:column;gap:4px}
+  .colors input{width:100%;height:30px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+  .hint{font-size:11px;color:var(--dim);line-height:1.45;margin-top:2px}
+  .sect{
+    font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--dim);
+    font-weight:700;margin:14px 0 8px;padding-top:10px;border-top:1px solid var(--line)
+  }
+  .sect:first-child{margin-top:0;padding-top:0;border-top:0}
+
+  /* KRAX içine gömülünce (embed=1) panel gizlenir, sağ alttan açılır */
+  #pbtn{
+    display:none;position:fixed;right:12px;bottom:12px;z-index:8;
+    height:34px;padding:0 12px;border-radius:9px;border:1px solid rgba(0,229,255,.45);
+    background:rgba(11,15,23,.92);color:#bff7ff;font-family:inherit;font-size:11.5px;
+    font-weight:700;cursor:pointer
+  }
+  body.embed #pbtn{display:block}
+  body.embed #panel{display:none}
+  body.embed.open #panel{display:block}
+  body.embed #tip{bottom:12px}
+
+  #tip{
+    position:fixed;z-index:4;left:50%;bottom:18px;transform:translateX(-50%);
+    font-size:11px;color:rgba(226,233,242,.6);background:rgba(10,14,20,.6);
+    border:1px solid rgba(255,255,255,.07);padding:7px 12px;border-radius:99px;
+    pointer-events:none;white-space:nowrap
+  }
+  #loading{
+    position:fixed;inset:0;z-index:20;display:grid;place-items:center;
+    background:rgba(8,12,18,.9);font-size:13px;color:var(--dim);transition:opacity .3s
+  }
+  #loading.done{opacity:0;pointer-events:none}
+  #err{position:fixed;bottom:18px;left:14px;z-index:21;color:#ff8080;font-size:12px;max-width:70%}
+
+  @media (max-width:820px){
+    #panel{
+      left:0;right:0;top:auto;bottom:0;width:auto;max-height:54vh;border-radius:16px 16px 0 0;
+      padding:12px 12px calc(12px + env(safe-area-inset-bottom))
+    }
+    #tip{bottom:calc(54vh + 10px)}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header><b>KRAX</b> <span>· 3B Kanal Harf · patlatılmış görünüm</span></header>
+
+<section id="panel">
+  <div class="sect">Kaynak</div>
+  <div class="field">
+    <label class="lbl" for="txt">Metin</label>
+    <input id="txt" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="field">
+    <div class="row">
+      <label class="btn">SVG yükle<input id="svgFile" type="file" accept=".svg,image/svg+xml" hidden></label>
+      <button class="btn" id="btnText" type="button">Metne dön</button>
+    </div>
+    <div class="hint" id="srcInfo">Kaynak: metin</div>
+  </div>
+
+  <div class="sect">Ölçüler</div>
+  <div class="field">
+    <label class="lbl" for="hgt">Harf yüksekliği <b id="hgtv">250 mm</b></label>
+    <input id="hgt" type="range" min="60" max="600" step="5" value="250">
+  </div>
+  <div class="field">
+    <label class="lbl" for="dpt">Harf derinliği <b id="dptv">60 mm</b></label>
+    <input id="dpt" type="range" min="20" max="200" step="2" value="60">
+  </div>
+  <div class="field">
+    <label class="lbl" for="wal">Duvar kalınlığı <b id="walv">2.4 mm</b></label>
+    <input id="wal" type="range" min="1" max="12" step="0.2" value="2.4">
+  </div>
+  <div class="field">
+    <label class="lbl" for="too">Tırnak payı (kapak) <b id="toov">3.0 mm</b></label>
+    <input id="too" type="range" min="0" max="8" step="0.5" value="3">
+  </div>
+
+  <div class="sect">Patlatılmış görünüm</div>
+  <div class="field">
+    <label class="lbl" for="exp">Parça ayrımı <b id="expv">0 %</b></label>
+    <input id="exp" type="range" min="0" max="100" step="1" value="0">
+  </div>
+
+  <div class="sect">Kapak stili</div>
+  <div class="field">
+    <select id="capStyle">
+      <option value="duz">Düz kapak</option>
+      <option value="neon">Neon LED kanallı</option>
+      <option value="halo">Arkadan aydınlatmalı (halo)</option>
+    </select>
+  </div>
+
+  <div class="sect">Parçalar</div>
+  <div class="field">
+    <div class="parts">
+      <button class="btn on" type="button" data-part="base">Taban</button>
+      <button class="btn on" type="button" data-part="body">Gövde</button>
+      <button class="btn on" type="button" data-part="cap">Kapak</button>
+    </div>
+  </div>
+
+  <div class="sect">Renkler</div>
+  <div class="field">
+    <div class="colors">
+      <label>Gövde<input id="cBody" type="color" value="#2b323c"></label>
+      <label>Kapak<input id="cFace" type="color" value="#f4f6fa"></label>
+      <label>LED<input id="cLed" type="color" value="#ff8a3d"></label>
+    </div>
+  </div>
+  <div class="hint" id="dimInfo">—</div>
+</section>
+
+<button id="pbtn" type="button">Ayarlar</button>
+<div id="tip">Sürükle: döndür · İki parmak: yakınlaştır</div>
+<div id="loading">3B sahne hazırlanıyor…</div>
+<div id="err"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+
+const FONT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/droid/droid_sans_bold.typeface.json';
+const $ = s => document.querySelector(s);
+
+/* ---------- ayarlar (KRAX'tan query ile gelir) ---------- */
+const q = new URLSearchParams(location.search);
+const qNum = (k, d) => { const v = Number(q.get(k)); return q.get(k) !== null && Number.isFinite(v) ? v : d; };
+const P = {
+  text: (q.get('text') || 'KRAX').toUpperCase().slice(0, 24),
+  height: qNum('height', 250),
+  depth: qNum('depth', 60),
+  wall: qNum('wall', 2.4),
+  tooth: qNum('tooth', 3),
+  explode: qNum('explode', 0) / 100,
+  capStyle: ['duz', 'neon', 'halo'].includes(q.get('cap')) ? q.get('cap') : 'duz',
+  show: { base: true, body: true, cap: true },
+  bodyColor: q.get('body') || '#2b323c',
+  faceColor: q.get('faceC') || '#f4f6fa',
+  ledColor: q.get('led') || '#ff8a3d'
+};
+
+/* ---------- sahne ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0f17);
+scene.fog = new THREE.Fog(0x0b0f17, 2400, 7000);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.rotateSpeed = 0.9;
+controls.zoomSpeed = 0.9;
+controls.maxPolarAngle = Math.PI * 0.53;
+
+scene.add(new THREE.HemisphereLight(0xc9dcf2, 0x141a22, 1.15));
+
+const key = new THREE.DirectionalLight(0xffffff, 2.4);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0006;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x9fc0ff, 1.0);
+fill.position.set(-900, 500, -700);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xffe4c0, 0.85);
+rim.position.set(-400, 300, 1100);
+scene.add(rim);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20000, 20000), new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.35 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(2000, 200, 0x2a4054, 0x1b2a38);
+grid.material.transparent = true;
+grid.material.opacity = 0.7;
+scene.add(grid);
+
+const root = new THREE.Group();
+scene.add(root);
+const parts = { base: new THREE.Group(), body: new THREE.Group(), cap: new THREE.Group() };
+root.add(parts.base, parts.body, parts.cap);
+
+const glowLights = [new THREE.PointLight(0xffb066, 0, 0, 2), new THREE.PointLight(0xffb066, 0, 0, 2)];
+scene.add(glowLights[0], glowLights[1]);
+
+/* ---------- malzemeler ---------- */
+const MAT = {
+  base: new THREE.MeshStandardMaterial({ color: 0x222933, metalness: 0.4, roughness: 0.55 }),
+  body: new THREE.MeshStandardMaterial({ color: P.bodyColor, metalness: 0.45, roughness: 0.45 }),
+  cap: new THREE.MeshStandardMaterial({ color: P.faceColor, metalness: 0.1, roughness: 0.38 }),
+  capDark: new THREE.MeshStandardMaterial({ color: 0x161c24, metalness: 0.45, roughness: 0.4 }),
+  neon: new THREE.MeshStandardMaterial({ color: P.ledColor, emissive: P.ledColor, emissiveIntensity: 2.4, roughness: 0.3 }),
+  glow: new THREE.MeshBasicMaterial({
+    color: P.ledColor, transparent: true, opacity: 0.35,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  })
+};
+
+/* ---------- poligon yardımcıları ---------- */
+function area(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], r = pts[(i + 1) % pts.length];
+    a += p.x * r.y - r.x * p.y;
+  }
+  return a / 2;
+}
+function clean(pts) {
+  const out = [];
+  for (const p of pts) {
+    const last = out[out.length - 1];
+    if (!last || last.distanceToSquared(p) > 1e-8) out.push(p.clone());
+  }
+  if (out.length > 1 && out[0].distanceToSquared(out[out.length - 1]) < 1e-8) out.pop();
+  return out;
+}
+function offsetPts(pts, d) {
+  const n = pts.length, s = area(pts) > 0 ? 1 : -1, out = [];
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n], cur = pts[i], next = pts[(i + 1) % n];
+    let tx = next.x - prev.x, ty = next.y - prev.y;
+    const L = Math.hypot(tx, ty) || 1;
+    tx /= L; ty /= L;
+    out.push(new THREE.Vector2(cur.x - ty * s * d, cur.y + tx * s * d));
+  }
+  return out;
+}
+function ringShape(outerPts, innerPts) {
+  if (outerPts.length < 3 || innerPts.length < 3) return null;
+  const ao = area(outerPts), ai = area(innerPts);
+  if (!ao || !ai || ao * ai <= 0) return null;
+  if (Math.abs(ai) >= Math.abs(ao)) return null;
+  const shape = new THREE.Shape(outerPts.map(p => p.clone()));
+  shape.holes.push(new THREE.Path(innerPts.map(p => p.clone()).reverse()));
+  return shape;
+}
+
+/* ---------- kaynak -> şekiller (font birimi) ---------- */
+let font = null;
+let sourceIsSvg = false;
+let items = [];
+
+function textItems(text) {
+  const data = font.data || {};
+  const glyphs = data.glyphs || {};
+  const res = data.resolution || 1000;
+  const out = [];
+  let cursor = 0;
+  for (const ch of text) {
+    const g = glyphs[ch] || glyphs[ch.toUpperCase()] || null;
+    if (!g) { cursor += 100 * 0.34; continue; }
+    let shapes = [];
+    try { shapes = font.generateShapes(ch, 100); } catch (e) { shapes = []; }
+    for (const s of shapes) out.push({ shape: s, dx: cursor });
+    cursor += (g.ha * 100) / res;
+  }
+  return out;
+}
+
+/* SVG'de Y aşağı bakar: noktaları ters çevirip üstü yukarı yaparız */
+function flipShapeY(shape) {
+  const toPts = path => path.getPoints(24).map(p => new THREE.Vector2(p.x, -p.y));
+  const s = new THREE.Shape(toPts(shape));
+  for (const h of shape.holes) s.holes.push(new THREE.Path(toPts(h)));
+  return s;
+}
+
+function svgItems(svgText) {
+  const data = new SVGLoader().parse(svgText);
+  const out = [];
+  for (const path of data.paths) {
+    try {
+      for (const s of SVGLoader.createShapes(path)) out.push({ shape: flipShapeY(s), dx: 0 });
+    } catch (e) { /* bozuk yol atlanır */ }
+  }
+  return out;
+}
+
+function boundsOf(list) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const it of list) {
+    for (const p of it.shape.getPoints(16)) {
+      const x = p.x + it.dx;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    }
+    for (const h of it.shape.holes) for (const p of h.getPoints(16)) {
+      const x = p.x + it.dx;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    }
+  }
+  return isFinite(minX) ? { minX, maxX, minY, maxY } : null;
+}
+
+/* ---------- model ---------- */
+let scaleUM = 1;     // font birimi -> mm
+let modelW = 0, modelH = 0;
+let lastFitKey = '';
+
+function clearParts() {
+  for (const g of Object.values(parts)) {
+    while (g.children.length) {
+      const m = g.children.pop();
+      if (m.geometry) m.geometry.dispose();
+    }
+  }
+}
+
+/* şekli mm cinsinden katı yapar; birim -> mm ölçeği ve zemin hizası uygulanır */
+function solid(shape, dx, depthMm, zMm, mat, target) {
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 12, steps: 1 });
+  geo.scale(scaleUM, scaleUM, depthMm);
+  geo.translate(dx * scaleUM, -y0Units * scaleUM, zMm);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  target.add(mesh);
+  return mesh;
+}
+
+let y0Units = 0;
+
+/* ışık parçaları gölge yazmaz */
+function noShadow(mesh) {
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return mesh;
+}
+
+function build() {
+  if (!items.length) return;
+  clearParts();
+
+  const box = boundsOf(items);
+  if (!box) return;
+  const hUnits = Math.max(box.maxY - box.minY, 1);
+  const wUnits = Math.max(box.maxX - box.minX, 1);
+  scaleUM = P.height / hUnits;
+  y0Units = box.minY;
+  modelH = P.height;
+  modelW = wUnits * scaleUM;
+
+  const wallU = P.wall / scaleUM;
+  const baseT = Math.max(1.6, P.wall);
+  const capT = Math.max(1.2, P.wall * 0.75);
+  const bodyH = Math.max(4, P.depth - baseT - capT);
+  const rim = Math.min(P.tooth, P.depth * 0.25);
+
+  for (const it of items) {
+    /* taban: arka plaka */
+    solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
+
+    /* gövde: dış duvar + delik duvarları */
+    const outer = clean(it.shape.getPoints(16));
+    if (outer.length >= 3) {
+      const s1 = ringShape(outer, offsetPts(outer, wallU));
+      if (s1) solid(s1, it.dx, bodyH, baseT, MAT.body, parts.body);
+    }
+    for (const hole of it.shape.holes) {
+      const hp = clean(hole.getPoints(16));
+      if (hp.length < 3) continue;
+      const s2 = ringShape(offsetPts(hp, -wallU), hp);
+      if (s2) solid(s2, it.dx, bodyH, baseT, MAT.body, parts.body);
+    }
+
+    /* kapak: ön plaka + geçmeli tırnak çerçevesi (neon kanalda koyu yüz) */
+    const capMat = P.capStyle === 'neon' ? MAT.capDark : MAT.cap;
+    solid(it.shape, it.dx, capT, P.depth - capT, capMat, parts.cap);
+    if (rim > 0.2 && outer.length >= 3) {
+      const lip = ringShape(outer, offsetPts(outer, wallU * 1.25));
+      if (lip) solid(lip, it.dx, rim, P.depth - capT - rim, MAT.body, parts.cap);
+    }
+
+    if (!outer.length) continue;
+
+    /* neon: kapak kenarında parlayan kanal */
+    if (P.capStyle === 'neon') {
+      const tube = ringShape(offsetPts(outer, -wallU * 0.2), offsetPts(outer, wallU * 2.8));
+      if (tube) noShadow(solid(tube, it.dx, 1.8, P.depth + 0.3, MAT.neon, parts.cap));
+    }
+
+    /* halo: harfin arkasında dışa taşan ışık çerçevesi */
+    if (P.capStyle === 'halo') {
+      const grown = offsetPts(outer, -Math.max(2, P.wall * 1.8) / scaleUM);
+      const glow = ringShape(grown, outer);
+      if (glow) noShadow(solid(glow, it.dx, 2, -2.2, MAT.glow, parts.cap));
+    }
+  }
+
+  applyVisibility();
+  applyExplode();
+  updateLights();
+  fitCamera(true);
+  $('#loading').classList.add('done');
+  $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
+}
+
+function countTris() {
+  let n = 0;
+  root.traverse(o => {
+    if (o.isMesh && o.geometry && o.geometry.index) n += o.geometry.index.count / 3;
+    else if (o.isMesh && o.geometry) n += o.geometry.attributes.position.count / 3;
+  });
+  return n;
+}
+
+/* ---------- patlatma + parça görünürlüğü ---------- */
+function applyExplode() {
+  const spread = Math.max(24, P.depth * 0.85) * P.explode;
+  parts.base.position.z = -spread;
+  parts.body.position.z = 0;
+  parts.cap.position.z = spread;
+  $('#expv').textContent = Math.round(P.explode * 100) + ' %';
+}
+
+function applyVisibility() {
+  parts.base.visible = P.show.base;
+  parts.body.visible = P.show.body;
+  parts.cap.visible = P.show.cap;
+  for (const b of document.querySelectorAll('[data-part]')) {
+    b.classList.toggle('on', !!P.show[b.dataset.part]);
+  }
+}
+
+/* ---------- ışık ve kamera ---------- */
+function updateLights() {
+  const w = Math.max(modelW, 1), h = Math.max(modelH, 1), d = Math.max(P.depth, 20);
+  const span = Math.max(w, h * 1.4) * 1.4;
+
+  key.position.set(span * 0.8, h * 1.6 + 400, span * 1.1);
+  key.target.position.set(0, h * 0.5, 0);
+  key.target.updateMatrixWorld();
+  const sc = key.shadow.camera;
+  sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
+  sc.near = 1; sc.far = span * 8;
+  sc.updateProjectionMatrix();
+
+  const lit = P.capStyle === 'halo' && P.show.cap;
+  glowLights.forEach((l, i) => {
+    l.color.set(P.ledColor);
+    l.intensity = lit ? h * h * 2.4 : 0;
+    l.position.set((i ? 0.3 : -0.3) * w, h * 0.55, -d * 2.4 - 80);
+  });
+
+  const gridSize = Math.max(600, Math.ceil(Math.max(w, h) * 2.4 / 100) * 100);
+  if (grid.__size !== gridSize) {
+    grid.__size = gridSize;
+    grid.geometry.dispose();
+    grid.geometry = new THREE.GridHelper(gridSize, gridSize / 10, 0x2a4054, 0x1b2a38).geometry;
+  }
+  grid.position.y = -0.4;
+}
+
+function fitCamera(force) {
+  const bb = new THREE.Box3().setFromObject(root);
+  if (bb.isEmpty()) return;
+  const center = bb.getCenter(new THREE.Vector3());
+  const size = bb.getSize(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z * 2.4, 120);
+
+  const aspect = innerWidth / innerHeight;
+  camera.aspect = aspect;
+  const tanV = Math.tan((camera.fov * Math.PI) / 360);
+  const tanH = tanV * aspect;
+  const mobile = innerWidth <= 820;
+  const fracW = mobile ? 0.92 : 0.58;
+  const fracH = mobile ? 0.40 : 0.74;
+
+  let dist = Math.max((size.x / 2 + size.z) / (tanH * fracW), (size.y / 2) / (tanV * fracH));
+  dist = Math.max(dist * 1.1, radius * 0.9);
+
+  const fitKey = `${Math.round(size.x)}|${Math.round(size.y)}|${Math.round(size.z)}|${innerWidth}x${innerHeight}`;
+  if (force || fitKey !== lastFitKey) {
+    let dir = camera.position.clone().sub(controls.target);
+    if (dir.lengthSq() < 1) dir.set(0.62, 0.5, 0.92);
+    dir.normalize();
+    camera.position.copy(center).addScaledVector(dir, dist);
+    controls.target.copy(center);
+    lastFitKey = fitKey;
+  }
+  camera.near = Math.max(1, dist * 0.01);
+  camera.far = Math.max(6000, dist * 40);
+  camera.updateProjectionMatrix();
+  controls.minDistance = Math.max(radius * 0.35, 60);
+  controls.maxDistance = Math.max(radius * 6, 1500);
+
+  /* telefonda modeli panelin üstünde tut */
+  camera.clearViewOffset();
+  const panelRect = $('#panel').getBoundingClientRect();
+  if (mobile && panelRect.height > 0) {
+    const freeH = Math.max(innerHeight * 0.3, Math.min(innerHeight, panelRect.top));
+    camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * 0.5 - freeH * 0.5), innerWidth, innerHeight);
+  }
+  controls.update();
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if (items.length) fitCamera(false);
+}
+addEventListener('resize', resize);
+
+/* ---------- arayüz ---------- */
+const bindRange = (id, key, fmt, extra) => {
+  const el = $('#' + id);
+  const out = $('#' + id + 'v');
+  el.value = String(P[key]);
+  out.textContent = fmt(P[key]);
+  el.addEventListener('input', () => {
+    P[key] = Number(el.value);
+    out.textContent = fmt(P[key]);
+    if (extra) extra();
+    build();
+  });
+};
+
+$('#txt').value = P.text;
+
+bindRange('hgt', 'height', v => v + ' mm');
+bindRange('dpt', 'depth', v => v + ' mm');
+bindRange('wal', 'wall', v => v.toFixed(1) + ' mm');
+bindRange('too', 'tooth', v => v.toFixed(1) + ' mm');
+
+const expEl = $('#exp');
+expEl.value = String(Math.round(P.explode * 100));
+$('#expv').textContent = Math.round(P.explode * 100) + ' %';
+expEl.addEventListener('input', () => {
+  P.explode = Number(expEl.value) / 100;
+  applyExplode();
+});
+
+$('#txt').addEventListener('input', e => {
+  P.text = e.target.value.toUpperCase();
+  sourceIsSvg = false;
+  $('#srcInfo').textContent = 'Kaynak: metin';
+  items = textItems(P.text.trim() || 'KRAX');
+  build();
+});
+
+$('#svgFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const list = svgItems(String(ev.target.result || ''));
+    if (!list.length) { $('#err').textContent = 'SVG içinde çizim yolu bulunamadı.'; return; }
+    $('#err').textContent = '';
+    items = list;
+    sourceIsSvg = true;
+    $('#srcInfo').textContent = 'Kaynak: ' + f.name;
+    build();
+  };
+  r.readAsText(f);
+});
+
+$('#btnText').addEventListener('click', () => {
+  items = textItems(P.text.trim() || 'KRAX');
+  sourceIsSvg = false;
+  $('#srcInfo').textContent = 'Kaynak: metin';
+  build();
+});
+
+$('#capStyle').value = P.capStyle;
+$('#capStyle').addEventListener('change', e => {
+  P.capStyle = e.target.value;
+  build();
+});
+
+document.querySelectorAll('[data-part]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.part;
+    P.show[k] = !P.show[k];
+    /* hepsi kapalı kalmasın */
+    if (!P.show.base && !P.show.body && !P.show.cap) P.show[k] = true;
+    applyVisibility();
+  });
+});
+
+$('#cBody').value = P.bodyColor;
+$('#cFace').value = P.faceColor;
+$('#cLed').value = P.ledColor;
+$('#cBody').addEventListener('input', e => { P.bodyColor = e.target.value; MAT.body.color.set(P.bodyColor); });
+$('#cFace').addEventListener('input', e => { P.faceColor = e.target.value; MAT.cap.color.set(P.faceColor); });
+$('#cLed').addEventListener('input', e => {
+  P.ledColor = e.target.value;
+  MAT.neon.color.set(P.ledColor); MAT.neon.emissive.set(P.ledColor);
+  MAT.glow.color.set(P.ledColor);
+  updateLights();
+});
+
+/* ---------- döngü ---------- */
+function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+/* ---------- başlat ---------- */
+if (q.get('embed') === '1') {
+  document.body.classList.add('embed');
+  const pb = $('#pbtn');
+  pb.addEventListener('click', () => {
+    const open = document.body.classList.toggle('open');
+    pb.textContent = open ? 'Kapat' : 'Ayarlar';
+    fitCamera(false);
+  });
+}
+
+new FontLoader().load(FONT_URL, f => {
+  font = f;
+  items = textItems(P.text.trim() || 'KRAX');
+  build();
+}, undefined, () => {
+  $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
+});
+
+resize();
+loop();
+</script>
+</body>
+</html>

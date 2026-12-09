@@ -269,6 +269,15 @@ body.light .case-tile { background: rgba(255,255,255,0.9); border-color: rgba(15
   background: radial-gradient(circle at 50% 25%, #e2e8f0 0%, #94a3b8 100%);
 }
 #cadCanvas { width: 100%; height: 100%; display: block; }
+#previewCard .card-head { flex-wrap: wrap; row-gap: 6px; }
+/* Gerçek 3B sahne (kanal3d.html) aynı sahne kutusunda açılır */
+.gl-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; z-index: 3; background: #0b0f17; }
+.stage-box.gl .gl-frame { display: block; }
+.stage-box.gl #cadCanvas,
+.stage-box.gl .viewcube,
+.stage-box.gl .stage-layer-pill,
+.stage-box.gl .stage-dims { display: none; }
+.stage-box.gl .stage-exit { z-index: 7; }
 .stage-hud-top {
   position: absolute; top: 8px; left: 8px; right: 8px;
   display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
@@ -643,6 +652,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <div class="card-head">
             <div class="card-title"><span class="step-num">1</span> Dilimleyici Ön İzleme</div>
             <div style="display:flex;gap:6px;">
+              <button type="button" class="collapse-btn" id="btnGl" onclick="toggleGlScene(this)">3B Sahne</button>
               <button type="button" class="collapse-btn" onclick="toggleCardCollapse('previewCard',this)">Daralt</button>
               <button type="button" class="icon-btn" onclick="toggleStageFull(this)" id="btnFull">Tam Ekran</button>
               <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
@@ -651,6 +661,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
           <div class="stage-box" id="stageBox">
             <canvas id="cadCanvas"></canvas>
+            <iframe id="glFrame" class="gl-frame" title="Gerçek 3B kanal harf sahnesi"></iframe>
             <button type="button" class="stage-exit" onclick="toggleStageFull(this)">✕ Kapat</button>
 
             <!-- İzometrik görünüm küpü + başlangıç görünümü -->
@@ -2404,6 +2415,36 @@ function jumpToStep(btn, id) {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+/* Gerçek 3B sahne: kanal3d.html aynı kutu içinde açılır */
+function glSceneUrl() {
+  const d = getDesign();
+  const p = new URLSearchParams({
+    text: d.text,
+    height: String(Math.round(d.heightCm * 10)),
+    depth: String(Math.round(d.depthMm)),
+    wall: String(d.wallMm),
+    tooth: String(d.toothLength),
+    cap: d.capStyle || 'duz',
+    body: d.bodyColor,
+    faceC: d.faceColor,
+    led: d.ledColor,
+    explode: appState.flags.explode ? '1' : '0',
+    embed: '1'
+  });
+  return 'kanal3d.html?' + p.toString();
+}
+
+function toggleGlScene(btn) {
+  const box = $('stageBox');
+  const fr = $('glFrame');
+  if (!box || !fr) return;
+  const on = !box.classList.contains('gl');
+  box.classList.toggle('gl', on);
+  if (on) fr.src = glSceneUrl();
+  else resizeCadCanvas();
+  if (btn) btn.textContent = on ? '2B Önizleme' : '3B Sahne';
+}
+
 /* Ön izlemeyi tam ekran yap */
 function toggleStageFull(btn) {
   const box = $('stageBox');
@@ -2721,6 +2762,8 @@ function setFlag(key, on) {
   appState.flags[key] = val;
   syncFlagUI(key);
   draw3DScene();
+  /* 3B sahne açıksa patlatma ayarı oraya da işlenir */
+  if (key === 'explode' && $('stageBox').classList.contains('gl')) $('glFrame').src = glSceneUrl();
 }
 
 function toggleFlag(key, btn) {
