@@ -556,10 +556,10 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   #designWarnings .alert-box { padding: 5px 8px; font-size: 10px; margin-top: 4px; }
   .stage-layer-pill { font-size: 9px; padding: 2px 5px; }
 }
-/* Telefon: ön izleme kompakt, sabit DEĞİL (kartları kapatmasın) */
+/* Telefon: ön izleme kompakt ve kaydırırken üstte sabit */
 @media (max-width: 767px) {
   .tablet-split { display: block; }
-  .preview-col { position: static !important; z-index: auto !important; }
+  .preview-col { position: sticky !important; top: calc(var(--topbar-h, 48px) + var(--safe-top, 0px)); z-index: 30 !important; }
   .card.preview-card { padding: 9px; }
   .card.preview-card .card-head { margin-bottom: 6px; padding-bottom: 6px; }
   .card.preview-card .card-title { font-size: 12px; }
