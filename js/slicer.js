@@ -1,6 +1,8 @@
 'use strict';
 (function () {
   const $ = (id) => document.getElementById(id);
+  const MAX_TRIS = 50000;
+  const MAX_EDGES = 200000;
 
   function parseStlBinary(buf) {
     const dv = new DataView(buf);
@@ -246,8 +248,6 @@
     document.getElementById('slicerExportDxf').onclick = async () => {
       if (!currentFile || !currentInfo) { alert('Önce dosya seçin.'); return; }
       const tris = currentInfo.tris;
-      const MAX_TRIS = 50000;
-      const MAX_EDGES = 200000;
       const lines = [];
       lines.push('0','SECTION','2','HEADER','0','ENDSEC');
       lines.push('0','SECTION','2','ENTITIES');
@@ -257,7 +257,9 @@
         outer: for (const t of tris) {
           for (let i = 0; i < 3; i++) {
             const a = t[i], b = t[(i + 1) % 3];
-            const key = [a[0].toFixed(4), a[1].toFixed(4), b[0].toFixed(4), b[1].toFixed(4)].sort().join('|');
+            const ax = a[0].toFixed(4), ay = a[1].toFixed(4);
+            const bx = b[0].toFixed(4), by = b[1].toFixed(4);
+            const key = (ax < bx || (ax === bx && ay <= by)) ? (ax + ',' + ay + '|' + bx + ',' + by) : (bx + ',' + by + '|' + ax + ',' + ay);
             if (seen.has(key)) continue;
             if (seen.size >= MAX_EDGES) { truncated = true; break outer; }
             seen.add(key);
