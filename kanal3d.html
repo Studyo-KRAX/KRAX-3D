@@ -314,7 +314,19 @@
   <div class="field">
     <label class="lbl" for="fontsel">Font</label>
     <select id="fontsel"></select>
-    <div class="hint">Sistem fontları yedek (helvetica) ile gösterilir.</div>
+    <div class="hint">Google Fonts çevrimiçi yüklenir. Sistem fontları yedek (helvetica) ile gösterilir.</div>
+  </div>
+  <div class="field">
+    <div class="row">
+      <label class="btn">.ttf / .otf yükle<input id="fontFile" type="file" accept=".ttf,.otf,font/ttf,font/otf,application/x-font-ttf,application/x-font-opentype" hidden></label>
+      <button class="btn" id="btnFontReset" type="button">Listeye dön</button>
+    </div>
+    <div class="hint" id="fontInfo">Hazır Google Font listesi kullanılıyor.</div>
+  </div>
+
+  <div class="field">
+    <button class="btn" id="btnExportStl" type="button" style="width:100%;">3B STL İndir (Gerçek Geometri)</button>
+    <div class="hint">Extrude geometrisinden üretilir; raster/canvas yöntemi kullanılmaz.</div>
   </div>
 
   <div class="hint" id="dimInfo">—</div>
@@ -1428,11 +1440,58 @@ bindRange('footh', 'footHeight', v => v + ' mm');
 
 // font select
 const fontSel = $('#fontsel');
-const fontOptions = ['Montserrat','Roboto','Oswald','Bebas Neue','Poppins','Inter','Arial','Helvetica','Times New Roman','Georgia','Courier New'];
+const fontOptions = [
+  'Montserrat','Roboto','Oswald','Bebas Neue','Poppins','Inter','Anton','Playfair Display',
+  'Cinzel','Raleway','Nunito','Lato','Open Sans','Source Sans 3','Rubik','Rajdhani',
+  'Orbitron','Slabo 27px','Merriweather','Lora','PT Sans','Ubuntu','Fira Sans',
+  'Arial','Helvetica','Times New Roman','Georgia','Courier New'
+];
 fontOptions.forEach(f => { const o = document.createElement('option'); o.value = f; o.textContent = f; fontSel.appendChild(o); });
 fontSel.value = P.font || 'Montserrat';
 fontSel.addEventListener('change', e => {
   P.font = e.target.value;
+  $('#fontInfo').textContent = 'Google Font yükleniyor: ' + P.font + '…';
+  loadFont(P.font).then(f => { font = f; items = textItems(P.text.trim() || 'KRAX'); build(); $('#fontInfo').textContent = 'Font aktif: ' + P.font; }).catch(() => { $('#fontInfo').textContent = 'Font yüklenemedi, yedek kullanılıyor.'; });
+});
+
+/* .ttf/.otf yükleme */
+let customFontName = '';
+$('#fontFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const buf = ev.target.result;
+      const otFont = opentype.parse(buf);
+      font = makeFontWrapper(otFont);
+      customFontName = f.name.replace(/\.[^.]+$/, '');
+      // seçiciye ekle (yoksa)
+      let opt = Array.from(fontSel.options).find(o => o.value === '__custom__');
+      if (!opt) { opt = document.createElement('option'); opt.value = '__custom__'; fontSel.appendChild(opt); }
+      opt.textContent = 'Yüklenen: ' + customFontName;
+      fontSel.value = '__custom__';
+      P.font = customFontName;
+      items = textItems(P.text.trim() || 'KRAX');
+      build();
+      $('#fontInfo').textContent = 'Yüklenen font aktif: ' + f.name;
+    } catch (err) {
+      console.warn('font parse error', err);
+      $('#err').textContent = 'Font dosyası okunamadı (.ttf/.otf bekleniyor).';
+      $('#fontInfo').textContent = 'Font yüklenemedi.';
+    }
+  };
+  r.onerror = () => { $('#fontInfo').textContent = 'Dosya okunamadı.'; };
+  r.readAsArrayBuffer(f);
+  e.target.value = '';
+});
+$('#btnFontReset').addEventListener('click', () => {
+  customFontName = '';
+  const opt = Array.from(fontSel.options).find(o => o.value === '__custom__');
+  if (opt) opt.remove();
+  fontSel.value = P.font && fontOptions.includes(P.font) ? P.font : 'Montserrat';
+  P.font = fontSel.value;
+  $('#fontInfo').textContent = 'Hazır Google Font listesi kullanılıyor.';
   loadFont(P.font).then(f => { font = f; items = textItems(P.text.trim() || 'KRAX'); build(); }).catch(() => {});
 });
 
@@ -1477,6 +1536,66 @@ document.getElementById('btnExpl').addEventListener('click', () => {
   if (expEl) expEl.value = String(Math.round(P.explode * 100));
   applyExplode();
 });
+
+/* ---------- STL ihracı (gerçek geometri) ---------- */
+function exportSTL() {
+  if (!items.length) { $('#err').textContent = 'Önce bir metin girin.'; return; }
+  root.updateMatrixWorld(true);
+  const verts = [];
+  const tris = [];
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    const g = o.geometry;
+    const pos = g.attributes.position;
+    const idx = g.index;
+    const m = o.matrixWorld;
+    const base = verts.length / 3;
+    for (let i = 0; i < pos.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m);
+      verts.push(v.x, v.y, v.z);
+    }
+    const n = idx ? idx.count : pos.count;
+    for (let i = 0; i < n; i += 3) {
+      const i0 = idx ? idx.getX(i) : i;
+      const i1 = idx ? idx.getX(i + 1) : i + 1;
+      const i2 = idx ? idx.getX(i + 2) : i + 2;
+      tris.push([base + i0, base + i1, base + i2]);
+    }
+  });
+  if (!tris.length) { $('#err').textContent = 'Geometri bulunamadı.'; return; }
+
+  // binary STL
+  const triCount = tris.length;
+  const buf = new ArrayBuffer(84 + triCount * 50);
+  const dv = new DataView(buf);
+  const header = 'KRAX 3D - gercek geometri STL (mm)';
+  for (let i = 0; i < 80; i++) dv.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
+  dv.setUint32(80, triCount, true);
+  const ux = new THREE.Vector3(), uy = new THREE.Vector3(), nrm = new THREE.Vector3();
+  let off = 84;
+  for (const t of tris) {
+    const a = t[0] * 3, b = t[1] * 3, c = t[2] * 3;
+    ux.set(verts[b] - verts[a], verts[b + 1] - verts[a + 1], verts[b + 2] - verts[a + 2]);
+    uy.set(verts[c] - verts[a], verts[c + 1] - verts[a + 1], verts[c + 2] - verts[a + 2]);
+    nrm.crossVectors(ux, uy);
+    const nl = nrm.length() || 1;
+    nrm.divideScalar(nl);
+    dv.setFloat32(off, nrm.x, true); dv.setFloat32(off + 4, nrm.y, true); dv.setFloat32(off + 8, nrm.z, true); off += 12;
+    dv.setFloat32(off, verts[a], true); dv.setFloat32(off + 4, verts[a + 1], true); dv.setFloat32(off + 8, verts[a + 2], true); off += 12;
+    dv.setFloat32(off, verts[b], true); dv.setFloat32(off + 4, verts[b + 1], true); dv.setFloat32(off + 8, verts[b + 2], true); off += 12;
+    dv.setFloat32(off, verts[c], true); dv.setFloat32(off + 4, verts[c + 1], true); dv.setFloat32(off + 8, verts[c + 2], true); off += 12;
+    dv.setUint16(off, 0, true); off += 2;
+  }
+  const safe = (P.text || 'KRAX').replace(/[^A-Z0-9ÇĞİÖŞÜ]+/gi, '-');
+  const blob = new Blob([buf], { type: 'model/stl' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `KRAX-3D-${safe}.stl`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  $('#dimInfo').textContent = `STL indirildi: ${triCount.toLocaleString('tr-TR')} üçgen.`;
+}
+$('#btnExportStl').addEventListener('click', exportSTL);
 
 /* ---------- döngü ---------- */
 function loop() {
