@@ -212,14 +212,78 @@ const P = {
   height: qNum('height', 250),
   depth: qNum('depth', 60),
   wall: qNum('wall', 2.4),
+  face: qNum('face', 1.6),
   tooth: qNum('tooth', 3),
   explode: qNum('explode', 0) / 100,
   capStyle: ['duz', 'neon', 'halo'].includes(q.get('cap')) ? q.get('cap') : 'duz',
+  profile: q.get('profile') || 'flat',
+  profileEffect: qNum('profEff', 100),
+  pattern: q.get('pattern') || 'none',
+  patternDepth: qNum('patDepth', 0.8),
+  patternScale: qNum('patScale', 14),
   show: { base: true, body: true, cap: true },
   bodyColor: q.get('body') || '#2b323c',
   faceColor: q.get('faceC') || '#f4f6fa',
   ledColor: q.get('led') || '#ff8a3d'
 };
+
+/* gövde profilleri (index.html ile aynı) */
+const BODY_PROFILES = {
+  flat:       { name: 'Düz', f: t => 1 },
+  barrel:     { name: 'Fıçı', f: t => 0.85 + 0.15 * Math.sin(Math.PI * t) },
+  slim:       { name: 'İnce Hat', f: t => 1 - 0.12 * Math.sin(Math.PI * t) },
+  doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) }
+};
+function profileScale(t, effect) {
+  const p = BODY_PROFILES[P.profile] || BODY_PROFILES.flat;
+  const e = Math.max(0, Math.min(100, effect == null ? 100 : effect)) / 100;
+  return 1 + (p.f(Math.max(0, Math.min(1, t))) - 1) * e;
+}
+function scalePoints(pts, s) {
+  if (s === 1) return pts.slice();
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p.x; cy += p.y; }
+  cx /= pts.length; cy /= pts.length;
+  return pts.map(p => new THREE.Vector2(cx + (p.x - cx) * s, cy + (p.y - cy) * s));
+}
+
+function patternUnit(id, xMm, yMm, scaleMm) {
+  if (!id || id === 'none' || !scaleMm) return 0;
+  const u = xMm / scaleMm, v = yMm / scaleMm;
+  const frac = z => z - Math.floor(z);
+  const tri = z => Math.abs(2 * frac(z / 2) - 1);
+  switch (id) {
+    case 'honeycomb': return Math.min(1, Math.abs(Math.sin(Math.PI * (u + 0.577 * v))) * 1.35);
+    case 'zigzag': return tri(u + 0.5 * Math.floor(v));
+    case 'bubble': return Math.abs(Math.sin(Math.PI * u) * Math.sin(Math.PI * v));
+    case 'scales': return Math.abs(Math.sin(Math.PI * (u + 0.5 * Math.floor(v))));
+    case 'diamond': return Math.min(1, Math.abs(frac(u) + frac(v) - 1) * 2);
+    case 'grid': return (Math.min(frac(u), 1 - frac(u)) < 0.16 || Math.min(frac(v), 1 - frac(v)) < 0.16) ? 1 : 0;
+    case 'wave': return Math.abs(Math.sin(Math.PI * (u + 0.4 * Math.sin(Math.PI * v))));
+    default: return 0;
+  }
+}
+function makePatternTexture(pattern, scaleMm) {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const xMm = (x / size) * scaleMm;
+      const yMm = (y / size) * scaleMm;
+      const val = patternUnit(pattern, xMm, yMm, scaleMm);
+      const g = Math.round(128 + (val - 0.5) * 120);
+      const i = (y * size + x) * 4;
+      img.data[i] = g; img.data[i+1] = g; img.data[i+2] = g; img.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
 
 /* ---------- sahne ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true });
@@ -437,7 +501,7 @@ function build() {
 
   const wallU = P.wall / scaleUM;
   const baseT = Math.max(1.6, P.wall);
-  const capT = Math.max(1.2, P.wall * 0.75);
+  const capT = Math.max(1.2, P.face);
   const bodyH = Math.max(4, P.depth - baseT - capT);
   const rim = Math.min(P.tooth, P.depth * 0.25);
 
@@ -445,11 +509,25 @@ function build() {
     /* taban: arka plaka */
     solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
 
-    /* gövde: dış duvar + delik duvarları */
+    /* gövde: dış duvar + delik duvarları (profil uygulanır) */
     const outer = clean(it.shape.getPoints(16));
     if (outer.length >= 3) {
-      const s1 = ringShape(outer, offsetPts(outer, wallU));
-      if (s1) solid(s1, it.dx, bodyH, baseT, MAT.body, parts.body);
+      const flat = (P.profile === 'flat' || P.profileEffect <= 0);
+      if (flat) {
+        const s1 = ringShape(outer, offsetPts(outer, wallU));
+        if (s1) solid(s1, it.dx, bodyH, baseT, MAT.body, parts.body);
+      } else {
+        const N = 12;
+        const sliceD = bodyH / N;
+        for (let i = 0; i < N; i++) {
+          const t = (i + 0.5) / N;
+          const s = profileScale(t, P.profileEffect);
+          const oS = scalePoints(outer, s);
+          const iS = offsetPts(oS, wallU);
+          const sh = ringShape(oS, iS);
+          if (sh) solid(sh, it.dx, sliceD, baseT + i * sliceD, MAT.body, parts.body);
+        }
+      }
     }
     for (const hole of it.shape.holes) {
       const hp = clean(hole.getPoints(16));
@@ -481,6 +559,24 @@ function build() {
       if (glow) noShadow(solid(glow, it.dx, 2, -2.2, MAT.glow, parts.cap));
     }
   }
+
+  /* desen: kapak malzemesine bump haritası */
+  if (P.pattern && P.pattern !== 'none') {
+    if (!MAT.cap.bumpMap) {
+      const tex = makePatternTexture(P.pattern, P.patternScale);
+      MAT.cap.bumpMap = tex;
+      MAT.capDark.bumpMap = tex;
+    }
+    const bs = Math.max(0.05, P.patternDepth * 0.4);
+    MAT.cap.bumpScale = bs;
+    MAT.capDark.bumpScale = bs;
+  } else {
+    if (MAT.cap.bumpMap) { MAT.cap.bumpMap.dispose(); }
+    MAT.cap.bumpMap = null;
+    MAT.capDark.bumpMap = null;
+  }
+  MAT.cap.needsUpdate = true;
+  MAT.capDark.needsUpdate = true;
 
   applyVisibility();
   applyExplode();
