@@ -1063,14 +1063,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
           </div>
           <div id="patternHint" class="alert-box ok" style="margin-top:8px;">Düz gövde, desensiz ön yüz.</div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =======================================================================
-       SEKME 2: ORCA DİLİMLEYİCİ & ÜRETİM DOSYALARI
-       BÖLÜM-URETIM
-  ======================================================================== -->
         <div class="group-title">Kasa & Montaj</div>
         <div class="card no-print" id="cardCase">
           <div class="card-head">
@@ -1084,13 +1076,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <div id="caseHint" class="alert-box ok" style="margin-top:8px;"></div>
         </div>
 
-        <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
-
+        <!-- KAPAK, LED & MONTAJ DONANIMI -->
+        <div class="card no-print" id="cardMount">
           <div class="card-head">
             <div class="card-title"><span class="step-num">6</span> Kapak, LED & Montaj Donanımı</div>
-            <span class="card-hint">İç Yapı & Kablo</span>
+            <span class="card-hint">İç Yapı &amp; Kablo</span>
           </div>
-          <div class="grid-2">
+<div class="grid-2">
             <div class="field">
               <label>Kapak & Tırnak Tipi</label>
               <select id="inpCapStyle" onchange="onDesignChanged()">
@@ -1133,10 +1125,14 @@ body.light .quote-paper { border: 1px solid var(--border); }
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
 
-      <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
-      <div>
-        <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
+  <!-- =======================================================================
+       SEKME 2: ORCA DİLİMLEYİCİ & ÜRETİM DOSYALARI
+       BÖLÜM-URETIM
+  ======================================================================== -->
   <section id="tab-uretim" class="tab-panel">
     <nav class="step-strip" aria-label="Üretim adımları" style="margin-bottom:10px;">
       <button type="button" class="step-pill active" onclick="jumpToStep(this,'bedCard')">Yatak</button>
@@ -1332,8 +1328,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <button type="button" class="btn btn-secondary" onclick="switchTab('tab-tasarim'); setTimeout(()=>{$('cardMount').scrollIntoView({behavior:'smooth',block:'center'});},120)">Montaj Kartına Git</button>
         <button type="button" class="btn btn-secondary" onclick="exportMountPdf()">Montaj Şablonu (PDF)</button>
       </div>
-    </div>
-
     </div>
   </section>
 
