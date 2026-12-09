@@ -2689,6 +2689,18 @@ function onDesignChanged() {
   updateProLock();
   scheduleRecalc();
   schedulePersist();
+  scheduleGlReload();
+}
+
+/* 3B sahne açıkken tasarım değişince debounced yenile */
+let _glReloadTimer = null;
+function scheduleGlReload() {
+  if (!$('stageBox') || !$('stageBox').classList.contains('gl')) return;
+  clearTimeout(_glReloadTimer);
+  _glReloadTimer = setTimeout(() => {
+    const fr = $('glFrame');
+    if (fr) fr.src = glSceneUrl();
+  }, 220);
 }
 
 /* --- DİLİMLEYİCİ ÖN İZLEME (Orca / Cura / Bambu mantığı) --- */
