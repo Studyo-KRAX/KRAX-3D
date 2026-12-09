@@ -126,16 +126,20 @@ html, body {
   border-bottom: 1px solid rgba(40, 53, 74, 0.7);
 }
 .card-title {
-  font-size: 13.5px; font-weight: 800; letter-spacing: 0.3px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.2px;
   display: flex; align-items: center; gap: 7px; color: #fff;
 }
 .step-num {
-  width: 20px; height: 20px; border-radius: 6px;
+  width: 18px; height: 18px; border-radius: 5px;
   background: linear-gradient(135deg, var(--cyan), var(--purple));
-  color: #05080f; font-size: 11px; font-weight: 900;
+  color: #05080f; font-size: 10px; font-weight: 900;
   display: inline-flex; align-items: center; justify-content: center;
 }
 .card-hint { font-size: 11px; color: var(--muted); }
+.flag-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.flag-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); font-size: 10px; color: var(--muted); cursor: pointer; user-select: none; }
+.flag-pill input { width: 12px; height: 12px; margin: 0; accent-color: var(--cyan); }
+.flag-pill:has(input:checked) { color: #fff; border-color: rgba(0,229,255,0.4); background: rgba(0,229,255,0.08); }
 .card.collapsed > :not(.card-head) { display: none !important; }
 .collapse-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
 @media (max-width: 768px) and (orientation: portrait) {
@@ -669,6 +673,19 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
             </div>
           </div>
+          <div class="flag-strip" aria-label="Görünüm anahtarları">
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="plate" checked onchange="setFlag('plate',this.checked)"><span>Baskı tablası</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="grid" checked onchange="setFlag('grid',this.checked)"><span>Tabla ızgarası</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="orca" checked onchange="setFlag('orca',this.checked)"><span>Katman</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="led" checked onchange="setFlag('led',this.checked)"><span>LED</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="cap" checked onchange="setFlag('cap',this.checked)"><span>Ön kapak</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="shadow" checked onchange="setFlag('shadow',this.checked)"><span>Gölge</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><span>Ölçü çizgileri</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><span>Kesit</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><span>Patlatma</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><span>Oto döndür</span></label>
+            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="day" checked onchange="setFlag('day',this.checked)"><span>Gündüz</span></label>
+          </div>
 
           <div class="stage-box" id="stageBox">
             <canvas id="cadCanvas"></canvas>
@@ -1137,29 +1154,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
         <!-- KART 5: Gövde Profili, Yüzey Deseni & Kapak Donanımı -->
         <div class="group-title">Görünüm & Ön İzleme</div>
-        <div class="card" id="cardFlags">
-          <div class="card-head">
-            <div class="card-title">
-              <svg class="title-ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-              Özellikler Aç / Kapat
-            </div>
-            <span class="card-hint">Hepsi tek dokunuşla</span>
-          </div>
-          <div class="switch-grid">
-            <label class="switch-row"><span>Baskı tablası</span><input type="checkbox" class="js-flag" data-flag="plate" checked onchange="setFlag('plate',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Tabla ızgarası</span><input type="checkbox" class="js-flag" data-flag="grid" checked onchange="setFlag('grid',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Katman (dilimleyici)</span><input type="checkbox" class="js-flag" data-flag="orca" checked onchange="setFlag('orca',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>LED aydınlatma</span><input type="checkbox" class="js-flag" data-flag="led" checked onchange="setFlag('led',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Ön kapak</span><input type="checkbox" class="js-flag" data-flag="cap" checked onchange="setFlag('cap',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Gölge</span><input type="checkbox" class="js-flag" data-flag="shadow" checked onchange="setFlag('shadow',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Ölçü çizgileri</span><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Kesit</span><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Patlatma</span><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Otomatik döndürme</span><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Gündüz modu</span><input type="checkbox" class="js-flag" data-flag="day" checked onchange="setFlag('day',this.checked)"><i class="switch-ui"></i></label>
-          </div>
-        </div>
-
       <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
       <div>
         <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
