@@ -573,7 +573,9 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 /* Telefon: ön izleme kompakt ve kaydırırken üstte sabit */
 @media (max-width: 767px) {
   .tablet-split { display: block; }
-  .preview-col { position: sticky !important; top: calc(var(--topbar-h, 48px) + var(--safe-top, 0px)); z-index: 30 !important; }
+  .preview-col { position: static !important; top: auto; z-index: auto !important; }
+  .flag-strip { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .flag-strip::-webkit-scrollbar { display: none; }
   .card.preview-card { padding: 9px; }
   .card.preview-card .card-head { margin-bottom: 6px; padding-bottom: 6px; }
   .card.preview-card .card-title { font-size: 12px; }
@@ -665,7 +667,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div class="preview-col">
         <div class="card preview-card" id="previewCard">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">1</span> Dilimleyici Ön İzleme</div>
+            <div class="card-title"><span class="step-num">Ö</span> Dilimleyici Ön İzleme</div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="collapse-btn" id="btnGl" onclick="toggleGlScene(this)">3B Sahne</button>
               <button type="button" class="collapse-btn" onclick="toggleCardCollapse('previewCard',this)">Daralt</button>
@@ -780,30 +782,12 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <div id="designWarnings"></div>
         </div>
 
-        <!-- Canlı kesit kartı (LetraMaker tarzı) -->
-        <div class="card" id="crossSectionCard" style="margin-top:10px;">
-          <div class="card-head">
-            <div class="card-title"><span class="step-num">K</span> Canlı Kesit & Görünüm</div>
-            <button type="button" class="collapse-btn" onclick="toggleCardCollapse('crossSectionCard',this)">Daralt</button>
-          </div>
-          <div id="crossSectionBody" style="font-size:12px;line-height:1.6;color:var(--text);"></div>
-          <div style="margin-top:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:11px;" id="viewSwitches">
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="orca" onchange="setFlag('orca',this.checked)"> Katman</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="led" onchange="setFlag('led',this.checked)"> LED</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"> Kesit</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"> Patlat</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="dims" onchange="setFlag('dims',this.checked)"> Ölçü</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"> Döndür</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="day" onchange="setFlag('day',this.checked)"> Gündüz</label>
-            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="js-flag" data-flag="grid" onchange="setFlag('grid',this.checked)"> Izgara</label>
-          </div>
-        </div>
-
         <nav class="step-strip" aria-label="Tasarım adımları">
-          <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Yazı &amp; Stil</button>
-          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">2 · Ölçü &amp; Malzeme</button>
-          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">3 · Montaj &amp; Donanım</button>
-          <button type="button" class="step-pill" onclick="jumpToStep(this,'previewCard')">4 · Ön İzleme</button>
+          <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Metin</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardStyle')">2 · Stil</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">3 · Ölçü &amp; Renk</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardProfile')">4 · Gövde</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">5 · Kasa &amp; Montaj</button>
         </nav>
       </div>
 
@@ -813,7 +797,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <div class="group-title">Metin & Tipografi</div>
         <div class="card no-print" id="cardText">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">2</span> Metin, Tipografi & Dosya Girişi</div>
+            <div class="card-title"><span class="step-num">1</span> Metin, Tipografi & Dosya Girişi</div>
             <span class="card-hint">22 Font + Özel Yükleme</span>
           </div>
           <div class="grid-2">
@@ -872,8 +856,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <div class="card" id="cardStyle">
           <div class="card-head">
             <div class="card-title">
-              <svg class="title-ico" viewBox="0 0 24 24"><path d="M4 19 10 5h2l6 14h-3l-1-3H8l-1 3z"/><path d="M9 13h4"/></svg>
-              Harf Tasarımı
+              <span class="step-num">2</span> Harf Tasarımı
             </div>
             <span class="card-hint">Stil → derinlik, duvar, kapak, LED</span>
           </div>
@@ -994,7 +977,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <!-- KART 4: Kapak, LED & Montaj Donanımı -->
         <div class="card no-print" id="cardProfile">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">5</span> Gövde Kesiti, Yüzey Deseni & Kapak Donanımı</div>
+            <div class="card-title"><span class="step-num">4</span> Gövde Kesiti, Yüzey Deseni & Kapak Donanımı</div>
             <span class="card-hint">Ön izleme + baskı</span>
           </div>
           <div class="grid-2">
@@ -1092,8 +1075,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <div class="card no-print" id="cardCase">
           <div class="card-head">
             <div class="card-title">
-              <svg class="title-ico" viewBox="0 0 24 24"><path d="M3 6h18M3 18h18M9 6v12M15 6v12"/></svg>
-              Kasa Mimarisi (13 Tip)
+              <span class="step-num">5</span> Kasa Mimarisi (13 Tip)
             </div>
             <span class="card-hint">Kesit seç → ayarlar kurulur</span>
           </div>
@@ -1105,7 +1087,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <!-- Özellik anahtarları: her özelliğin on/off tuşu -->
 
           <div class="card-head">
-            <div class="card-title"><span class="step-num">4</span> Kapak, LED & Montaj Donanımı</div>
+            <div class="card-title"><span class="step-num">6</span> Kapak, LED & Montaj Donanımı</div>
             <span class="card-hint">İç Yapı & Kablo</span>
           </div>
           <div class="grid-2">
@@ -1152,8 +1134,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
           </div>
         </div>
 
-        <!-- KART 5: Gövde Profili, Yüzey Deseni & Kapak Donanımı -->
-        <div class="group-title">Görünüm & Ön İzleme</div>
       <!-- SAĞ / ALT: ADIM ADIM HARF & GÖVDE PARAMETRELERİ -->
       <div>
         <!-- KART 2: Yazı, Font & Vektör/3D Girişi -->
@@ -2014,6 +1994,8 @@ function switchTab(tabId, btn) {
     const tBtn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
     if (tBtn) tBtn.classList.add('active');
   }
+  /* Sekme değişince içerik en baştan görünsün */
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   if (tabId === 'tab-tasarim') resizeCadCanvas();
   if (tabId === 'tab-uretim') drawOrcaBed();
   if (tabId === 'tab-teklif') renderQuote();
