@@ -850,58 +850,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
 
         <!-- KART 2B: Letramaker Uyumlu 3D Model & Baskı Parametreleri -->
-        <div class="group-title">3D Model & Baskı (Letramaker)</div>
-        <div class="card no-print" id="cardLetra">
-          <div class="card-head">
-            <div class="card-title"><span class="step-num">2B</span> Letramaker Uyumlu 3D Model & Baskı</div>
-            <span class="card-hint">Model boyutu, back modu, kalınlıklar, clearance</span>
-          </div>
-          <div class="grid-3">
-            <div class="field">
-              <label>Model Genişliği X (mm)</label>
-              <input type="number" id="inpModelX" inputmode="decimal" value="208.4" readonly>
-            </div>
-            <div class="field">
-              <label>Model Yüksekliği Y (mm)</label>
-              <input type="number" id="inpModelY" inputmode="decimal" value="100.0" readonly>
-            </div>
-            <div class="field">
-              <label>Model Derinliği Z (mm)</label>
-              <input type="number" id="inpModelZ" inputmode="decimal" value="37.0" readonly>
-            </div>
-          </div>
-          <div class="grid-3" style="margin-top:6px;">
-            <div class="field">
-              <label>Back Modu</label>
-              <select id="inpBackMode" onchange="onDesignChanged()">
-                <option value="together">Harfle Birlikte</option>
-                <option value="separate">Ayrı Back</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Taban Kalınlığı (mm)</label>
-              <input type="number" id="inpBaseThick" inputmode="decimal" min="0.8" max="8" step="0.2" value="2.0" oninput="onDesignChanged()">
-            </div>
-            <div class="field">
-              <label>Akrilik Kalınlığı (mm)</label>
-              <input type="number" id="inpAcrylicThick" inputmode="decimal" min="1" max="8" step="0.5" value="3.0" oninput="onDesignChanged()">
-            </div>
-          </div>
-          <div class="grid-3" style="margin-top:6px;">
-            <div class="field">
-              <label>Clearance (mm)</label>
-              <input type="number" id="inpClearance" inputmode="decimal" min="0" max="1" step="0.01" value="0.10" oninput="onDesignChanged()">
-            </div>
-            <label class="switch-row"><span>Lining</span><input type="checkbox" id="inpLining" onchange="onDesignChanged()"><i class="switch-ui"></i></label>
-            <label class="switch-row"><span>Draw Köprüsü</span><input type="checkbox" id="inpDrawBridge" onchange="onDesignChanged()"><i class="switch-ui"></i></label>
-            <div class="field">
-              <label>Parça Rengi</label>
-              <input type="color" id="inpPieceColor" value="#00e5ff" oninput="onDesignChanged()">
-            </div>
-          </div>
-          <div id="modelDimsInfo" class="alert-box ok" style="margin-top:8px;">Model boyutları hesaplanıyor…</div>
-        </div>
-
         <!-- KART 3: Boyut, Et Kalınlığı & Renkler -->
         <div class="group-title">Stil & Kesit</div>
         <div class="card" id="cardStyle">
@@ -1412,13 +1360,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
       </div>
     </div>
 
-    <div class="card" id="proCard">
-      <div class="card-head">
-        <div class="card-title"><span class="step-num">★</span> PRO / Hesap Kilidi</div>
-        <span class="card-hint">Gelişmiş export ve tam ZIP</span>
-      </div>
-      <label class="switch-row"><span>PRO Modu (tam export, 3MF, montaj PDF açık)</span><input type="checkbox" id="inpProMode" onchange="updateProLock()"><i class="switch-ui"></i></label>
-      <div id="proInfo" class="alert-box ok" style="margin-top:6px;">PRO kapalı: temel exportlar açık, tam ZIP ve 3MF kilitli.</div>
     </div>
   </section>
 
@@ -4449,7 +4390,7 @@ function buildZipBlob(files) {
 }
 
 function exportRealZip3mf() {
-  if (!isPro()) { alert('Gerçek ZIP .3MF PRO modunda açıktır. PRO / Hesap Kilidi kartından PRO Modunu açın.'); return; }
+  if (!isPro()) { alert('Gerçek ZIP .3MF PRO modunda açıktır. PRO modunu açın.'); return; }
   const d = getDesign();
   const tris = generateHollowChannelTriangles();
   const vMap = new Map(), verts = [], triXml = [];
@@ -4643,7 +4584,7 @@ function exportCncDxf() {
 
 /* Tam export: tüm üretim dosyalarını klasör yapılı tek ZIP'te toplar */
 function exportFullZip() {
-  if (!isPro()) { alert('Tam export ZIP PRO modunda açıktır. PRO / Hesap Kilidi kartından PRO Modunu açın.'); return; }
+  if (!isPro()) { alert('Tam export ZIP PRO modunda açıktır. PRO modunu açın.'); return; }
   const d = getDesign();
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const files = [];
