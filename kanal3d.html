@@ -201,7 +201,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 
-const FONT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/droid/droid_sans_bold.typeface.json';
+const FONT_URLS = {
+  droid: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/droid/droid_sans_bold.typeface.json',
+  helv: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json'
+};
+function fontUrlFor(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('orbitron') || n.includes('cinzel') || n.includes('playfair') || n.includes('slab') || n.includes('georgia') || n.includes('times')) return FONT_URLS.helv;
+  return FONT_URLS.droid;
+}
 const $ = s => document.querySelector(s);
 
 /* ---------- ayarlar (KRAX'tan query ile gelir) ---------- */
@@ -214,6 +222,17 @@ const P = {
   wall: qNum('wall', 2.4),
   face: qNum('face', 1.6),
   tooth: qNum('tooth', 3),
+  toothCount: qNum('toothCount', 4),
+  toothThick: qNum('toothThick', 2.4),
+  capMaterial: q.get('capMat') || 'pleksi',
+  ledType: q.get('ledType') || 'module',
+  cableExit: q.get('cableExit') || 'bottom',
+  baseThick: qNum('baseThick', 2.0),
+  acrylicThick: qNum('acrylicThick', 3.0),
+  clearance: qNum('clearance', 0.1),
+  lining: q.get('lining') === '1',
+  drawBridge: q.get('drawBridge') === '1',
+  ledSpacing: qNum('ledSpacing', 12),
   explode: qNum('explode', 0) / 100,
   capStyle: ['duz', 'neon', 'halo'].includes(q.get('cap')) ? q.get('cap') : 'duz',
   profile: q.get('profile') || 'flat',
@@ -221,6 +240,15 @@ const P = {
   pattern: q.get('pattern') || 'none',
   patternDepth: qNum('patDepth', 0.8),
   patternScale: qNum('patScale', 14),
+  feetCount: qNum('feet', 2),
+  screwSize: q.get('screw') || 'M4',
+  footHeight: qNum('footH', 18),
+  belt: q.get('belt') !== '0',
+  wallRing: q.get('ring') === '1',
+  jointType: q.get('joint') || 'dovetail',
+  caseType: q.get('case') || 'printedBack',
+  mountType: q.get('mount') || 'stud',
+  font: q.get('font') || 'Montserrat',
   show: { base: true, body: true, cap: true },
   bodyColor: q.get('body') || '#2b323c',
   faceColor: q.get('faceC') || '#f4f6fa',
@@ -336,7 +364,8 @@ scene.add(grid);
 const root = new THREE.Group();
 scene.add(root);
 const parts = { base: new THREE.Group(), body: new THREE.Group(), cap: new THREE.Group() };
-root.add(parts.base, parts.body, parts.cap);
+const extras = { feet: new THREE.Group(), belt: new THREE.Group(), mount: new THREE.Group(), caseAdd: new THREE.Group(), screws: new THREE.Group() };
+root.add(parts.base, parts.body, parts.cap, extras.feet, extras.belt, extras.mount, extras.caseAdd, extras.screws);
 
 const glowLights = [new THREE.PointLight(0xffb066, 0, 0, 2), new THREE.PointLight(0xffb066, 0, 0, 2)];
 scene.add(glowLights[0], glowLights[1]);
@@ -457,10 +486,11 @@ let modelW = 0, modelH = 0;
 let lastFitKey = '';
 
 function clearParts() {
-  for (const g of Object.values(parts)) {
+  for (const g of [...Object.values(parts), ...Object.values(extras)]) {
     while (g.children.length) {
       const m = g.children.pop();
       if (m.geometry) m.geometry.dispose();
+      if (m.material && m.material.dispose) m.material.dispose();
     }
   }
 }
@@ -486,6 +516,236 @@ function noShadow(mesh) {
   return mesh;
 }
 
+function screwRadiusMm(size) {
+  const map = { M4: 2.0, M5: 2.5, M6: 3.0, M8: 4.0 };
+  return map[size] || 2.0;
+}
+
+function caseInfo(id) {
+  // minimal mirror of CASE_TYPES backMm/supports
+  const m = {
+    printedBack: { backMm: 2.0, supports: 0 },
+    hollow: { backMm: 0, supports: 0 },
+    single: { backMm: 0, supports: 1 },
+    dual: { backMm: 0, supports: 2 },
+    backFit: { backMm: 1.8, supports: 0 },
+    frontFit: { backMm: 1.8, supports: 0 },
+    backlit: { backMm: 2.0, supports: 0 },
+    printFace: { backMm: 2.0, supports: 0 },
+    doubleLed: { backMm: 2.0, supports: 0 },
+    curva: { backMm: 1.8, supports: 0 },
+    neon2g: { backMm: 2.0, supports: 0 },
+    neonReady: { backMm: 1.5, supports: 0 },
+    rendada: { backMm: 2.0, supports: 0 }
+  };
+  return m[id] || m.printedBack;
+}
+
+function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) {
+  const w = Math.max(modelW, 1), h = Math.max(modelH, 1), d = Math.max(depthMm, 20);
+  const gFeet = extras.feet, gBelt = extras.belt, gMount = extras.mount, gCase = extras.caseAdd, gScrews = extras.screws;
+
+  /* kuşak: altta yatay bant */
+  if (P.belt) {
+    const beltH = 3; // mm
+    const beltT = 2; // mm
+    const geo = new THREE.BoxGeometry(w + 20, beltH, beltT);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5a6672, metalness: 0.4, roughness: 0.5 }));
+    mesh.position.set(0, -beltH * 0.5, baseT + beltT * 0.5);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    gBelt.add(mesh);
+  }
+
+  /* duvar halkası: ince çerçeve */
+  if (P.wallRing) {
+    const ringR = Math.max(w, h) * 0.55;
+    const tube = new THREE.TorusGeometry(ringR, 1.2, 8, 64);
+    const mesh = new THREE.Mesh(tube, new THREE.MeshStandardMaterial({ color: 0x8a96a6, metalness: 0.5, roughness: 0.4 }));
+    mesh.position.set(0, h * 0.5, -2);
+    mesh.castShadow = true;
+    gCase.add(mesh);
+  }
+
+  /* vida ölçüsü yarıçapı */
+  const sr = screwRadiusMm(P.screwSize);
+
+  /* ayaklar */
+  const nFeet = Math.max(0, Math.min(6, P.feetCount || 0));
+  if (nFeet > 0) {
+    const footH = Math.max(8, P.footHeight || 18);
+    const spacing = w / (nFeet + 1);
+    const matFoot = new THREE.MeshStandardMaterial({ color: 0x3a424c, metalness: 0.4, roughness: 0.6 });
+    for (let i = 1; i <= nFeet; i++) {
+      const x = -w * 0.5 + i * spacing;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(sr + 1.5, sr + 1.5, footH, 12), matFoot);
+      post.rotation.x = Math.PI / 2;
+      post.position.set(x, 2, -footH * 0.5 - 1);
+      post.castShadow = true;
+      gFeet.add(post);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(sr + 4, sr + 4, 2, 12), matFoot);
+      base.rotation.x = Math.PI / 2;
+      base.position.set(x, 2, -footH - 2);
+      gFeet.add(base);
+      // vida
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr, 4, 12), new THREE.MeshStandardMaterial({ color: 0xb0b8c4, metalness: 0.8, roughness: 0.3 }));
+      screw.rotation.x = Math.PI / 2;
+      screw.position.set(x, 2, -footH - 0.5);
+      gScrews.add(screw);
+    }
+  }
+
+  /* montaj tipi */
+  const mount = P.mountType || 'stud';
+  if (mount === 'stud') {
+    const studMat = new THREE.MeshStandardMaterial({ color: 0xb0b8c4, metalness: 0.85, roughness: 0.25 });
+    const count = Math.max(2, nFeet || 2);
+    const spacing = w / (count + 1);
+    for (let i = 1; i <= count; i++) {
+      const x = -w * 0.5 + i * spacing;
+      const stud = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr, 12, 12), studMat);
+      stud.rotation.x = Math.PI / 2;
+      stud.position.set(x, h * 0.5, -6);
+      gMount.add(stud);
+    }
+  } else if (mount === 'hang') {
+    const bracketMat = new THREE.MeshStandardMaterial({ color: 0x6a7480, metalness: 0.5, roughness: 0.5 });
+    for (const sx of [-w * 0.35, w * 0.35]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 6), bracketMat);
+      b.position.set(sx, h + 2, -3);
+      gMount.add(b);
+    }
+  } else if (mount === 'stand') {
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x3a424c, metalness: 0.4, roughness: 0.6 });
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(4, h * 0.3, 4), standMat);
+    legL.position.set(-w * 0.3, -h * 0.15, 2);
+    const legR = legL.clone();
+    legR.position.x = w * 0.3;
+    const basePlate = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 3, 8), standMat);
+    basePlate.position.set(0, -h * 0.3, 2);
+    gMount.add(legL, legR, basePlate);
+  }
+
+  /* kasa tipi: destek tırnakları */
+  const ci = caseInfo(P.caseType);
+  if (ci.supports > 0) {
+    const supMat = new THREE.MeshStandardMaterial({ color: 0x4a5460, metalness: 0.4, roughness: 0.6 });
+    const n = ci.supports;
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * (w * 0.3);
+      const sup = new THREE.Mesh(new THREE.BoxGeometry(6, 4, bodyH * 0.6), supMat);
+      sup.position.set(x, h * 0.4, baseT + bodyH * 0.3);
+      gCase.add(sup);
+    }
+  }
+
+  /* vida başları on cap (screw cap style): handled by capStyle screw? Render screws on front when capStyle screw */
+  if (P.capStyle === 'screw') {
+    const shMat = new THREE.MeshStandardMaterial({ color: 0xc0c8d4, metalness: 0.8, roughness: 0.25 });
+    const n = Math.max(4, P.toothCount || 4);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2;
+      const rr = Math.min(w, h) * 0.35;
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(sr, sr, 2, 12), shMat);
+      screw.rotation.x = Math.PI / 2;
+      screw.position.set(Math.cos(ang) * rr, h * 0.5 + Math.sin(ang) * rr * 0.6, depthMm - 1);
+      gScrews.add(screw);
+    }
+  }
+
+  /* dişler: toothCount adet blok */
+  const nTeeth = Math.max(0, Math.min(8, P.toothCount || 0));
+  if (nTeeth > 0 && P.tooth > 0.2) {
+    const toothMat = new THREE.MeshStandardMaterial({ color: 0x6a7480, metalness: 0.4, roughness: 0.5 });
+    const tLen = (P.tooth || 5) / scaleUM; // font units? approximate
+    // render in mm: use P.tooth directly
+    const tLmm = P.tooth;
+    const tTmm = P.toothThick || 2.4;
+    for (let i = 0; i < nTeeth; i++) {
+      const ang = (i / nTeeth) * Math.PI * 2;
+      const rr = Math.min(w, h) * 0.32;
+      const tx = Math.cos(ang) * rr;
+      const ty = h * 0.5 + Math.sin(ang) * rr * 0.5;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(tTmm, tLmm, tTmm), toothMat);
+      tooth.position.set(tx, ty, depthMm - (P.clearance || 0.1) - 1);
+      extras.screws.add(tooth);
+    }
+  }
+
+  /* kablo çıkışı: base'de delik */
+  {
+    const holeMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, metalness: 0.2, roughness: 0.8 });
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, baseT + 2, 12), holeMat);
+    hole.rotation.x = Math.PI / 2;
+    let hx = 0, hy = 2, hz = baseT * 0.5;
+    if (P.cableExit === 'side') { hx = w * 0.4; }
+    else if (P.cableExit === 'back') { hy = h * 0.5; hz = -1; }
+    else { hy = -h * 0.1; }
+    hole.position.set(hx, hy, hz);
+    extras.caseAdd.add(hole);
+  }
+
+  /* lining: iç astar katmanı */
+  if (P.lining) {
+    const linMat = new THREE.MeshStandardMaterial({ color: 0x8a96a6, metalness: 0.2, roughness: 0.7, transparent: true, opacity: 0.5 });
+    const lin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, h * 0.9, 1.2), linMat);
+    lin.position.set(0, h * 0.5, baseT + 1);
+    extras.caseAdd.add(lin);
+  }
+
+  /* drawBridge: köprü destekleri */
+  if (P.drawBridge) {
+    const brMat = new THREE.MeshStandardMaterial({ color: 0xff9100, metalness: 0.3, roughness: 0.6 });
+    for (let i = 0; i < 3; i++) {
+      const bx = (i - 1) * (w * 0.25);
+      const br = new THREE.Mesh(new THREE.BoxGeometry(4, 2, bodyH * 0.5), brMat);
+      br.position.set(bx, 2, baseT + bodyH * 0.25);
+      extras.caseAdd.add(br);
+    }
+  }
+
+  /* LED modüller: cap üzerinde noktalar */
+  if (P.ledType && P.ledType !== 'none') {
+    const ledMat = new THREE.MeshStandardMaterial({ color: P.ledColor || '#ff8a3d', emissive: P.ledColor || '#ff8a3d', emissiveIntensity: 1.6, roughness: 0.3 });
+    const spacingMm = Math.max(4, P.ledSpacing || 12);
+    const nLeds = Math.max(2, Math.round(w / spacingMm));
+    for (let i = 0; i < nLeds; i++) {
+      const lx = -w * 0.4 + (i / (nLeds - 1 || 1)) * (w * 0.8);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), ledMat);
+      led.position.set(lx, h * 0.5, depthMm - (P.clearance || 0.1) - 0.5);
+      extras.screws.add(led);
+    }
+  }
+
+  /* birleştirme tipi: harfler arası ek parça */
+  if (P.jointType && items.length > 1) {
+    const jointMat = new THREE.MeshStandardMaterial({ color: 0x4a5460, metalness: 0.5, roughness: 0.5 });
+    for (let i = 0; i < items.length - 1; i++) {
+      const jx = (i + 0.5) * (w / items.length) - w * 0.5;
+      if (P.jointType === 'dovetail') {
+        const j = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 4), jointMat);
+        j.position.set(jx, h * 0.5, baseT + bodyH * 0.5);
+        extras.caseAdd.add(j);
+      } else if (P.jointType === 'pin') {
+        const j = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, bodyH, 12), jointMat);
+        j.rotation.x = Math.PI / 2;
+        j.position.set(jx, h * 0.5, baseT + bodyH * 0.5);
+        extras.caseAdd.add(j);
+      } else {
+        const j = new THREE.Mesh(new THREE.BoxGeometry(6, 2, bodyH), jointMat);
+        j.position.set(jx, h * 0.5, baseT + bodyH * 0.5);
+        extras.caseAdd.add(j);
+      }
+    }
+  }
+
+  applyExtrasVisibility();
+}
+
+function applyExtrasVisibility() {
+  // keep all visible for now
+  for (const g of Object.values(extras)) g.visible = true;
+}
+
 function build() {
   if (!items.length) return;
   clearParts();
@@ -500,7 +760,7 @@ function build() {
   modelW = wUnits * scaleUM;
 
   const wallU = P.wall / scaleUM;
-  const baseT = Math.max(1.6, P.wall);
+  const baseT = Math.max(0.6, P.baseThick || P.wall);
   const capT = Math.max(1.2, P.face);
   const bodyH = Math.max(4, P.depth - baseT - capT);
   const rim = Math.min(P.tooth, P.depth * 0.25);
@@ -560,6 +820,9 @@ function build() {
     }
   }
 
+  /* --- ekstra: kuşak, ayak, vida, montaj, kasa --- */
+  renderExtras(modelW, modelH, P.depth, baseT, bodyH, wallU, items, box);
+
   /* desen: kapak malzemesine bump haritası */
   if (P.pattern && P.pattern !== 'none') {
     if (!MAT.cap.bumpMap) {
@@ -601,6 +864,11 @@ function applyExplode() {
   parts.base.position.z = -spread;
   parts.body.position.z = 0;
   parts.cap.position.z = spread;
+  extras.feet.position.z = -spread;
+  extras.mount.position.z = -spread;
+  extras.belt.position.z = 0;
+  extras.caseAdd.position.z = 0;
+  extras.screws.position.z = spread;
   $('#expv').textContent = Math.round(P.explode * 100) + ' %';
 }
 
@@ -608,6 +876,11 @@ function applyVisibility() {
   parts.base.visible = P.show.base;
   parts.body.visible = P.show.body;
   parts.cap.visible = P.show.cap;
+  extras.feet.visible = P.show.base;
+  extras.mount.visible = P.show.base;
+  extras.belt.visible = P.show.body;
+  extras.caseAdd.visible = P.show.body;
+  extras.screws.visible = P.show.cap;
   for (const b of document.querySelectorAll('[data-part]')) {
     b.classList.toggle('on', !!P.show[b.dataset.part]);
   }
@@ -794,7 +1067,7 @@ if (q.get('embed') === '1') {
   document.body.classList.add('embed');
 }
 
-new FontLoader().load(FONT_URL, f => {
+new FontLoader().load(fontUrlFor(P.font), f => {
   font = f;
   items = textItems(P.text.trim() || 'KRAX');
   build();
