@@ -1,0 +1,28 @@
+{
+  "version": "3.0.0",
+  "filaments": [
+    { "id": "PLA", "name": "PLA", "density": 1.24, "pricePerKg": 520 },
+    { "id": "PETG", "name": "PETG", "density": 1.27, "pricePerKg": 620 },
+    { "id": "ASA", "name": "ASA (UV)", "density": 1.07, "pricePerKg": 720 },
+    { "id": "ABS", "name": "ABS", "density": 1.04, "pricePerKg": 560 },
+    { "id": "TPU", "name": "TPU", "density": 1.21, "pricePerKg": 880 }
+  ],
+  "ledStrips": [
+    { "id": "12V-60", "voltage": 12, "temp": "6500K", "ip": "IP20", "wPerM": 4.8, "pricePerM": 45 },
+    { "id": "24V-60", "voltage": 24, "temp": "4000K", "ip": "IP65", "wPerM": 9.6, "pricePerM": 62 },
+    { "id": "RGB-12V", "voltage": 12, "temp": "RGB", "ip": "IP20", "wPerM": 7.2, "pricePerM": 58 }
+  ],
+  "powerSupplies": [ { "id": "PSU-12-60", "watt": 60, "price": 220 }, { "id": "PSU-12-100", "watt": 100, "price": 320 } ],
+  "fasteners": [
+    { "id": "screw-m3", "name": "Vida M3", "unitPrice": 1.5 },
+    { "id": "dowel-6", "name": "Dübel 6mm", "unitPrice": 0.8 },
+    { "id": "clip", "name": "Montaj klipsi", "unitPrice": 2.5 },
+    { "id": "hanger", "name": "Askı", "unitPrice": 6.0 }
+  ],
+  "plates": [
+    { "id": "akrilik", "name": "Akrilik", "pricePerM2": 900, "cutFee": 30, "factor": 1.22 },
+    { "id": "pleksi", "name": "Pleksi", "pricePerM2": 900, "cutFee": 30, "factor": 1.0 },
+    { "id": "kompozit", "name": "Kompozit (ACP)", "pricePerM2": 1100, "cutFee": 40, "factor": 1.0 },
+    { "id": "pvc", "name": "PVC (Forex)", "pricePerM2": 600, "cutFee": 25, "factor": 0.67 }
+  ]
+}

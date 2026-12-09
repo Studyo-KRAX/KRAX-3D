@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<script type="importmap">
+{"imports":{"three":"./js/three.module.js"}}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
@@ -9,6 +12,13 @@
 <meta name="apple-mobile-web-app-title" content="KRAX 3D">
 <meta name="mobile-web-app-capable" content="yes">
 <title>KRAX 3D — Endüstriyel Kutu Harf, Orca Dilimleyici & ASES Maliyet PWA</title>
+<meta name="description" content="KRAX 3D: endüstriyel kutu harf, LED tabela ve isimlik tasarımı, 3B dilimleme, maliyet hesaplama ve STL dışa aktarma PWA.">
+<meta property="og:title" content="KRAX 3D Studio">
+<meta property="og:description" content="3B tabela & harf üretim stüdyosu: tasarım, dilimleme, maliyet.">
+<meta property="og:type" content="website">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"KRAX 3D Studio","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -606,10 +616,11 @@ body.vitrin-mode .top-actions,
 body.vitrin-mode .work-only,
 body.vitrin-mode .no-print { display: none !important; }
 body.vitrin-mode input, body.vitrin-mode select, body.vitrin-mode textarea { pointer-events: none; opacity: 0.9; }
-body.light { --bg: #f4f6f9; --surface: #ffffff; --surface2: #eef2f7; --surface3: #e2e8f0;
-  --border: #cbd5e1; --text: #0f172a; --muted: #52627a; }
-body.light .topbar { background: rgba(244,246,249,0.95); }
-body.light .brand-title { color: #0f172a; }
+body.light { --bg: #F7F8FA; --surface: #FFFFFF; --surface2: #F0F2F5; --surface3: #E4E7EB;
+  --border: #E4E7EB; --text: #1F2933; --muted: #52606D;
+  --cyan: #2F6FED; --green: #2FA84F; --amber: #E4A11B; --red: #D64545; }
+body.light .topbar { background: rgba(247,248,250,0.95); }
+body.light .brand-title { color: #1F2933; }
 body.light .card { box-shadow: 0 4px 14px rgba(15,23,42,0.08); }
 body.light .card-title { color: #0f172a; }
 body.light .bottom-nav { background: rgba(255,255,255,0.97); }
@@ -2030,7 +2041,7 @@ const appState = {
   supaUrl: '',
   supaKey: '',
   priceDate: null,
-  theme: 'dark',
+  theme: 'light',
   svgLogo: null,
   svgLogoImg: null,
   model: null,
@@ -5221,7 +5232,7 @@ function restoreState() {
     if (p.activeJobId) appState.activeJobId = p.activeJobId;
     if (p.scenario) { appState.scenario = p.scenario; }
     if (p.priceDate) appState.priceDate = p.priceDate;
-    if (p.theme === 'light') toggleTheme(true);
+    if (p.theme === 'light' || !raw) toggleTheme(true);
     if (p.role) setRole(p.role);
     if (p.snap) applySnapshot(p.snap);
     const aj = appState.jobs.find(j => j.id === appState.activeJobId);
@@ -5407,5 +5418,8 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
+<script src="js/studio-extras.js"></script>
+<script src="js/slicer.js"></script>
+<script src="js/onboarding.js"></script>
 </body>
 </html>

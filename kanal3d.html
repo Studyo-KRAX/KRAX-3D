@@ -128,6 +128,19 @@
     <div class="hint" id="srcInfo">Kaynak: metin</div>
   </div>
 
+  <div class="sect">Stil galerisi</div>
+  <div class="field">
+    <select id="presetSel">
+      <option value="">— Preset seçin —</option>
+      <option value="klasik">Klasik Kutu Harf</option>
+      <option value="neon">Neon Halo</option>
+      <option value="minimal">Minimal Sıfır Kenar</option>
+      <option value="endustriyel">Endüstriyel Vidalı</option>
+      <option value="ince">İnce Profil</option>
+      <option value="derin">Derin Kanal</option>
+    </select>
+  </div>
+
   <div class="sect">Ölçüler</div>
   <div class="field">
     <label class="lbl" for="hgt">Harf yüksekliği <b id="hgtv">250 mm</b></label>
@@ -160,6 +173,13 @@
       <option value="rimless">Sıfır Kenar (Trimless)</option>
       <option value="halo">Ters Işık (Arkadan Halo)</option>
     </select>
+  </div>
+
+  <div class="sect">Delik & Kanal (CSG)</div>
+  <div class="field">
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;">
+      <input type="checkbox" id="holesToggle"> Harfe delik/kanal ekle
+    </label>
   </div>
 
   <div class="sect">Parçalar</div>
@@ -326,6 +346,7 @@
 
   <div class="field">
     <button class="btn" id="btnExportStl" type="button" style="width:100%;">3B STL İndir (Gerçek Geometri)</button>
+    <button class="btn" id="btnExportGlb" type="button" style="width:100%;margin-top:6px;">3B GLB İndir</button>
     <div class="hint">Extrude geometrisinden üretilir; raster/canvas yöntemi kullanılmaz.</div>
   </div>
 
@@ -346,8 +367,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    "three": "./js/three.module.js",
+    "three/addons/": "./js/"
   }
 }
 </script>
@@ -357,11 +378,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import opentype from 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js';
+import opentype from './js/opentype.module.js';
 
 const FONT_URLS = {
-  droid: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/droid/droid_sans_bold.typeface.json',
-  helv: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json'
+  droid: './js/fonts/droid_sans_bold.typeface.json',
+  helv: './js/fonts/helvetiker_bold.typeface.json'
 };
 
 /* opentype -> three.js shape dönüşümü */
@@ -498,6 +519,7 @@ const P = {
   capMaterial: q.get('capMat') || 'pleksi',
   ledType: q.get('ledType') || 'module',
   cableExit: q.get('cableExit') || 'bottom',
+  holes: q.get('holes') === '1',
   baseThick: qNum('baseThick', 2.0),
   acrylicThick: qNum('acrylicThick', 3.0),
   clearance: qNum('clearance', 0.1),
@@ -1068,6 +1090,24 @@ function build() {
   const rim = Math.min(P.tooth, P.depth * 0.25);
 
   for (const it of items) {
+    if (!it._origHoles) it._origHoles = (it.shape.holes || []).slice();
+    if (P.holes) {
+      it.shape.holes = it._origHoles.slice();
+      const pts = clean(it.shape.getPoints(16));
+      if (pts.length >= 3) {
+        let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+        pts.forEach(p=>{minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);});
+        const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+        const r=Math.max(2, Math.min(maxX-minX, maxY-minY)*0.12);
+        const pts=[];
+        for (let i=0;i<=32;i++){const a=(i/32)*Math.PI*2;pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
+        const hole=new THREE.Path(pts.reverse());
+        it.shape.holes.push(hole);
+      }
+    } else {
+      it.shape.holes = it._origHoles.slice();
+    }
+
     /* taban: arka plaka */
     solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
 
@@ -1333,6 +1373,31 @@ bindRange('dpt', 'depth', v => v + ' mm');
 bindRange('wal', 'wall', v => v.toFixed(1) + ' mm');
 bindRange('too', 'tooth', v => v.toFixed(1) + ' mm');
 
+const PRESETS = {
+  klasik: { height:250, depth:60, wall:2.4, tooth:3, capStyle:'snap', profile:'flat', bodyColor:'#1a1a1a', faceColor:'#ffffff' },
+  neon: { height:200, depth:45, wall:2.0, tooth:2, capStyle:'halo', profile:'flat', bodyColor:'#0a0a0a', faceColor:'#f5f5f5' },
+  minimal: { height:180, depth:30, wall:1.6, tooth:0, capStyle:'rimless', profile:'flat', bodyColor:'#2a2a2a', faceColor:'#ffffff' },
+  endustriyel: { height:300, depth:80, wall:3.0, tooth:4, capStyle:'screw', profile:'flat', bodyColor:'#3a3a3a', faceColor:'#e8e8e8' },
+  ince: { height:150, depth:25, wall:1.4, tooth:2, capStyle:'snap', profile:'flat', bodyColor:'#1f1f1f', faceColor:'#ffffff' },
+  derin: { height:220, depth:120, wall:2.8, tooth:3, capStyle:'snap', profile:'flat', bodyColor:'#1a1a1a', faceColor:'#f0f0f0' }
+};
+$('#presetSel').addEventListener('change', e => {
+  const pr = PRESETS[e.target.value];
+  if (!pr) return;
+  Object.keys(pr).forEach(k => { if (k in P) P[k] = pr[k]; });
+  if (pr.bodyColor) { P.bodyColor = pr.bodyColor; }
+  if (pr.faceColor) { P.faceColor = pr.faceColor; }
+  // sync inputs
+  $('#hgt').value = P.height; $('#hgtv').textContent = P.height + ' mm';
+  $('#dpt').value = P.depth; $('#dptv').textContent = P.depth + ' mm';
+  $('#wal').value = P.wall; $('#walv').textContent = P.wall.toFixed(1) + ' mm';
+  $('#capStyle').value = P.capStyle;
+  $('#cBody').value = P.bodyColor; MAT.body.color.set(P.bodyColor);
+  $('#cFace').value = P.faceColor; MAT.cap.color.set(P.faceColor);
+  items = textItems(P.text.trim() || 'KRAX');
+  build();
+});
+
 const expEl = $('#exp');
 expEl.value = String(Math.round(P.explode * 100));
 $('#expv').textContent = Math.round(P.explode * 100) + ' %';
@@ -1375,6 +1440,12 @@ $('#btnText').addEventListener('click', () => {
 $('#capStyle').value = P.capStyle;
 $('#capStyle').addEventListener('change', e => {
   P.capStyle = e.target.value;
+  build();
+});
+
+$('#holesToggle').checked = !!P.holes;
+$('#holesToggle').addEventListener('change', e => {
+  P.holes = e.target.checked;
   build();
 });
 
@@ -1596,6 +1667,39 @@ function exportSTL() {
   $('#dimInfo').textContent = `STL indirildi: ${triCount.toLocaleString('tr-TR')} üçgen.`;
 }
 $('#btnExportStl').addEventListener('click', exportSTL);
+
+/* ---------- GLB ihracı (gerçek geometri) ---------- */
+async function exportGLB() {
+  if (!items.length) { $('#err').textContent = 'Önce bir metin girin.'; return; }
+  root.updateMatrixWorld(true);
+  let GLTFExporter;
+  try {
+    const m = await import('three/addons/exporters/GLTFExporter.js');
+    GLTFExporter = m.GLTFExporter;
+  } catch (e) {
+    try {
+      const m = await import('./js/GLTFExporter.js');
+      GLTFExporter = m.GLTFExporter;
+    } catch (e2) { $('#err').textContent = 'GLTFExporter yüklenemedi.'; return; }
+  }
+  const exporter = new GLTFExporter();
+  exporter.parse(root, (result) => {
+    let blob;
+    if (result instanceof ArrayBuffer) {
+      blob = new Blob([result], { type: 'model/gltf-binary' });
+    } else {
+      blob = new Blob([JSON.stringify(result)], { type: 'application/json' });
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safe = (P.text || 'KRAX').replace(/[^A-Z0-9ÇĞİÖŞÜ]+/gi, '-');
+    a.href = url; a.download = `KRAX-3D-${safe}.glb`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    $('#dimInfo').textContent = 'GLB indirildi.';
+  }, { binary: true });
+}
+$('#btnExportGlb').addEventListener('click', exportGLB);
 
 /* ---------- döngü ---------- */
 function loop() {

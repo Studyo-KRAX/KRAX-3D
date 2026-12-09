@@ -1,0 +1,47 @@
+{
+  "version": "3.0.0",
+  "currency": { "default": "TL", "usdRate": 35.5, "eurRate": 38.2 },
+  "vatRate": 0.20,
+  "marginDefault": 0.45,
+  "filament": {
+    "defaultType": "ASA",
+    "defaultPricePerKg": 650,
+    "wasteRate": 0.08,
+    "densities": {
+      "PLA": 1.24, "PLA+": 1.24, "Silk": 1.24, "Mat": 1.24, "Parlayan": 1.24,
+      "PETG": 1.27, "PETG-CF": 1.30, "ABS": 1.04, "ASA": 1.07, "ASA-CF": 1.10,
+      "TPU": 1.21, "PC": 1.20, "PA": 1.14, "PA12-CF": 1.15, "PAHT-CF": 1.20,
+      "PVA": 1.23, "PPS-CF": 1.35, "Ahşap": 1.20, "Özel": 1.24
+    }
+  },
+  "electric": { "printerWatt": 180, "kwhPrice": 4.2, "layerHeight": 0.2, "flowRate": 120 },
+  "annealing": { "ovenWatt": 1200, "hours": 0, "batch": 4 },
+  "amortization": { "hourly": 18 },
+  "fixedCost": { "monthly": 12000, "workDaysPerMonth": 22, "hoursPerDay": 10 },
+  "labor": { "finishingMinutesPerUnit": 5, "prepMinutesPerOrder": 10, "hourlyRate": 350 },
+  "packaging": { "desiRate": 14, "baseFee": 45 },
+  "purge": { "rate": 0.07 },
+  "led": {
+    "stripPricePerM": 45,
+    "fireRate": 0.05,
+    "psuPricePerW": 1.8,
+    "psuReserve": 1.25,
+    "moduleUnitPrice": 35,
+    "wattEach": 0.6,
+    "spacingCm": 6
+  },
+  "mount": {
+    "hardware": { "screw": 1.5, "dowel": 0.8, "clip": 2.5, "hanger": 6 },
+    "laborMinutes": 15,
+    "hourlyRate": 250
+  },
+  "plates": {
+    "front": { "pricePerM2": 900, "cutFee": 30, "fireRate": 0.12, "materialFactor": { "pleksi": 1, "akrilik": 1.22, "abs": 0.83, "forex": 0.67, "mdf": 0.44 } },
+    "back": { "pricePerM2": 600, "cutFee": 25, "channelCost": 40 }
+  },
+  "design": { "minutes": 0, "hourlyRate": 400 },
+  "overhead": { "rate": 0.10 },
+  "commission": { "rate": 0, "enabled": false },
+  "discount": { "rate": 0 },
+  "wholesale": { "tiers": [ { "qty": 3, "factor": 0.92 }, { "qty": 10, "factor": 0.85 }, { "qty": 50, "factor": 0.70 } ] }
+}
