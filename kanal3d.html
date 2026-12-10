@@ -806,6 +806,20 @@ const CAP_MATS = {
   forex: { metalness: 0.00, roughness: 0.85 },
   mdf: { metalness: 0.00, roughness: 0.98 }
 };
+/* 3D baskı katman izleri: yatay çizgili doku */
+function makePrintTexture() {
+  const c = document.createElement('canvas');
+  c.width = 8; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 8, 64);
+  g.fillStyle = 'rgba(0,0,0,0.22)';
+  for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 8, 2);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 10);
+  return t;
+}
+
 function applyCapMaterial() {
   const m = CAP_MATS[P.capMaterial] || CAP_MATS.pleksi;
   MAT.cap.metalness = m.metalness;
@@ -957,21 +971,21 @@ function screwRadiusMm(size) {
 }
 
 function caseInfo(id) {
-  // minimal mirror of CASE_TYPES backMm/supports
+  /* index.html CASE_TYPES ile aynı özellikler */
   const m = {
     printedBack: { backMm: 2.0, supports: 0 },
-    hollow: { backMm: 0, supports: 0 },
-    single: { backMm: 0, supports: 1 },
-    dual: { backMm: 0, supports: 2 },
-    backFit: { backMm: 1.8, supports: 0 },
-    frontFit: { backMm: 1.8, supports: 0 },
-    backlit: { backMm: 2.0, supports: 0 },
-    printFace: { backMm: 2.0, supports: 0 },
-    doubleLed: { backMm: 2.0, supports: 0 },
-    curva: { backMm: 1.8, supports: 0 },
-    neon2g: { backMm: 2.0, supports: 0 },
-    neonReady: { backMm: 1.5, supports: 0 },
-    rendada: { backMm: 2.0, supports: 0 }
+    hollow: { backMm: 0, supports: 0, openFace: true },
+    single: { backMm: 0, supports: 1, openFace: true, tabs: 1 },
+    dual: { backMm: 0, supports: 2, openFace: true, tabs: 2 },
+    backFit: { backMm: 1.8, supports: 0, fit: 'back', insetFace: true },
+    frontFit: { backMm: 1.8, supports: 0, fit: 'front' },
+    backlit: { backMm: 2.0, supports: 0, halo: true },
+    printFace: { backMm: 2.0, supports: 0, print: true },
+    doubleLed: { backMm: 2.0, supports: 0, strips: 2 },
+    curva: { backMm: 1.8, supports: 0, profile: 'bulge' },
+    neon2g: { backMm: 2.0, supports: 0, groove: 6 },
+    neonReady: { backMm: 1.5, supports: 0, groove: 14, frame: true },
+    rendada: { backMm: 2.0, supports: 0, perforated: true }
   };
   return m[id] || m.printedBack;
 }
@@ -1138,18 +1152,32 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
     }
   }
 
+  /* destek tırnakları (tek/çift destek kasaları) */
+  const ciT = caseInfo(P.caseType);
+  if (ciT.tabs) {
+    const tabMat = new THREE.MeshStandardMaterial({ color: 0xffa53d, metalness: 0.3, roughness: 0.55 });
+    const xs = ciT.tabs === 1 ? [0] : [-w * 0.22, w * 0.22];
+    xs.forEach(x => {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(40, 22, 6), tabMat);
+      t.position.set(x, 12, depthMm + 0.3);
+      t.castShadow = true;
+      gCase.add(t);
+    });
+  }
+
   /* LED sistemi: modül = noktalar, COB = ince şerit, neon = kalın boru */
   if (P.ledType && P.ledType !== 'none') {
     const watt = Math.max(0.24, Math.min(3, P.ledWatt || 1.2));
     LED_MAT.emissiveIntensity = 0.45 + watt * 0.35;
     const zLed = depthMm + 0.25;
-    const yLed = 5;
+    const yList = ciT.strips === 2 ? [5, h * 0.55] : [5];
+    for (const yLed of yList) {
     if (P.ledType === 'module') {
       const step = Math.max(4, P.ledSpacing || 12);
       const n = Math.max(2, Math.round(w / step));
       for (let i = 0; i < n; i++) {
         const x = -w * 0.45 + (i / (n - 1 || 1)) * (w * 0.9);
-        const d = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 10), LED_MAT);
+        const d = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 10), LED_MAT);
         d.position.set(x, yLed, zLed);
         d.castShadow = false;
         extras.led.add(d);
@@ -1167,6 +1195,7 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
         tube.castShadow = false;
         extras.led.add(tube);
       }
+    }
     }
   }
 
@@ -1221,7 +1250,8 @@ function build() {
 
   const wallU = P.wall / scaleUM;
   const ciB = caseInfo(P.caseType);
-  const baseT = ciB.backMm > 0 ? Math.max(0.6, P.baseThick || P.wall) : 0.6;
+  if (ciB.profile && P.profile === 'flat') P.profile = ciB.profile;
+  const baseT = ciB.backMm > 0 ? Math.max(0.6, ciB.backMm) : 0;
   const capT = Math.max(1.2, P.face);
   const bodyH = Math.max(4, P.depth - baseT - capT);
   const rim = Math.min(P.tooth, P.depth * 0.25);
@@ -1245,11 +1275,17 @@ function build() {
       it.shape.holes = it._origHoles.slice();
     }
 
-    /* taban: arka plaka */
-    solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
-
     /* gövde: dış duvar + delik duvarları (profil uygulanır) */
     const outer = clean(it.shape.getPoints(16));
+
+    /* taban: arka plaka (arkası açık kasalarda yok, geçmeli tipte içeri gömülü) */
+    if (baseT > 0) {
+      if (ciB.fit === 'back' && outer.length >= 3) {
+        solid(new THREE.Shape(scalePoints(outer, 0.94)), it.dx, baseT, 0, MAT.base, parts.base);
+      } else {
+        solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
+      }
+    }
     if (outer.length >= 3) {
       const flat = (P.profile === 'flat' || P.profileEffect <= 0);
       if (flat) {
@@ -1277,13 +1313,59 @@ function build() {
 
     /* kapak: ön plaka + geçmeli tırnak çerçevesi */
     const capMat = MAT.cap;
-    solid(it.shape, it.dx, capT, P.depth - capT, capMat, parts.cap);
+    let capShape = it.shape;
+    if (outer.length >= 3) {
+      if (ciB.fit === 'front') capShape = new THREE.Shape(scalePoints(outer, 0.94));
+      else if (ciB.openFace) capShape = new THREE.Shape(scalePoints(outer, 0.96));
+    }
+    solid(capShape, it.dx, capT, P.depth - capT, capMat, parts.cap);
+    /* arkası açık: kapağın çevresinde koyu iç kenar */
+    if (ciB.openFace && outer.length >= 3) {
+      solid(new THREE.Shape(scalePoints(outer, 0.995)), it.dx, 0.6, P.depth - capT - 0.9, MAT.capDark, parts.cap);
+    }
+    /* arkadan geçmeli: yüzde gömme hattı */
+    if (ciB.insetFace && outer.length >= 3) {
+      solid(new THREE.Shape(scalePoints(outer, 0.97)), it.dx, 0.5, P.depth + 0.02, MAT.capDark, parts.cap);
+    }
     if (rim > 0.2 && outer.length >= 3 && P.capStyle !== 'rimless') {
       const lip = ringShape(outer, offsetPts(outer, wallU * 1.25));
       if (lip) solid(lip, it.dx, rim, P.depth - capT - rim, MAT.body, parts.cap);
     }
 
     if (!outer.length) continue;
+
+    /* bombeli yüz: kademeli kubbe */
+    if (ciB.profile === 'bulge' && outer.length >= 3) {
+      const dome = [0.97, 0.9, 0.8];
+      dome.forEach((s, i) => {
+        solid(new THREE.Shape(scalePoints(outer, s)), it.dx, 1.4, P.depth + 0.05 + i * 1.4, MAT.cap, parts.cap);
+      });
+    }
+    /* dantelli duvar: alt kenarda delik sırası */
+    if (ciB.perforated && outer.length >= 3) {
+      const holeMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.95 });
+      const n = Math.max(3, Math.round(modelW / 45));
+      for (let i = 0; i < n; i++) {
+        const hx = -modelW * 0.42 + (i / (n - 1 || 1)) * modelW * 0.84;
+        const dot = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 2, 10), holeMat);
+        dot.rotation.x = Math.PI / 2;
+        dot.position.set(hx, 14, P.depth + 0.4);
+        dot.castShadow = false;
+        parts.cap.add(dot);
+      }
+    }
+    /* kasa tipine özel yüzler */
+    if (ciB.print) {
+      const pm = new THREE.MeshStandardMaterial({ color: P.faceColor, roughness: 1.0, metalness: 0.0, map: makePrintTexture() });
+      solid(new THREE.Shape(scalePoints(outer, 0.94)), it.dx, 0.9, P.depth + 0.05, pm, parts.cap);
+    }
+    if (ciB.groove) {
+      const chW = ciB.groove / scaleUM;
+      const ch = ringShape(outer, offsetPts(outer, chW));
+      if (ch) noShadow(solid(ch, it.dx, 1.0, P.depth + 0.05, MAT.capDark, parts.cap));
+      const ns = ciB.frame ? 0.84 : 0.90;
+      noShadow(solid(new THREE.Shape(scalePoints(outer, ns)), it.dx, 1.6, P.depth + 0.12, MAT.neon, parts.cap));
+    }
 
     /* neon: kapak kenarında parlayan kanal */
     if (P.capStyle === 'neon') {
@@ -1294,12 +1376,25 @@ function build() {
     
 
     /* halo: harfin arkasında dışa taşan ışık çerçevesi */
-    if (P.capStyle === 'halo') {
+    if (P.capStyle === 'halo' || ciB.halo) {
       const grown = offsetPts(outer, -Math.max(2, P.wall * 1.8) / scaleUM);
       const glow = ringShape(grown, outer);
-      if (glow) noShadow(solid(glow, it.dx, 2, -2.2, MAT.glow, parts.cap));
+      if (glow) {
+        const gm = ciB.halo ? MAT.glow.clone() : MAT.glow;
+        if (ciB.halo) gm.opacity = 0.5;
+        noShadow(solid(glow, it.dx, 2, -2.2, gm, parts.cap));
+      }
     }
   }
+
+  /* dantelli duvar: gövde yüzeyinde delik deseni */
+  if (ciB.perforated) {
+    MAT.body.bumpMap = makePatternTexture('grid', 6);
+    MAT.body.bumpScale = 1.2;
+  } else if (MAT.body.bumpMap) {
+    MAT.body.bumpMap = null;
+  }
+  MAT.body.needsUpdate = true;
 
   /* --- ekstra: kuşak, ayak, vida, montaj, kasa --- */
   /* ekstralar mm cinsinden kurulur; kökün x ölçeğini geri al */
