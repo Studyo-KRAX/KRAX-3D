@@ -1176,13 +1176,9 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <!-- Tasarım sekmesindeki 3B ön izleme buraya taşınır -->
       <div id="prodPreviewSlot"></div>
 
-      <!-- 2D/İzometrik Orca Tabla Önizleme Tuvali -->
-      <div style="background:#0a0f18;border:1px solid var(--border);border-radius:12px;padding:8px;margin-bottom:10px;">
-        <canvas id="bedCanvas" style="width:100%;height:220px;display:block;"></canvas>
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:4px;">
-          <span id="bedPlateSelectorLabel">Aktif Tabla: Plaka 1 / 1</span>
-          <span>Kırmızı Çerçeve: Yasak Bölge • Turuncu: Kırlangıç Geçme</span>
-        </div>
+      <div class="alert-box ok" style="margin-top:4px;">
+        <span id="bedPlateSelectorLabel">Aktif Tabla: Plaka 1 / 1</span> · Tabla ve parçalar yukarıdaki 3B görünümde çizilir.
+        Kırmızı çerçeve yasak bölge.
       </div>
 
       <div class="grid-3">
@@ -1887,8 +1883,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.15.4';
-const SW_CACHE = 'krax-3d-v56';
+const APP_VERSION = '2.15.5';
+const SW_CACHE = 'krax-3d-v57';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1911,6 +1907,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.15.5 — Üretim sekmesindeki düz tabla resmi kaldırıldı. Tabla, yasak bölge çerçevesi ve parçalar artık aynı 3B sahnede çiziliyor; tabla ölçüsü, kenar payı ve tabla döndürme 3B görünüme uygulanıyor.',
   '2.15.4 — Kasa Mimarisi altına değer alanları eklendi: arka kapak kalınlığı, destek tırnağı adedi, kanal derinliği ve geçme toleransı. Bu değerler 3B modelde anında uygulanıyor.',
   '2.15.3 — Ön izleme kısayolları alta taşındı. Gölge, oto döndür, baskı tablası, tabla ızgarası, kesit, izometrik, ön kesit, döndür ve gündüz kaldırıldı; Ön, Yan, Üst, Katman, LED, Ön kapak, Patlat ve Ölçü kaldı.',
   '2.15.2 — Görünüm küpü düzeltildi: yüzler doğru yerde, arka yüzler gizli. Küpü basılı tutup sürükleyince model 360° dönüyor.',
@@ -2063,7 +2060,12 @@ function switchTab(tabId, btn) {
   /* Sekme değişince içerik en baştan görünsün */
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   if (tabId === 'tab-tasarim') resizeCadCanvas();
-  if (tabId === 'tab-uretim') { resizeCadCanvas(); drawOrcaBed(); }
+  if (tabId === 'tab-uretim') {
+    resizeCadCanvas(); drawOrcaBed();
+    /* üretim sekmesinde 3B sahne yazıcı tablasını gösterir */
+    const fr = $('glFrame'), box = $('stageBox');
+    if (fr && box && box.classList.contains('gl')) fr.src = glSceneUrl();
+  }
   if (tabId === 'tab-teklif') renderQuote();
   if (tabId === 'tab-ayarlar') { renderJobs(); renderVersionCard(); }
 }
@@ -2447,6 +2449,10 @@ function glSceneUrl() {
     joint: d.jointType,
     case: d.caseType,
     mount: d.mountType,
+    bed: (document.body.dataset.tab === 'tab-uretim') ? '1' : '0',
+    bedSize: String(numVal('inpCustomBed', 0) > 0 ? numVal('inpCustomBed', 0) : numVal('inpBedSize', 320)),
+    keepout: String(numVal('inpKeepout', 10)),
+    bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? '1' : '0',
     backMm: String(d.caseBackMm),
     supports: String(d.caseSupports),
     channel: String(d.caseChannelMm),
@@ -3853,7 +3859,7 @@ function autoPackBed() {
   bedLayout = null;
   recalcAll();
   drawOrcaBed();
-  const plates = Math.max(1, ...bedLayout.map(o => o.plate + 1));
+  const plates = Math.max(1, ...(bedLayout || [{ plate: 0 }]).map(o => o.plate + 1));
   alert(`Parçalar ${numVal('inpBedSize', 320)}×${numVal('inpBedSize', 320)} mm tablaya yerleştirildi. Toplam ${plates} plaka gerekli.`);
 }
 

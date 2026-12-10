@@ -594,6 +594,10 @@ const P = {
   caseBackMm: qNum('backMm', -1),
   caseSupports: qNum('supports', -1),
   caseChannel: qNum('channel', -1),
+  bedOn: q.get('bed') === '1',
+  bedSize: qNum('bedSize', 320),
+  keepout: qNum('keepout', 10),
+  bedRot: q.get('bedRot') === '1',
   explode: qNum('explode', 0) / 100,
   capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
@@ -1620,7 +1624,7 @@ function clearGroup(grp) {
 function buildStage() {
   clearGroup(plateGrp);
   clearGroup(dimsGrp);
-  plateGrp.visible = !!P.plate;
+  plateGrp.visible = !!P.plate || !!P.bedOn;
   dimsGrp.visible = !!P.dimsOn;
   /* ölçüler yalnız harflerden alınır (ayak/kayış hariç) */
   let bb = new THREE.Box3().setFromObject(parts.body);
@@ -1628,6 +1632,30 @@ function buildStage() {
   if (bb.isEmpty()) return;
   const w = Math.max(bb.max.x - bb.min.x, 10);
   const d = Math.max(P.depth, 10);
+  /* üretim sekmesi: gerçek yazıcı tablası */
+  if (P.bedOn) {
+    const s = Math.max(80, Math.min(600, P.bedSize));
+    const kp = Math.max(0, Math.min(40, P.keepout));
+    const bx = (bb.min.x + bb.max.x) / 2;
+    const bz = (bb.min.z + bb.max.z) / 2;
+    const bg = new THREE.Group();
+    bg.position.set(bx, 0, bz);
+    bg.rotation.y = P.bedRot ? Math.PI / 2 : 0;
+    const bed = new THREE.Mesh(
+      new THREE.BoxGeometry(s, 8, s),
+      new THREE.MeshStandardMaterial({ color: 0x1b2431, roughness: 0.85, metalness: 0.15 })
+    );
+    bed.position.y = -4;
+    bed.receiveShadow = true;
+    bg.add(bed);
+    const gh = new THREE.GridHelper(s, Math.max(4, Math.round(s / 32)), 0x2a4054, 0x1b2a38);
+    gh.position.y = 0.4;
+    bg.add(gh);
+    const frame = [[-s / 2 + kp, -s / 2 + kp], [s / 2 - kp, -s / 2 + kp], [s / 2 - kp, s / 2 - kp], [-s / 2 + kp, s / 2 - kp], [-s / 2 + kp, -s / 2 + kp]]
+      .map(([x, z]) => new THREE.Vector3(x, 0.7, z));
+    bg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(frame), new THREE.LineBasicMaterial({ color: 0xff5252 })));
+    plateGrp.add(bg);
+  }
   if (P.plate) {
     const plate = new THREE.Mesh(
       new THREE.BoxGeometry(w + 280, 14, d + 280),
