@@ -1871,8 +1871,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.15.0';
-const SW_CACHE = 'krax-3d-v52';
+const APP_VERSION = '2.15.1';
+const SW_CACHE = 'krax-3d-v53';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1895,6 +1895,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.15.1 — 3B sahnede kamera korunuyor: ölçü, renk, kesit gibi bir ayar değişince kullanıcının çevirdiği açı ve zoom sıfırlanmıyor.',
   '2.15.0 — 3B ön izleme artık ekranın yaklaşık 1/3’ü kadar; tam ekran da bu oranda açılıyor. Ön izleme yalnız Tasarım ve Üretim sekmelerinde sabit duruyor ve Üretim sekmesinde aynı sahne kullanılıyor.',
   '2.14.3 — 13 kasa tipi 3B sahnede ayırt edilir oldu: arkası açık tiplerde koyu iç kenar, tek/çift destekte amber tırnak, geçmeli tiplerde gömme hat, Ters Tava’da halo, Ön Yüz 3D’de baskı izli yüz, Çift LED’de iki hat, Bombeli’de kubbeli yüz, Neon tiplerde neon kanal, Dantelli’de delik sırası.',
   '2.14.2 — Panele bağlanan 3B ayarlar: LED tipi (modül/COB/neon), LED gücü, LED aç-kapa, kapak malzemesi ve kasa tipi artık sahnede görünüyor. Ayak, kuşak ve tırnak gibi ek parçalar harflerle aynı hizaya alındı.',

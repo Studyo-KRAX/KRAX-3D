@@ -743,6 +743,30 @@ controls.rotateSpeed = 0.9;
 controls.zoomSpeed = 0.9;
 controls.maxPolarAngle = Math.PI * 0.53;
 
+/* --- kamera konumu korunur: tasarım değişince açı ve zoom sıfırlanmaz --- */
+const CAM_KEY = 'krax3d-cam';
+function saveCam() {
+  try {
+    sessionStorage.setItem(CAM_KEY, JSON.stringify({
+      p: camera.position.toArray().map(n => +n.toFixed(2)),
+      t: controls.target.toArray().map(n => +n.toFixed(2))
+    }));
+  } catch (e) {}
+}
+function restoreCam() {
+  try {
+    const raw = sessionStorage.getItem(CAM_KEY);
+    if (!raw) return false;
+    const v = JSON.parse(raw);
+    if (!v || !Array.isArray(v.p) || v.p.length !== 3) return false;
+    camera.position.fromArray(v.p);
+    controls.target.fromArray(Array.isArray(v.t) ? v.t : [0, 0, 0]);
+    controls.update();
+    return true;
+  } catch (e) { return false; }
+}
+controls.addEventListener('end', saveCam);
+
 const hemi = new THREE.HemisphereLight(0xc9dcf2, 0x141a22, 1.15);
 scene.add(hemi);
 
@@ -1436,7 +1460,8 @@ function build() {
   updateLights();
   buildStage();
   updateLayerLabel();
-  fitCamera(true);
+  /* kullanıcının çevirdiği açı ve zoom korunur */
+  if (!restoreCam()) fitCamera(true);
   renderData();
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
@@ -1657,6 +1682,7 @@ function setView(name) {
   camera.position.copy(c).add(v);
   controls.target.copy(c);
   controls.update();
+  saveCam();
 }
 
 function updateCubeTilt() {
