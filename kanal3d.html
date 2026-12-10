@@ -591,6 +591,9 @@ const P = {
   drawBridge: q.get('drawBridge') === '1',
   ledSpacing: qNum('ledSpacing', 12),
   ledWatt: qNum('ledWatt', 1.2),
+  caseBackMm: qNum('backMm', -1),
+  caseSupports: qNum('supports', -1),
+  caseChannel: qNum('channel', -1),
   explode: qNum('explode', 0) / 100,
   capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
@@ -1007,7 +1010,12 @@ function caseInfo(id) {
     neonReady: { backMm: 1.5, supports: 0, groove: 14, frame: true },
     rendada: { backMm: 2.0, supports: 0, perforated: true }
   };
-  return m[id] || m.printedBack;
+  const info = Object.assign({}, m[id] || m.printedBack);
+  /* panelden girilen kasa değerleri (boşsa tipin kendi değeri kalır) */
+  if (P.caseBackMm >= 0) info.backMm = P.caseBackMm;
+  if (P.caseSupports >= 0) info.supports = P.caseSupports;
+  if (P.caseChannel > 0 && info.groove) info.groove = P.caseChannel;
+  return info;
 }
 
 function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) {

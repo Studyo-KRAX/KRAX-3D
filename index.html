@@ -1081,6 +1081,24 @@ body.light .quote-paper { border: 1px solid var(--border); }
           </div>
           <input type="hidden" id="inpCaseType" value="printedBack">
           <div class="case-grid" id="caseGrid"></div>
+          <div class="grid-3" style="margin-top:8px;">
+            <div class="field">
+              <label>Arka Kapak (mm)</label>
+              <input type="number" id="inpCaseBack" inputmode="decimal" min="0" max="8" step="0.1" value="2.0" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Destek Tırnağı (adet)</label>
+              <input type="number" id="inpCaseSupport" inputmode="numeric" min="0" max="6" value="0" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Kanal Derinliği (mm)</label>
+              <input type="number" id="inpCaseChannel" inputmode="decimal" min="0" max="30" step="1" value="6" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <label>Geçme Toleransı (mm)</label>
+            <input type="number" id="inpCaseTol" inputmode="decimal" min="0" max="1" step="0.05" value="0.25" oninput="onDesignChanged()">
+          </div>
           <div id="caseHint" class="alert-box ok" style="margin-top:8px;"></div>
         </div>
 
@@ -1869,8 +1887,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.15.3';
-const SW_CACHE = 'krax-3d-v55';
+const APP_VERSION = '2.15.4';
+const SW_CACHE = 'krax-3d-v56';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1893,6 +1911,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.15.4 — Kasa Mimarisi altına değer alanları eklendi: arka kapak kalınlığı, destek tırnağı adedi, kanal derinliği ve geçme toleransı. Bu değerler 3B modelde anında uygulanıyor.',
   '2.15.3 — Ön izleme kısayolları alta taşındı. Gölge, oto döndür, baskı tablası, tabla ızgarası, kesit, izometrik, ön kesit, döndür ve gündüz kaldırıldı; Ön, Yan, Üst, Katman, LED, Ön kapak, Patlat ve Ölçü kaldı.',
   '2.15.2 — Görünüm küpü düzeltildi: yüzler doğru yerde, arka yüzler gizli. Küpü basılı tutup sürükleyince model 360° dönüyor.',
   '2.15.1 — 3B sahnede kamera korunuyor: ölçü, renk, kesit gibi bir ayar değişince kullanıcının çevirdiği açı ve zoom sıfırlanmıyor.',
@@ -2341,6 +2360,11 @@ function setCaseType(id) {
   if (t.led && $('inpLedType')) $('inpLedType').value = t.led;
   if (t.profile && $('inpBodyProfile')) $('inpBodyProfile').value = t.profile;
   if ($('inpTolerance')) $('inpTolerance').value = t.tolerance;
+  /* kasa detay alanları seçilen tipe göre dolar */
+  if ($('inpCaseBack')) $('inpCaseBack').value = t.backMm || 0;
+  if ($('inpCaseSupport')) $('inpCaseSupport').value = t.supports || 0;
+  if ($('inpCaseChannel')) $('inpCaseChannel').value = t.channelDepth || t.groove || 0;
+  if ($('inpCaseTol')) $('inpCaseTol').value = t.tolerance || 0.25;
   syncCaseHighlight();
   onDesignChanged();
 }
@@ -2423,6 +2447,9 @@ function glSceneUrl() {
     joint: d.jointType,
     case: d.caseType,
     mount: d.mountType,
+    backMm: String(d.caseBackMm),
+    supports: String(d.caseSupports),
+    channel: String(d.caseChannelMm),
     font: d.font,
     cap: d.capStyle || 'duz',
     profile: d.profile || 'flat',
@@ -2703,7 +2730,11 @@ function getDesign() {
     drawBridge: $('inpDrawBridge') ? $('inpDrawBridge').checked : false,
     pieceColor: $('inpPieceColor') ? $('inpPieceColor').value : '#00e5ff',
     ledSpacing: clamp(numVal('inpLedSpacing', 12), 4, 40),
-    ledWattEach: clamp(numVal('inpLedWatt', 1.2), 0.24, 3)
+    ledWattEach: clamp(numVal('inpLedWatt', 1.2), 0.24, 3),
+    caseBackMm: clamp(numVal('inpCaseBack', 2.0), 0, 8),
+    caseSupports: clamp(Math.round(numVal('inpCaseSupport', 0)), 0, 6),
+    caseChannelMm: clamp(numVal('inpCaseChannel', 6), 0, 30),
+    caseTolMm: clamp(numVal('inpCaseTol', 0.25), 0, 1)
   };
 }
 
