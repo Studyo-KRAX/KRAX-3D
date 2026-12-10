@@ -1865,8 +1865,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.14.1';
-const SW_CACHE = 'krax-3d-v49';
+const APP_VERSION = '2.14.2';
+const SW_CACHE = 'krax-3d-v50';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1889,6 +1889,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.14.2 — Panele bağlanan 3B ayarlar: LED tipi (modül/COB/neon), LED gücü, LED aç-kapa, kapak malzemesi ve kasa tipi artık sahnede görünüyor. Ayak, kuşak ve tırnak gibi ek parçalar harflerle aynı hizaya alındı.',
   '2.14.1 — Telefon genişliğinde 3B sahne düzeltildi: sahne kutusu büyütüldü, görünüm küpü küçültüldü ve sağ üste alındı, ölçü etiketleri büyütüldü ve kadraja alındı. Taşan öğe kalmadı.',
   '2.14.0 — 3B sahne artık varsayılan ön izleme; 2B önizleme yedek olarak duruyor. 3B sahneye genişlik (G) ayarı, katman dilimleyici, baskı tablası, ölçü çizgileri, 6 yüzlü görünüm küpü, hazır kamera açıları, tüm verileri gösteren panel ve PNG alma eklendi. Sahne açılmazsa uygulama kendiliğinden 2B önizlemeye döner.',
   '2.13.13 — Marka logosu (kuş + KRAX) uygulama simgesi, üst başlık ve teklif PDF formuna eklendi; teklif formuna ürün fotoğrafı yükleme alanı geldi (galeri, kamera, WhatsApp); dilimleyici tam ekranda ekranın dışına kaçmıyor ve kapatma düğmesi görünüyor; görünüm küpü ürünle birlikte dönüyor ve 6 yüzü de çalışıyor; başlangıç görünümü (home) düğmesi küçültüldü.',
@@ -2384,6 +2385,7 @@ function glSceneUrl() {
     lining: d.lining ? '1' : '0',
     drawBridge: d.drawBridge ? '1' : '0',
     ledSpacing: String(d.ledSpacing),
+    ledWatt: String(d.ledWattEach),
     jointType: d.jointType,
     feet: String(d.feetCount),
     screw: d.screwSize,

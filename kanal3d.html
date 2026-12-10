@@ -594,6 +594,7 @@ const P = {
   lining: q.get('lining') === '1',
   drawBridge: q.get('drawBridge') === '1',
   ledSpacing: qNum('ledSpacing', 12),
+  ledWatt: qNum('ledWatt', 1.2),
   explode: qNum('explode', 0) / 100,
   capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
@@ -714,6 +715,23 @@ renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0f17);
+/* basit ortam haritası: kapak malzemesinin parlak/mat farkı görünsün */
+function makeEnvMap() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 32;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 32);
+  gr.addColorStop(0, '#e6eeff');
+  gr.addColorStop(0.55, '#5c6774');
+  gr.addColorStop(1, '#11161d');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  return t;
+}
+scene.environment = makeEnvMap();
+if ('environmentIntensity' in scene) scene.environmentIntensity = 0.45;
 scene.fog = new THREE.Fog(0x0b0f17, 2400, 7000);
 
 const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
@@ -755,10 +773,12 @@ scene.add(grid);
 const root = new THREE.Group();
 scene.add(root);
 const parts = { base: new THREE.Group(), body: new THREE.Group(), cap: new THREE.Group() };
-const extras = { feet: new THREE.Group(), belt: new THREE.Group(), mount: new THREE.Group(), caseAdd: new THREE.Group(), screws: new THREE.Group() };
+const extras = { feet: new THREE.Group(), belt: new THREE.Group(), mount: new THREE.Group(), caseAdd: new THREE.Group(), screws: new THREE.Group(), led: new THREE.Group() };
 const capPivot = new THREE.Group();
 const basePivot = new THREE.Group();
-root.add(basePivot, parts.body, capPivot, extras.feet, extras.belt, extras.mount, extras.caseAdd, extras.screws);
+root.add(basePivot, parts.body, capPivot, extras.feet, extras.belt, extras.mount, extras.caseAdd, extras.screws, extras.led);
+/* LED sistemi kapağa bağlı ayrı grupta durur */
+const LED_MAT = new THREE.MeshStandardMaterial({ color: P.ledColor, emissive: P.ledColor, emissiveIntensity: 0.9, roughness: 0.2 });
 basePivot.add(parts.base);
 capPivot.add(parts.cap);
 
@@ -777,6 +797,21 @@ const MAT = {
     blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   })
 };
+
+/* kapak malzemesi: yüzey parlaklığı malzemeye göre değişir */
+const CAP_MATS = {
+  pleksi: { metalness: 0.12, roughness: 0.10 },
+  akrilik: { metalness: 0.05, roughness: 0.05 },
+  abs: { metalness: 0.22, roughness: 0.55 },
+  forex: { metalness: 0.00, roughness: 0.85 },
+  mdf: { metalness: 0.00, roughness: 0.98 }
+};
+function applyCapMaterial() {
+  const m = CAP_MATS[P.capMaterial] || CAP_MATS.pleksi;
+  MAT.cap.metalness = m.metalness;
+  MAT.cap.roughness = m.roughness;
+  MAT.cap.needsUpdate = true;
+}
 
 /* ---------- poligon yardımcıları ---------- */
 function area(pts) {
@@ -1103,16 +1138,35 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
     }
   }
 
-  /* LED modüller: cap üzerinde noktalar */
+  /* LED sistemi: modül = noktalar, COB = ince şerit, neon = kalın boru */
   if (P.ledType && P.ledType !== 'none') {
-    const ledMat = new THREE.MeshStandardMaterial({ color: P.ledColor || '#ff8a3d', emissive: P.ledColor || '#ff8a3d', emissiveIntensity: 1.6, roughness: 0.3 });
-    const spacingMm = Math.max(4, P.ledSpacing || 12);
-    const nLeds = Math.max(2, Math.round(w / spacingMm));
-    for (let i = 0; i < nLeds; i++) {
-      const lx = -w * 0.4 + (i / (nLeds - 1 || 1)) * (w * 0.8);
-      const led = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), ledMat);
-      led.position.set(lx, h * 0.5, depthMm - (P.clearance || 0.1) - 0.5);
-      extras.screws.add(led);
+    const watt = Math.max(0.24, Math.min(3, P.ledWatt || 1.2));
+    LED_MAT.emissiveIntensity = 0.45 + watt * 0.35;
+    const zLed = depthMm + 0.25;
+    const yLed = 5;
+    if (P.ledType === 'module') {
+      const step = Math.max(4, P.ledSpacing || 12);
+      const n = Math.max(2, Math.round(w / step));
+      for (let i = 0; i < n; i++) {
+        const x = -w * 0.45 + (i / (n - 1 || 1)) * (w * 0.9);
+        const d = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 10), LED_MAT);
+        d.position.set(x, yLed, zLed);
+        d.castShadow = false;
+        extras.led.add(d);
+      }
+    } else {
+      const thick = P.ledType === 'neon' ? 4.0 : 1.6;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, thick, thick), LED_MAT);
+      bar.position.set(0, yLed, zLed);
+      bar.castShadow = false;
+      extras.led.add(bar);
+      if (P.ledType === 'neon') {
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, w * 0.92, 16), LED_MAT);
+        tube.rotation.z = Math.PI / 2;
+        tube.position.set(0, yLed + 7, zLed + 0.3);
+        tube.castShadow = false;
+        extras.led.add(tube);
+      }
     }
   }
 
@@ -1142,13 +1196,15 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
 }
 
 function applyExtrasVisibility() {
-  // keep all visible for now
-  for (const g of Object.values(extras)) g.visible = true;
+  for (const [k, g] of Object.entries(extras)) { if (k !== 'led') g.visible = true; }
 }
 
 function build() {
   if (!items.length) return;
   clearParts();
+  applyCapMaterial();
+  /* LED gücü parlaklığı belirler */
+  LED_MAT.emissiveIntensity = 0.45 + Math.max(0.24, Math.min(3, P.ledWatt || 1.2)) * 0.35;
 
   const box = boundsOf(items);
   if (!box) return;
@@ -1164,7 +1220,8 @@ function build() {
   modelW = wUnits * scaleUM * root.scale.x;
 
   const wallU = P.wall / scaleUM;
-  const baseT = Math.max(0.6, P.baseThick || P.wall);
+  const ciB = caseInfo(P.caseType);
+  const baseT = ciB.backMm > 0 ? Math.max(0.6, P.baseThick || P.wall) : 0.6;
   const capT = Math.max(1.2, P.face);
   const bodyH = Math.max(4, P.depth - baseT - capT);
   const rim = Math.min(P.tooth, P.depth * 0.25);
@@ -1234,6 +1291,8 @@ function build() {
       if (tube) noShadow(solid(tube, it.dx, 1.8, P.depth + 0.3, MAT.neon, parts.cap));
     }
 
+    
+
     /* halo: harfin arkasında dışa taşan ışık çerçevesi */
     if (P.capStyle === 'halo') {
       const grown = offsetPts(outer, -Math.max(2, P.wall * 1.8) / scaleUM);
@@ -1243,6 +1302,13 @@ function build() {
   }
 
   /* --- ekstra: kuşak, ayak, vida, montaj, kasa --- */
+  /* ekstralar mm cinsinden kurulur; kökün x ölçeğini geri al */
+  const kxInv = 1 / Math.max(0.05, Math.min(20, sx));
+  const cxBody = (modelW / 2) / Math.max(0.05, Math.min(20, sx));
+  for (const g of Object.values(extras)) {
+    g.scale.x = kxInv;
+    g.position.x = cxBody;
+  }
   renderExtras(modelW, modelH, P.depth, baseT, bodyH, wallU, items, box);
 
   /* desen: kapak malzemesine bump haritası */
@@ -1301,6 +1367,7 @@ function applyExplode() {
   extras.belt.position.z = 0;
   extras.caseAdd.position.z = 0;
   extras.screws.position.z = spread;
+  extras.led.position.z = spread;
   $('#expv').textContent = Math.round(P.explode * 100) + ' %';
 }
 
@@ -1313,6 +1380,7 @@ function applyVisibility() {
   extras.belt.visible = P.show.body;
   extras.caseAdd.visible = P.show.body;
   extras.screws.visible = P.show.cap;
+  extras.led.visible = P.show.cap && viewState.ledOn && P.ledType !== 'none';
   for (const b of document.querySelectorAll('[data-part]')) {
     b.classList.toggle('on', !!P.show[b.dataset.part]);
   }
@@ -1520,7 +1588,7 @@ function renderData() {
     ['Tırnak', P.toothCount + ' × ' + P.tooth + ' mm (' + P.toothThick + ' mm)'],
     ['Kasa', P.caseType], ['Montaj', P.mountType], ['Birleşim', P.jointType],
     ['Kapak', P.capStyle + ' / ' + P.capMaterial],
-    ['LED', P.ledType + ' · ' + P.ledSpacing + ' mm'],
+    ['LED', P.ledType + ' · ' + P.ledSpacing + ' mm · ' + P.ledWatt + ' W'],
     ['Kablo', P.cableExit], ['Ayak', P.feetCount + ' × ' + P.footHeight + ' mm ' + P.screwSize],
     ['Profil', P.profile + ' (%' + P.profileEffect + ')'],
     ['Desen', P.pattern + ' · ' + P.patternDepth + ' mm'],
@@ -1607,7 +1675,7 @@ function updateLights() {
   const lit = P.capStyle === 'halo' && P.show.cap;
   glowLights.forEach((l, i) => {
     l.color.set(P.ledColor);
-    l.intensity = (viewState.ledOn && lit) ? h * h * 2.4 : 0;
+    l.intensity = (viewState.ledOn && lit) ? h * h * 2.4 * (Math.max(0.24, P.ledWatt || 1.2) / 1.2) : 0;
     l.position.set((i ? 0.3 : -0.3) * w, h * 0.55, -d * 2.4 - 80);
   });
 
@@ -1793,7 +1861,7 @@ bindRange('patd', 'patternDepth', v => v.toFixed(1) + ' mm');
 bindRange('pats', 'patternScale', v => v + ' mm');
 
 $('#capmat').value = P.capMaterial || 'pleksi';
-$('#capmat').addEventListener('change', e => { P.capMaterial = e.target.value; build(); });
+$('#capmat').addEventListener('change', e => { P.capMaterial = e.target.value; applyCapMaterial(); build(); });
 $('#cable').value = P.cableExit || 'bottom';
 $('#cable').addEventListener('change', e => { P.cableExit = e.target.value; build(); });
 $('#ledt').value = P.ledType || 'module';
@@ -1910,6 +1978,7 @@ $('#cLed').addEventListener('input', e => {
   P.ledColor = e.target.value;
   MAT.neon.color.set(P.ledColor); MAT.neon.emissive.set(P.ledColor);
   MAT.glow.color.set(P.ledColor);
+  LED_MAT.color.set(P.ledColor); LED_MAT.emissive.set(P.ledColor);
   updateLights();
 });
 
