@@ -692,6 +692,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <button type="button" class="collapse-btn" id="btnGl" onclick="toggleGlScene(this)">3B Sahne</button>
               <button type="button" class="collapse-btn" onclick="toggleCardCollapse('previewCard',this)">Daralt</button>
               <button type="button" class="icon-btn" onclick="toggleStageFull(this)" id="btnFull">Tam Ekran</button>
+              <button type="button" class="icon-btn" onclick="openGlData()">Veriler</button>
               <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
             </div>
           </div>
@@ -1859,8 +1860,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.13';
-const SW_CACHE = 'krax-3d-v47';
+const APP_VERSION = '2.14.0';
+const SW_CACHE = 'krax-3d-v48';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1883,6 +1884,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.14.0 — 3B sahne artık varsayılan ön izleme; 2B önizleme yedek olarak duruyor. 3B sahneye genişlik (G) ayarı, katman dilimleyici, baskı tablası, ölçü çizgileri, 6 yüzlü görünüm küpü, hazır kamera açıları, tüm verileri gösteren panel ve PNG alma eklendi. Sahne açılmazsa uygulama kendiliğinden 2B önizlemeye döner.',
   '2.13.13 — Marka logosu (kuş + KRAX) uygulama simgesi, üst başlık ve teklif PDF formuna eklendi; teklif formuna ürün fotoğrafı yükleme alanı geldi (galeri, kamera, WhatsApp); dilimleyici tam ekranda ekranın dışına kaçmıyor ve kapatma düğmesi görünüyor; görünüm küpü ürünle birlikte dönüyor ve 6 yüzü de çalışıyor; başlangıç görünümü (home) düğmesi küçültüldü.',
   '2.13.6 — Birleştirme tipi (kırlangıç/pim/bindirme) ve baskı sırası (katman/nesne) anahtarları gram, süre, maliyet, STL ve DXF hesabına daha derin bağlandı; ek geçme malzemesi, baskı hazırlık firei, donanım maliyeti ve DXF/STL izleri eklendi.',
   '2.13.2 — Masaüstü ön izleme büyütüldü; canlı kesit kartı ve görünüm anahtarları eklendi; teklif PDF\'ine ürün fotoğrafı eklendi; başlangıç görünümü (home) ikonu büyütüldü.',
@@ -2359,6 +2361,7 @@ function glSceneUrl() {
   const d = getDesign();
   const p = new URLSearchParams({
     text: d.text,
+    width: String(Math.round(d.widthCm * 10)),
     height: String(Math.round(d.heightCm * 10)),
     depth: String(Math.round(d.depthMm)),
     wall: String(d.wallMm),
@@ -2402,6 +2405,8 @@ function glSceneUrl() {
     sec: appState.flags.section ? '1' : '0',
     spin: appState.flags.spin ? '1' : '0',
     day: appState.flags.day ? '1' : '0',
+    plate: appState.flags.plate ? '1' : '0',
+    dims: appState.flags.dims ? '1' : '0',
     embed: '1'
   });
   return 'kanal3d.html?' + p.toString();
@@ -2413,10 +2418,76 @@ function toggleGlScene(btn) {
   if (!box || !fr) return;
   const on = !box.classList.contains('gl');
   box.classList.toggle('gl', on);
-  if (on) fr.src = glSceneUrl();
+  if (on) { _glReady = false; fr.src = glSceneUrl(); }
   else resizeCadCanvas();
   if (btn) btn.textContent = on ? '2B Önizleme' : '3B Sahne';
 }
+
+/* --- 3B varsayılan görünüm, 2B yedek --- */
+let _glReady = false, _glGuard = null, glShot = '';
+
+function glSupported() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch (e) { return false; }
+}
+
+function maybeBoot3d() {
+  const box = $('stageBox'), fr = $('glFrame'), btn = $('btnGl');
+  if (!box || !fr) return;
+  if (!glSupported()) { box.classList.remove('gl'); if (btn) btn.textContent = '3B Sahne'; return; }
+  box.classList.add('gl');
+  _glReady = false;
+  fr.src = glSceneUrl();
+  if (btn) btn.textContent = '2B Önizleme';
+  clearTimeout(_glGuard);
+  /* sahne açılmazsa 2B'ye geri dön */
+  _glGuard = setTimeout(() => {
+    if (box.classList.contains('gl') && !_glReady) {
+      box.classList.remove('gl');
+      if (btn) btn.textContent = '3B Sahne';
+      resizeCadCanvas();
+      const e = $('glFail');
+      if (e) { e.style.display = 'block'; e.textContent = '3B sahne açılamadı, 2B önizleme kullanılıyor.'; }
+    }
+  }, 9000);
+}
+
+function glCmd(cmd, extra) {
+  const fr = $('glFrame'), box = $('stageBox');
+  if (!fr || !fr.contentWindow || !box || !box.classList.contains('gl')) return false;
+  try { fr.contentWindow.postMessage(Object.assign({ type: 'krax-cmd', cmd }, extra || {}), '*'); return true; } catch (e) { return false; }
+}
+
+function openGlData() {
+  if (!glCmd('data')) alert('Önce 3B sahneyi açın.');
+}
+
+function requestGlShot() {
+  const fr = $('glFrame'), box = $('stageBox');
+  if (!fr || !fr.contentWindow || !box || !box.classList.contains('gl')) return;
+  try { fr.contentWindow.postMessage({ type: 'krax-shot' }, '*'); } catch (e) {}
+}
+
+$('glFrame').addEventListener('load', () => {
+  _glReady = true;
+  clearTimeout(_glGuard);
+  setTimeout(requestGlShot, 700);
+});
+
+window.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type === 'krax-shot' && typeof d.data === 'string' && d.data.startsWith('data:image')) {
+    glShot = d.data;
+    if (typeof renderQuote === 'function') { try { renderQuote(); } catch (err) {} }
+  }
+});
+
+window.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type === 'krax-reload') { const fr = $('glFrame'); if (fr) fr.src = glSceneUrl(); }
+});
 
 /* Ön izlemeyi tam ekran yap: sahne gövdeye taşınır, böylece ekranın dışına kaçmaz */
 let _stageHome = null;
@@ -2812,6 +2883,8 @@ function setCamView(v, btn) {
   appState.cam.zoom = p.zoom;
   markViewButton(v);
   draw3DScene();
+  const glView = { iso: 'iso', front: 'front', side: 'right', right: 'right', top: 'top', isoTop: 'iso' }[v];
+  if (glView) glCmd('view', { view: glView });
 }
 
 function homeView() {
@@ -2872,6 +2945,11 @@ function decorateStageToolbar() {
 }
 
 function captureScenePng() {
+  const box = $('stageBox');
+  if (box && box.classList.contains('gl')) {
+    const fr = $('glFrame');
+    if (fr && fr.contentWindow) { fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'png' }, '*'); return; }
+  }
   const a = document.createElement('a');
   a.download = `KRAX-3D-${getDesign().text}.png`;
   a.href = cadCanvas.toDataURL('image/png');
@@ -3576,6 +3654,7 @@ function updatePreviewMeta() {
   const dims = $('previewDims');
   if (dims) dims.textContent = `G: ${d.widthCm} cm · Y: ${d.heightCm} cm · D: ${(d.depthMm/10).toFixed(1)} cm`;
   updateCrossSectionCard();
+  glCmd('layer', { value: pct });
 }
 
 function updateCrossSectionCard() {
@@ -5010,12 +5089,20 @@ function renderQuote() {
   const note = $('inpNote').value || '';
   const fil = (FILAMENTS[$('inpFilament').value] || {}).name || 'ASA';
   let sceneImg = '';
-  try { sceneImg = `<img src="${cadCanvas.toDataURL('image/png')}" alt="2B ön izleme" style="max-width:190px;max-height:150px;border:1px solid #cbd5e1;border-radius:6px;">`; } catch (e) { sceneImg = ''; }
+  let sceneLbl = '2B ÖN İZLEME';
+  const glOn = $('stageBox') && $('stageBox').classList.contains('gl');
+  if (glOn) {
+    if (!glShot) requestGlShot();
+    if (glShot) sceneImg = `<img src="${glShot}" alt="3B ön izleme" style="max-width:190px;max-height:150px;border:1px solid #cbd5e1;border-radius:6px;">`;
+    sceneLbl = '3B ÖN İZLEME';
+  } else {
+    try { sceneImg = `<img src="${cadCanvas.toDataURL('image/png')}" alt="2B ön izleme" style="max-width:190px;max-height:150px;border:1px solid #cbd5e1;border-radius:6px;">`; } catch (e) { sceneImg = ''; }
+  }
   const photo = appState.productPhoto || '';
   const photoBlock = `
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 12px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
       ${photo ? `<div><div style="font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">ÜRÜN FOTOĞRAFI</div><img src="${photo}" alt="Ürün fotoğrafı" style="max-width:230px;max-height:170px;border:1px solid #cbd5e1;border-radius:6px;"></div>` : ''}
-      ${sceneImg ? `<div><div style="font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">2B ÖN İZLEME</div>${sceneImg}</div>` : ''}
+      ${sceneImg ? `<div><div style="font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">${sceneLbl}</div>${sceneImg}</div>` : ''}
       ${!photo ? `<div style="font-size:10px;color:#64748b;align-self:flex-end;">Ürün fotoğrafı eklemek için "Ürün Fotoğrafı" alanını kullanın.</div>` : ''}
     </div>`;
   $('quotePaper').innerHTML = `
@@ -5534,6 +5621,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const aj = appState.jobs.find(j => j.id === appState.activeJobId);
     if (aj) $('activeJobSub').textContent = `${aj.title} • ${aj.status} • v${APP_VERSION}`;
   }
+  maybeBoot3d();
   requestAnimationFrame(animLoop);
 });
 
