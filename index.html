@@ -20,7 +20,8 @@
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"KRAX 3D Studio","applicationCategory":"DesignApplication","operatingSystem":"Web","inLanguage":"tr","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"}}
 </script>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;600;700;800;900&family=Montserrat:wght@800;900&family=Orbitron:wght@700;900&family=Oswald:wght@700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
@@ -140,6 +141,12 @@ html, body {
 .flag-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); font-size: 10px; color: var(--muted); cursor: pointer; user-select: none; }
 .flag-pill input { width: 12px; height: 12px; margin: 0; accent-color: var(--cyan); }
 .flag-pill:has(input:checked) { color: #fff; border-color: rgba(0,229,255,0.4); background: rgba(0,229,255,0.08); }
+.pro-bar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,0.03); font-size: 11px; }
+.pro-bar .pro-state { flex: 1; color: var(--muted); }
+.pro-bar.on { border-color: rgba(0,229,255,0.35); background: rgba(0,229,255,0.07); }
+.pro-bar.on .pro-state { color: #fff; }
+.pro-toggle { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+.pro-toggle.on { border-color: rgba(0,229,255,0.5); background: rgba(0,229,255,0.12); color: #fff; }
 .card.collapsed > :not(.card-head) { display: none !important; }
 .collapse-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
 @media (max-width: 768px) and (orientation: portrait) {
@@ -245,10 +252,20 @@ input[type="color"] {
 body.light .case-tile { background: rgba(255,255,255,0.9); border-color: rgba(15,23,42,0.12); }
 
 /* Tam ekran ön izleme */
+body.stage-full-open { overflow: hidden !important; }
 .stage-box.full {
-  position: fixed; inset: 6px; width: auto; height: auto !important; z-index: 9999;
-  border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  position: fixed; inset: 0; width: 100vw; height: 100vh !important; height: 100dvh !important;
+  z-index: 9999; margin: 0; border-radius: 0; border: none; box-shadow: none;
+  box-sizing: border-box; overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+.stage-box.full #cadCanvas { width: 100%; height: 100%; }
+.stage-box.full { max-height: none !important; max-width: none !important; }
+.stage-box.full .stage-exit { display: block; top: calc(8px + env(safe-area-inset-top, 0px)); }
+.stage-box.full .viewcube { top: calc(8px + env(safe-area-inset-top, 0px)); }
+.stage-box.full .stage-layer-pill { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.stage-box.full .stage-dims { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 .btn {
   width: 100%; border: none; border-radius: 11px; padding: 11px 14px;
   font-size: 13px; font-weight: 800; cursor: pointer;
@@ -501,8 +518,10 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 .vc-face text { fill: #cbd5e1; font-size: 9px; font-weight: 800; text-anchor: middle; pointer-events: none; font-family: Inter, sans-serif; }
 .vc-corner { fill: #00e5ff; opacity: 0.6; cursor: pointer; stroke: #04121b; stroke-width: 1.4; }
 .vc-corner:hover { opacity: 1; }
-.vc-home { width: 46px; height: 40px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,23,36,0.9); color: #e2e8f0; display: grid; place-items: center; cursor: pointer; padding: 0; z-index: 5; }
-.vc-home svg { fill: currentColor; width: 24px; height: 24px; }
+.vc-face.vc-face3d polygon { fill: rgba(28,38,54,0.92); }
+.vc-face.vc-face3d text { font-size: 8px; }
+.vc-home { width: 30px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.28); background: rgba(15,23,36,0.9); color: #e2e8f0; display: grid; place-items: center; cursor: pointer; padding: 0; z-index: 5; }
+.vc-home svg { fill: currentColor; width: 15px; height: 15px; }
 .stage-layer-pill {
   position: absolute; left: 6px; bottom: 6px; z-index: 3;
   background: rgba(11,15,23,0.85); border: 1px solid rgba(255,255,255,0.18);
@@ -590,7 +609,8 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   .orca-legend, .stage-meta { display: none; }
   .stage-layer-pill { font-size: 9px; padding: 2px 5px; }
   .viewcube svg { width: 56px; height: 56px; }
-  .vc-home { width: 24px; height: 21px; }
+  .vc-home { width: 26px; height: 24px; }
+  .vc-home svg { width: 13px; height: 13px; }
   #designWarnings { margin-top: 4px; }
   #designWarnings .alert-box { padding: 5px 8px; font-size: 10px; margin-top: 3px; }
   #designWarnings .alert-box.ok { display: none; }
@@ -601,8 +621,8 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 /* --- v2.12.0: logo, etiketli araç çubuğu, hazır neon --- */
 .topbar { justify-content: space-between; }
 .brand-home { text-decoration: none; color: var(--text); min-width: 0; }
-.brand-home .brand-logo { width: 32px; height: 32px; overflow: hidden; }
-.brand-home .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brand-home .brand-logo { width: auto; height: 30px; overflow: hidden; display: flex; align-items: center; padding: 1px 3px; background: #fff; border-radius: 8px; }
+.brand-home .brand-logo img { height: 100%; width: auto; max-width: 96px; object-fit: contain; display: block; }
 .brand-home .brand-title { font-size: 14.5px; letter-spacing: 0.3px; white-space: nowrap; }
 .brand-home .brand-title small { display: block; font-size: 8.5px; letter-spacing: 1.8px; color: var(--muted); font-weight: 700; margin-top: 1px; }
 .stage-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
@@ -616,7 +636,7 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 }
 
 /* --- v2.0.0 eklemeleri --- */
-.brand-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
+.brand-logo img { height: 100%; width: auto; object-fit: contain; display: block; }
 body.vitrin-mode .bottom-nav,
 body.vitrin-mode .top-actions,
 body.vitrin-mode .work-only,
@@ -638,7 +658,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
 <!-- ÜST BAŞLIK -->
 <header class="topbar no-print">
   <a class="brand brand-home" href="./" onclick="switchTab('tab-tasarim');return false;" aria-label="KRAX 3D Studio ana sayfa">
-    <span class="brand-logo"><img src="assets/logo.png" alt="KRAX 3D Studio"></span>
+    <span class="brand-logo"><img src="assets/logo-marka.png" alt="KRAX 3D Studio"></span>
     <span class="brand-title">KRAX <span>3D</span><small>STUDIO</small></span>
   </a>
   <span class="brand-sub" id="activeJobSub" hidden></span>
@@ -696,26 +716,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
             <!-- İzometrik görünüm küpü + başlangıç görünümü -->
             <div class="viewcube" id="viewCube" aria-label="Görünüm küpü">
-              <svg viewBox="0 0 100 100" width="76" height="76" role="img" aria-label="Görünüm küpü">
-                <g class="vc-face" data-view="top" onclick="setCamView('top',this)">
-                  <title>Üstten bak</title>
-                  <polygon points="50,6 90,26 50,46 10,26"></polygon>
-                  <text x="50" y="30">ÜST</text>
-                </g>
-                <g class="vc-face" data-view="front" onclick="setCamView('front',this)">
-                  <title>Önden bak</title>
-                  <polygon points="10,26 50,46 50,90 10,70"></polygon>
-                  <text x="27" y="62">ÖN</text>
-                </g>
-                <g class="vc-face" data-view="side" onclick="setCamView('side',this)">
-                  <title>Sağdan bak</title>
-                  <polygon points="50,46 90,26 90,70 50,90"></polygon>
-                  <text x="72" y="62">SAĞ</text>
-                </g>
-                <circle class="vc-corner" cx="50" cy="46" r="6" onclick="setCamView('iso',this)"><title>Üst-Ön-Sağ köşe (45°)</title></circle>
-                <circle class="vc-corner" cx="30" cy="36" r="5" onclick="setCamView('isoTop',this)"><title>Üst-Ön kenar (45° eğik)</title></circle>
-                <circle class="vc-corner" cx="70" cy="68" r="5" onclick="setCamView('isoSide',this)"><title>Ön-Sağ dikey kenar</title></circle>
-              </svg>
+              <svg id="viewCubeSvg" viewBox="0 0 100 100" width="76" height="76" role="img" aria-label="Görünüm küpü: ürüne dokunarak döndürün"></svg>
               <button type="button" class="vc-home" onclick="homeView()" title="Başlangıç görünümü" aria-label="Başlangıç görünümü">
                 <svg viewBox="0 0 24 24" width="15" height="15"><path d="M3 11.2 12 3.4l9 7.8V20a1 1 0 0 1-1 1h-5.2v-6H9.2v6H4a1 1 0 0 1-1-1z"/></svg>
               </button>
@@ -1299,6 +1300,10 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <div class="card-title"><span class="step-num">2</span> Gerçek Üretim Dosyaları (STL / ZIP .3MF / SVG / DXF)</div>
         <span class="card-hint">İçi Oyuk Kanal + Kapak</span>
       </div>
+      <div class="pro-bar" id="proBar">
+        <span class="pro-state" id="proState">PRO kapalı: tam ZIP ve 3MF kilitli.</span>
+        <button type="button" class="pro-toggle" id="btnProToggle" onclick="togglePro()" aria-pressed="false">PRO'yu Aç</button>
+      </div>
       <div class="field">
         <label>STL / 3MF Dışa Aktarma Parçası</label>
         <select id="inpExportPart">
@@ -1648,6 +1653,14 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <input type="text" id="inpNote" value="Dış mekan UV dayanımlı ASA gövde, IP67 su geçirmez modül LED ve 2 yıl atölye garantisi dahildir." oninput="renderQuote()">
       </div>
       <div class="field" style="margin-top:8px;">
+        <label>Ürün Fotoğrafı (galeri, kamera veya WhatsApp'tan)</label>
+        <div class="slider-row">
+          <input type="file" id="inpProductPhoto" accept="image/*" onchange="setProductPhoto(this)" style="font-size:12px;">
+          <button type="button" class="icon-btn" onclick="clearProductPhoto()">Kaldır</button>
+        </div>
+        <div class="card-hint" id="productPhotoHint" style="margin-top:4px;">Telefondan galeri/kamera veya WhatsApp'tan kaydettiğiniz ürün fotoğrafını seçin.</div>
+      </div>
+      <div class="field" style="margin-top:8px;">
         <label>1:1 Montaj Kağıdı</label>
         <select id="inpMountPaper" onchange="renderQuote()">
           <option value="A4">A4 (210 × 297 mm)</option>
@@ -1846,8 +1859,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.13.12';
-const SW_CACHE = 'krax-3d-v46';
+const APP_VERSION = '2.13.13';
+const SW_CACHE = 'krax-3d-v47';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1870,6 +1883,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.13.13 — Marka logosu (kuş + KRAX) uygulama simgesi, üst başlık ve teklif PDF formuna eklendi; teklif formuna ürün fotoğrafı yükleme alanı geldi (galeri, kamera, WhatsApp); dilimleyici tam ekranda ekranın dışına kaçmıyor ve kapatma düğmesi görünüyor; görünüm küpü ürünle birlikte dönüyor ve 6 yüzü de çalışıyor; başlangıç görünümü (home) düğmesi küçültüldü.',
   '2.13.6 — Birleştirme tipi (kırlangıç/pim/bindirme) ve baskı sırası (katman/nesne) anahtarları gram, süre, maliyet, STL ve DXF hesabına daha derin bağlandı; ek geçme malzemesi, baskı hazırlık firei, donanım maliyeti ve DXF/STL izleri eklendi.',
   '2.13.2 — Masaüstü ön izleme büyütüldü; canlı kesit kartı ve görünüm anahtarları eklendi; teklif PDF\'ine ürün fotoğrafı eklendi; başlangıç görünümü (home) ikonu büyütüldü.',
   '2.13.0 — Hazır Neon LED ile Neon Flex görsel olarak ayrıldı: hazır neon kanalı daha derin (14 mm vs 6 mm), dar lip bandı (1 hücre vs 2), ön çerçeve (bezel) STL/DXF katmanı ve ön izlemede iç içe çerçeve çizgisi; tolerans 0.4 mm.',
@@ -1954,6 +1968,8 @@ const appState = {
   svgLogo: null,
   svgLogoImg: null,
   model: null,
+  proOn: false,
+  productPhoto: '',
   calc: {}
 };
 
@@ -2402,14 +2418,43 @@ function toggleGlScene(btn) {
   if (btn) btn.textContent = on ? '2B Önizleme' : '3B Sahne';
 }
 
-/* Ön izlemeyi tam ekran yap */
+/* Ön izlemeyi tam ekran yap: sahne gövdeye taşınır, böylece ekranın dışına kaçmaz */
+let _stageHome = null;
 function toggleStageFull(btn) {
   const box = $('stageBox');
   if (!box) return;
-  const on = box.classList.toggle('full');
+  const on = !box.classList.contains('full');
+  if (on) {
+    _stageHome = { parent: box.parentNode, next: box.nextSibling };
+    document.body.appendChild(box);
+    box.classList.add('full');
+    document.body.classList.add('stage-full-open');
+    document.documentElement.style.overflow = 'hidden';
+  } else {
+    box.classList.remove('full');
+    document.body.classList.remove('stage-full-open');
+    document.documentElement.style.overflow = '';
+    if (_stageHome && _stageHome.parent) _stageHome.parent.insertBefore(box, _stageHome.next || null);
+    _stageHome = null;
+  }
   if (btn) btn.textContent = on ? 'Kapat' : 'Tam Ekran';
-  resizeCadCanvas();
+  const fr = $('glFrame');
+  if (box.classList.contains('gl') && fr) fr.src = glSceneUrl();
+  requestAnimationFrame(resizeCadCanvas);
+  setTimeout(resizeCadCanvas, 160);
 }
+window.addEventListener('keydown', e => {
+  const box = $('stageBox');
+  if (e.key === 'Escape' && box && box.classList.contains('full')) toggleStageFull();
+});
+window.addEventListener('resize', () => {
+  const box = $('stageBox');
+  if (box && box.classList.contains('full')) resizeCadCanvas();
+});
+window.addEventListener('orientationchange', () => setTimeout(() => {
+  const box = $('stageBox');
+  if (box && box.classList.contains('full')) resizeCadCanvas();
+}, 320));
 
 function handleFontUpload(e) {
   const f = e.target.files[0]; if (!f) return;
@@ -2681,9 +2726,78 @@ const CAM_PRESETS = {
   isoSide: { yaw: -0.92, pitch: 0.14, zoom: 1 },
   front:   { yaw: 0,     pitch: 0,    zoom: 1 },
   side:    { yaw: -Math.PI / 2, pitch: 0, zoom: 1 },
+  right:   { yaw: -Math.PI / 2, pitch: 0, zoom: 1 },
+  left:    { yaw: Math.PI / 2,  pitch: 0, zoom: 1 },
+  back:    { yaw: Math.PI, pitch: 0,  zoom: 1 },
   top:     { yaw: 0,     pitch: 1.44, zoom: 1 },
-  back:    { yaw: Math.PI, pitch: 0,  zoom: 1 }
+  bottom:  { yaw: 0,     pitch: -1.44, zoom: 1 }
 };
+
+/* Görünüm küpü: ürünle birlikte döner, 6 yüzü de tıklanır */
+const CUBE_FACES = [
+  { id: 'front',  label: 'ÖN',  n: [0, 0, -1] },
+  { id: 'back',   label: 'ARK', n: [0, 0, 1] },
+  { id: 'right',  label: 'SAĞ', n: [1, 0, 0] },
+  { id: 'left',   label: 'SOL', n: [-1, 0, 0] },
+  { id: 'top',    label: 'ÜST', n: [0, 1, 0] },
+  { id: 'bottom', label: 'ALT', n: [0, -1, 0] }
+];
+
+const CUBE_TONES = {
+  top: 'rgba(120,215,255,0.72)',
+  bottom: 'rgba(18,44,70,0.92)',
+  front: 'rgba(64,150,225,0.72)',
+  back: 'rgba(18,44,70,0.92)',
+  right: 'rgba(40,104,165,0.78)',
+  left: 'rgba(18,44,70,0.92)'
+};
+
+function cubeRot(v) {
+  const { yaw, pitch } = appState.cam;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = v[0] * cy - v[2] * sy;
+  const z1 = v[0] * sy + v[2] * cy;
+  const y2 = v[1] * cp - z1 * sp;
+  const z2 = v[1] * sp + z1 * cp;
+  return [x1, y2, z2];
+}
+
+function cubeFacePoints(n) {
+  const axis = n.findIndex(c => c !== 0);
+  const o = [0, 1, 2].filter(i => i !== axis);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+    const p = [0, 0, 0];
+    p[axis] = n[axis]; p[o[0]] = u; p[o[1]] = v;
+    return p;
+  });
+}
+
+/* Küp, ürünün kendi izdüşümüyle çizilir: uzak yüz önce, yakın yüz en üstte. */
+function updateViewCube() {
+  const svg = $('viewCubeSvg');
+  if (!svg) return;
+  const R = 34, cx = 50, cy = 50;
+  const items = CUBE_FACES.map(f => {
+    const pts = cubeFacePoints(f.n).map(v => {
+      const q = proj(v[0] * R, v[1] * R, v[2] * R, cx, cy, 1);
+      return { x: q.x, y: q.y, z: cubeRot(v)[2] };
+    });
+    const zc = pts.reduce((s, p) => s + p.z, 0) / 4;
+    return { f, pts, zc };
+  }).sort((a, b) => b.zc - a.zc);
+  svg.innerHTML = items.map(o => {
+    const d = o.pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const lx = o.pts.reduce((s, p) => s + p.x, 0) / 4;
+    const ly = o.pts.reduce((s, p) => s + p.y, 0) / 4;
+    const tone = CUBE_TONES[o.f.id] || 'rgba(40,90,140,0.8)';
+    return `<g class="vc-face vc-face3d" data-view="${o.f.id}"><title>${o.f.label} görünümü</title><polygon points="${d}" style="fill:${tone}"></polygon><text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}">${o.f.label}</text></g>`;
+  }).join('');
+}
+
+document.addEventListener('click', e => {
+  const g = e.target && e.target.closest ? e.target.closest('#viewCubeSvg [data-view]') : null;
+  if (g) setCamView(g.getAttribute('data-view'));
+});
 
 function markViewButton(name) {
   document.querySelectorAll('.js-view').forEach(b => b.classList.toggle('active', b.dataset.view === name));
@@ -3446,6 +3560,7 @@ function animLoop() {
 }
 
 function updatePreviewMeta() {
+  updateViewCube();
   const d = getDesign();
   const total = totalLayerCount();
   const pct = visibleLayerRatio();
@@ -3618,12 +3733,32 @@ function toggleCardCollapse(id, btn) {
   card.classList.toggle('collapsed');
   if (btn) btn.textContent = card.classList.contains('collapsed') ? 'Genişlet' : 'Daralt';
 }
-function isPro() { return $('inpProMode') ? $('inpProMode').checked : false; }
+function isPro() { return !!appState.proOn; }
+function togglePro() {
+  appState.proOn = !appState.proOn;
+  persistState();
+  updateProLock();
+  const box = $('exportInfoBox');
+  if (box) {
+    box.style.display = 'block';
+    box.className = 'alert-box ' + (appState.proOn ? 'ok' : 'warn');
+    box.textContent = appState.proOn
+      ? 'PRO açık: Gerçek ZIP .3MF, Tam Export ve montaj PDF kullanılabilir.'
+      : 'PRO kapalı: temel exportlar açık, tam ZIP ve 3MF kilitli.';
+  }
+}
 function updateProLock() {
-  const info = $('proInfo');
-  if (!info) return;
-  if (isPro()) { info.className = 'alert-box ok'; info.textContent = 'PRO açık: tam ZIP, 3MF ve montaj PDF aktif.'; }
-  else { info.className = 'alert-box warn'; info.textContent = 'PRO kapalı: temel exportlar açık, tam ZIP ve 3MF kilitli.'; }
+  const on = isPro();
+  const bar = $('proBar');
+  if (bar) bar.classList.toggle('on', on);
+  const st = $('proState');
+  if (st) st.textContent = on ? 'PRO açık: tam ZIP, 3MF ve montaj PDF etkin.' : 'PRO kapalı: tam ZIP ve 3MF kilitli.';
+  const btn = $('btnProToggle');
+  if (btn) {
+    btn.textContent = on ? "PRO'yu Kapat" : "PRO'yu Aç";
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
 }
 function updateAssemblyCard() {
   const info = $('assemblyInfo');
@@ -4368,7 +4503,7 @@ function buildZipBlob(files) {
 }
 
 function exportRealZip3mf() {
-  if (!isPro()) { alert('Gerçek ZIP .3MF PRO modunda açıktır. PRO modunu açın.'); return; }
+  if (!isPro()) { alert("Gerçek ZIP .3MF PRO modunda açıktır. Bu karttaki 'PRO'yu Aç' düğmesini kullanın."); return; }
   const d = getDesign();
   const tris = generateHollowChannelTriangles();
   const vMap = new Map(), verts = [], triXml = [];
@@ -4562,7 +4697,7 @@ function exportCncDxf() {
 
 /* Tam export: tüm üretim dosyalarını klasör yapılı tek ZIP'te toplar */
 function exportFullZip() {
-  if (!isPro()) { alert('Tam export ZIP PRO modunda açıktır. PRO modunu açın.'); return; }
+  if (!isPro()) { alert("Tam export ZIP PRO modunda açıktır. Bu karttaki 'PRO'yu Aç' düğmesini kullanın."); return; }
   const d = getDesign();
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const files = [];
@@ -4816,6 +4951,56 @@ function exportNestSvg() {
   }
 }
 
+/* --- ÜRÜN FOTOĞRAFI (galeri, kamera, WhatsApp) --- */
+function setProductPhoto(input) {
+  const f = input && input.files && input.files[0];
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { alert('Lütfen bir fotoğraf seçin (JPG veya PNG).'); input.value = ''; return; }
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1200;
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width * s));
+      cv.height = Math.max(1, Math.round(img.height * s));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      let out = '';
+      try { out = cv.toDataURL('image/jpeg', 0.82); } catch (err) { out = ev.target.result; }
+      appState.productPhoto = out;
+      updateProductPhotoHint();
+      renderQuote();
+      schedulePersist();
+    };
+    img.onerror = () => {
+      appState.productPhoto = ev.target.result;
+      updateProductPhotoHint();
+      renderQuote();
+      schedulePersist();
+    };
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+function clearProductPhoto() {
+  appState.productPhoto = '';
+  const i = $('inpProductPhoto');
+  if (i) i.value = '';
+  updateProductPhotoHint();
+  renderQuote();
+  schedulePersist();
+}
+
+function updateProductPhotoHint() {
+  const h = $('productPhotoHint');
+  if (!h) return;
+  h.textContent = appState.productPhoto
+    ? 'Fotoğraf eklendi: teklif formunda ve yazdırılan PDF\'te görünür.'
+    : 'Telefondan galeri/kamera veya WhatsApp\'tan kaydettiğiniz ürün fotoğrafını seçin.';
+}
+
 /* --- TEKLİF, MONTAJ ŞABLONU & VİTRİN --- */
 function renderQuote() {
   const d = getDesign(), c = appState.calc;
@@ -4825,12 +5010,23 @@ function renderQuote() {
   const note = $('inpNote').value || '';
   const fil = (FILAMENTS[$('inpFilament').value] || {}).name || 'ASA';
   let sceneImg = '';
-  try { sceneImg = `<img src="${cadCanvas.toDataURL('image/png')}" alt="Ürün" style="max-width:160px;max-height:120px;border:1px solid #cbd5e1;border-radius:6px;">`; } catch (e) { sceneImg = ''; }
+  try { sceneImg = `<img src="${cadCanvas.toDataURL('image/png')}" alt="2B ön izleme" style="max-width:190px;max-height:150px;border:1px solid #cbd5e1;border-radius:6px;">`; } catch (e) { sceneImg = ''; }
+  const photo = appState.productPhoto || '';
+  const photoBlock = `
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 12px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+      ${photo ? `<div><div style="font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">ÜRÜN FOTOĞRAFI</div><img src="${photo}" alt="Ürün fotoğrafı" style="max-width:230px;max-height:170px;border:1px solid #cbd5e1;border-radius:6px;"></div>` : ''}
+      ${sceneImg ? `<div><div style="font-size:10px;font-weight:800;color:#475569;margin-bottom:3px;">2B ÖN İZLEME</div>${sceneImg}</div>` : ''}
+      ${!photo ? `<div style="font-size:10px;color:#64748b;align-self:flex-end;">Ürün fotoğrafı eklemek için "Ürün Fotoğrafı" alanını kullanın.</div>` : ''}
+    </div>`;
   $('quotePaper').innerHTML = `
     <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;gap:8px;">
-      <div><h2>KRAX 3D TABELA & ÜRETİM SİSTEMLERİ</h2><div style="font-size:11px;color:#475569;">Endüstriyel 3D Kutu Harf, LED Aydınlatma & Özel Üretim</div></div>
-      <div style="text-align:right;font-size:11px;">${sceneImg}<br><strong>Tarih:</strong> ${fmtDate(new Date())}<br><strong>Teklif No:</strong> KRX-${Date.now().toString().slice(-5)}</div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <img src="assets/logo-marka.png" alt="KRAX" style="height:58px;width:auto;display:block;">
+        <div><h2>KRAX 3D TABELA & ÜRETİM SİSTEMLERİ</h2><div style="font-size:11px;color:#475569;">Endüstriyel 3D Kutu Harf, LED Aydınlatma & Özel Üretim</div></div>
+      </div>
+      <div style="text-align:right;font-size:11px;"><strong>Tarih:</strong> ${fmtDate(new Date())}<br><strong>Teklif No:</strong> KRX-${Date.now().toString().slice(-5)}</div>
     </div>
+    ${photoBlock}
     <div style="margin-bottom:10px;"><strong>Sayın / Firma:</strong> ${esc(client)} &nbsp;|&nbsp; <strong>Teslimat:</strong> ${esc(deliv)}</div>
     <table>
       <thead><tr><th>Ürün / Teknik Detay</th><th class="num">Adet</th><th class="num">Birim</th><th class="num">Toplam</th></tr></thead>
@@ -5130,6 +5326,8 @@ function persistState() {
       scenario: appState.scenario,
       priceDate: appState.priceDate,
       theme: appState.theme,
+      proOn: appState.proOn,
+      productPhoto: appState.productPhoto,
       snap: getSnapshot()
     }));
     // Gizli bilgiler ayrı tutulur: yedeğe ve dışa aktarıma girmez
@@ -5151,6 +5349,9 @@ function restoreState() {
     if (p.activeJobId) appState.activeJobId = p.activeJobId;
     if (p.scenario) { appState.scenario = p.scenario; }
     if (p.priceDate) appState.priceDate = p.priceDate;
+    if (typeof p.proOn === 'boolean') appState.proOn = p.proOn;
+    if (typeof p.productPhoto === 'string') appState.productPhoto = p.productPhoto;
+    updateProductPhotoHint();
     if (p.theme === 'light' || !raw) toggleTheme(true);
     if (p.role) setRole(p.role);
     if (p.snap) applySnapshot(p.snap);

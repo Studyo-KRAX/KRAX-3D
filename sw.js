@@ -1,5 +1,5 @@
-const CACHE_NAME = 'krax-3d-v46';
-const CORE = ['./', './index.html', './kanal3d.html', './manifest.json', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];
+const CACHE_NAME = 'krax-3d-v47';
+const CORE = ['./', './index.html', './kanal3d.html', './manifest.json', './assets/logo.png', './assets/logo-marka.png', './assets/apple-touch-icon.png', './assets/icon-192.png', './assets/icon-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
