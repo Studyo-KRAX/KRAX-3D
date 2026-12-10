@@ -552,6 +552,16 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
 .tool-btn.active { color: #00e5ff; border-color: rgba(0,229,255,0.65); background: rgba(0,229,255,0.16); }
 .tool-sep { width: 1px; align-self: stretch; background: rgba(255,255,255,0.16); margin: 2px; }
 
+/* Alt kısayol şeridi: 8 kısayol, ikon + etiket */
+.flag-strip { display: none !important; }
+.stage-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; padding-bottom: 2px; }
+.stage-toolbar::-webkit-scrollbar { display: none; }
+.stage-toolbar .tool-btn.tool-btn { width: auto; min-width: 0; height: 44px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px; flex: 1 1 0; padding: 3px 1px; overflow: hidden; }
+.stage-toolbar .tool-btn svg { width: 16px; height: 16px; }
+.stage-toolbar .tool-lbl { font-size: 8.5px; font-weight: 800; letter-spacing: 0; line-height: 1.05;
+  text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+
 /* Katman çubuğu */
 .orca-bar { display: block; margin-top: 8px; padding: 7px 9px; }
 .orca-head { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; font-weight: 700; color: #a4b4cb; }
@@ -704,20 +714,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
             </div>
           </div>
-          <div class="flag-strip" aria-label="Görünüm anahtarları">
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="plate" checked onchange="setFlag('plate',this.checked)"><span>Baskı tablası</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="grid" checked onchange="setFlag('grid',this.checked)"><span>Tabla ızgarası</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="orca" checked onchange="setFlag('orca',this.checked)"><span>Katman</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="led" checked onchange="setFlag('led',this.checked)"><span>LED</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="cap" checked onchange="setFlag('cap',this.checked)"><span>Ön kapak</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="shadow" checked onchange="setFlag('shadow',this.checked)"><span>Gölge</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="dims" checked onchange="setFlag('dims',this.checked)"><span>Ölçü çizgileri</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="section" onchange="setFlag('section',this.checked)"><span>Kesit</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="explode" onchange="setFlag('explode',this.checked)"><span>Patlatma</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="spin" onchange="setFlag('spin',this.checked)"><span>Oto döndür</span></label>
-            <label class="flag-pill"><input type="checkbox" class="js-flag" data-flag="day" checked onchange="setFlag('day',this.checked)"><span>Gündüz</span></label>
-          </div>
-
           <div class="stage-box" id="stageBox">
             <canvas id="cadCanvas"></canvas>
             <iframe id="glFrame" class="gl-frame" title="Gerçek 3B kanal harf sahnesi"></iframe>
@@ -737,36 +733,38 @@ body.light .quote-paper { border: 1px solid var(--border); }
 
           <!-- Ön izleme araç çubuğu: tuvalin üstünde değil, altında -->
           <div class="stage-toolbar">
-            <button type="button" class="tool-btn js-view active" data-view="iso" onclick="setCamView('iso',this)" title="İzometrik 45°" aria-label="İzometrik">
-              <svg viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><path d="M12 3v10l9-5M12 13 3 8"/></svg>
-            </button>
             <button type="button" class="tool-btn js-view" data-view="front" onclick="setCamView('front',this)" title="Ön görünüm" aria-label="Ön">
               <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/></svg>
+              <span class="tool-lbl">Ön</span>
             </button>
             <button type="button" class="tool-btn js-view" data-view="side" onclick="setCamView('side',this)" title="Yan görünüm" aria-label="Yan">
               <svg viewBox="0 0 24 24"><path d="M7 4h7l4 4v12H7z"/><path d="M14 4v4h4"/></svg>
+              <span class="tool-lbl">Yan</span>
             </button>
             <button type="button" class="tool-btn js-view" data-view="top" onclick="setCamView('top',this)" title="Üst görünüm" aria-label="Üst">
               <svg viewBox="0 0 24 24"><path d="M12 3 21 8l-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+              <span class="tool-lbl">Üst</span>
             </button>
             <span class="tool-sep"></span>
             <button type="button" class="tool-btn js-flag active" data-flag="orca" onclick="toggleFlag('orca',this)" title="Katman (dilimleyici) görünümü" aria-label="Katman">
               <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+              <span class="tool-lbl">Katman</span>
             </button>
             <button type="button" class="tool-btn js-flag active" data-flag="led" onclick="toggleFlag('led',this)" title="LED aydınlatma" aria-label="LED">
               <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.8V16h-7v-2.2A6 6 0 0 1 12 3z"/></svg>
+              <span class="tool-lbl">LED</span>
             </button>
-            <button type="button" class="tool-btn js-flag" data-flag="section" onclick="toggleFlag('section',this)" title="Kesit" aria-label="Kesit">
-              <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 12h8M12 5v14"/></svg>
+            <button type="button" class="tool-btn js-flag active" data-flag="cap" onclick="toggleFlag('cap',this)" title="Ön kapak" aria-label="Ön kapak">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></svg>
+              <span class="tool-lbl">Ön kapak</span>
             </button>
             <button type="button" class="tool-btn js-flag" data-flag="explode" onclick="toggleFlag('explode',this)" title="Patlat" aria-label="Patlat">
               <svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></svg>
+              <span class="tool-lbl">Patlat</span>
             </button>
             <button type="button" class="tool-btn js-flag active" data-flag="dims" onclick="toggleFlag('dims',this)" title="Ölçü çizgileri" aria-label="Ölçü">
               <svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16"/><path d="M7 9v6M17 9v6"/></svg>
-            </button>
-            <button type="button" class="tool-btn js-flag" data-flag="spin" onclick="toggleFlag('spin',this)" title="Otomatik döndürme" aria-label="Döndür">
-              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/></svg>
+              <span class="tool-lbl">Ölçü</span>
             </button>
           </div>
 
@@ -1871,8 +1869,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.15.2';
-const SW_CACHE = 'krax-3d-v54';
+const APP_VERSION = '2.15.3';
+const SW_CACHE = 'krax-3d-v55';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1895,6 +1893,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.15.3 — Ön izleme kısayolları alta taşındı. Gölge, oto döndür, baskı tablası, tabla ızgarası, kesit, izometrik, ön kesit, döndür ve gündüz kaldırıldı; Ön, Yan, Üst, Katman, LED, Ön kapak, Patlat ve Ölçü kaldı.',
   '2.15.2 — Görünüm küpü düzeltildi: yüzler doğru yerde, arka yüzler gizli. Küpü basılı tutup sürükleyince model 360° dönüyor.',
   '2.15.1 — 3B sahnede kamera korunuyor: ölçü, renk, kesit gibi bir ayar değişince kullanıcının çevirdiği açı ve zoom sıfırlanmıyor.',
   '2.15.0 — 3B ön izleme artık ekranın yaklaşık 1/3’ü kadar; tam ekran da bu oranda açılıyor. Ön izleme yalnız Tasarım ve Üretim sekmelerinde sabit duruyor ve Üretim sekmesinde aynı sahne kullanılıyor.',
