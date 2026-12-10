@@ -509,6 +509,11 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   .stage-toolbar .tool-btn { height: 28px; width: 30px; }
 }
 
+/* Telefonda 3B sahneye daha çok yer ver */
+@media (max-width: 820px) {
+  .stage-box.gl:not(.full) { height: clamp(240px, 42vh, 380px) !important; max-height: none !important; }
+}
+
 /* Görünüm küpü */
 .viewcube { position: absolute; top: 6px; right: 6px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .viewcube svg { filter: drop-shadow(0 3px 8px rgba(0,0,0,0.55)); }
@@ -1860,8 +1865,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.14.0';
-const SW_CACHE = 'krax-3d-v48';
+const APP_VERSION = '2.14.1';
+const SW_CACHE = 'krax-3d-v49';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1884,6 +1889,7 @@ const FILAMENTS = {
 };
 
 const CHANGELOG = [
+  '2.14.1 — Telefon genişliğinde 3B sahne düzeltildi: sahne kutusu büyütüldü, görünüm küpü küçültüldü ve sağ üste alındı, ölçü etiketleri büyütüldü ve kadraja alındı. Taşan öğe kalmadı.',
   '2.14.0 — 3B sahne artık varsayılan ön izleme; 2B önizleme yedek olarak duruyor. 3B sahneye genişlik (G) ayarı, katman dilimleyici, baskı tablası, ölçü çizgileri, 6 yüzlü görünüm küpü, hazır kamera açıları, tüm verileri gösteren panel ve PNG alma eklendi. Sahne açılmazsa uygulama kendiliğinden 2B önizlemeye döner.',
   '2.13.13 — Marka logosu (kuş + KRAX) uygulama simgesi, üst başlık ve teklif PDF formuna eklendi; teklif formuna ürün fotoğrafı yükleme alanı geldi (galeri, kamera, WhatsApp); dilimleyici tam ekranda ekranın dışına kaçmıyor ve kapatma düğmesi görünüyor; görünüm küpü ürünle birlikte dönüyor ve 6 yüzü de çalışıyor; başlangıç görünümü (home) düğmesi küçültüldü.',
   '2.13.6 — Birleştirme tipi (kırlangıç/pim/bindirme) ve baskı sırası (katman/nesne) anahtarları gram, süre, maliyet, STL ve DXF hesabına daha derin bağlandı; ek geçme malzemesi, baskı hazırlık firei, donanım maliyeti ve DXF/STL izleri eklendi.',
