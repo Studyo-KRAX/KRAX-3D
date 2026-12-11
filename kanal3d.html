@@ -454,7 +454,6 @@
 </script>
 
 <script type="module">
-window.__krax_debug = 'module-start';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
@@ -1350,7 +1349,7 @@ function addDrainHole(shape, outer) {
   return shape;
 }
 
-function signedAreaPts(pts) {
+function signedAreaPts2(pts) {
   let a = 0;
   for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p.x * q.y - q.x * p.y; }
   return a;
@@ -1358,16 +1357,16 @@ function signedAreaPts(pts) {
 function fixHoleWinding(shape, outerPts) {
   if (!shape || !shape.holes || !shape.holes.length) return shape;
   let oa = null;
-  try { if (outerPts && outerPts.length >= 3) oa = signedAreaPts(outerPts); } catch (e) {}
+  try { if (outerPts && outerPts.length >= 3) oa = signedAreaPts2(outerPts); } catch (e) {}
   if (oa === null) {
-    try { const op = shape.getPoints ? shape.getPoints(16) : null; if (op && op.length >= 3) oa = signedAreaPts(op); } catch (e) {}
+    try { const op = shape.getPoints ? shape.getPoints(16) : null; if (op && op.length >= 3) oa = signedAreaPts2(op); } catch (e) {}
   }
   for (let i = 0; i < shape.holes.length; i++) {
     const h = shape.holes[i];
     try {
       const pts = (h.getPoints) ? h.getPoints(32) : null;
       if (!pts || pts.length < 3) continue;
-      const ha = signedAreaPts(pts);
+      const ha = signedAreaPts2(pts);
       if (oa !== null && oa * ha > 0) {
         const rev = pts.slice().reverse();
         shape.holes[i] = new THREE.Path(rev);
@@ -2886,9 +2885,7 @@ async function loadFont(name) {
   });
 }
 
-console.log('KRAX3D: loadFont start', P.font);
 loadFont(P.font).then(f => {
-  console.log('KRAX3D: loadFont ok');
   font = f;
   let svgRaw = null;
   try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (err) { svgRaw = null; }
@@ -2899,12 +2896,9 @@ loadFont(P.font).then(f => {
   } else {
     items = textItems(P.text.trim() || 'KRAX');
   }
-  console.log('KRAX3D: build done');
   build();
-  console.log('KRAX3D: build called');
   try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
-}).catch((e) => {
-  console.error('KRAX3D: loadFont/build error', e && e.message ? e.message : e);
+}).catch(() => {
   $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
   try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
 });
