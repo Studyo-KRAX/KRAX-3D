@@ -1193,7 +1193,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <label for="inpFieldPhoto" class="icon-btn" style="display:inline-block;margin-top:4px;">Fotoğraf Seç</label>
         <div id="fieldPhotoTag" style="font-size:11px;color:var(--cyan);margin-top:6px;display:none;"></div>
         <img id="fieldPhotoPreview" style="max-width:100%;margin-top:8px;display:none;border-radius:8px;" />
-        <canvas id="fieldCalibCanvas" style="max-width:100%;margin-top:8px;display:none;border:1px solid var(--border);border-radius:8px;cursor:crosshair;" onclick="handleFieldCalibClick(event)"></canvas>
+        <canvas id="fieldCalibCanvas" style="max-width:100%;margin-top:8px;display:none;border:1px solid var(--border);border-radius:8px;cursor:crosshair;touch-action:none;" onclick="handleFieldCalibClick(event)" ontouchend="handleFieldCalibTouch(event)"></canvas>
         <div id="fieldCalibInfo" style="font-size:11px;color:var(--muted);margin-top:6px;">Fotoğrafta iki noktaya tıklayıp referans mesafesini girin.</div>
       </div>
       <div class="grid-2">
@@ -2102,8 +2102,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.3';
-const SW_CACHE = 'krax-3d-v75';
+const APP_VERSION = '2.20.4';
+const SW_CACHE = 'krax-3d-v76';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3005,6 +3005,12 @@ function handleFieldCalibClick(ev) {
     }
   };
   tmp.src = img.src;
+}
+function handleFieldCalibTouch(ev) {
+  ev.preventDefault();
+  const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
+  if (!t) return;
+  handleFieldCalibClick({ clientX: t.clientX, clientY: t.clientY });
 }
 
 function handleModelUpload(e) {
