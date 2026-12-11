@@ -783,6 +783,32 @@ function restoreCam() {
     return true;
   } catch (e) { return false; }
 }
+
+/* URL parametrelerinden kamera açısı/zoom uygula (tasarım değişince sıfırlanmasın) */
+function applyCamParams() {
+  const yaw = qNum('camYaw', qNum('yaw', NaN));
+  const pitch = qNum('camPitch', qNum('pitch', NaN));
+  const dist = qNum('camZoom', qNum('zoom', NaN));
+  if (!Number.isFinite(yaw) || !Number.isFinite(pitch) || !Number.isFinite(dist) || dist <= 0) return false;
+  const { c } = modelCenter();
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  camera.position.set(
+    c.x + dist * cp * Math.sin(yaw),
+    c.y + dist * sp,
+    c.z + dist * cp * Math.cos(yaw)
+  );
+  controls.target.copy(c);
+  controls.update();
+  saveCam();
+  return true;
+}
+
+/* kamera her değişimde (sürükleme/zoom) kaydedilsin */
+let _saveCamTimer = null;
+controls.addEventListener('change', () => {
+  if (_saveCamTimer) return;
+  _saveCamTimer = setTimeout(() => { _saveCamTimer = null; saveCam(); }, 300);
+});
 controls.addEventListener('end', saveCam);
 
 const hemi = new THREE.HemisphereLight(0xc9dcf2, 0x141a22, 1.15);
@@ -1528,7 +1554,7 @@ function build() {
   updateLayerLabel();
   /* kullanıcının çevirdiği açı ve zoom korunur */
   if (packMode) { fitCamera(true); setView('top', false); }
-  else if (!restoreCam()) fitCamera(true);
+  else if (!applyCamParams() && !restoreCam()) fitCamera(true);
   renderData();
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;

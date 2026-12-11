@@ -1,6 +1,6 @@
 {
   "name": "krax-3d-studio",
-  "version": "2.19.6",
+  "version": "2.19.7",
   "private": true,
   "description": "KRAX 3D Studio — tabela harfi üretim stüdyosu (statik PWA)",
   "type": "commonjs",

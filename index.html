@@ -2031,8 +2031,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.6';
-const SW_CACHE = 'krax-3d-v68';
+const APP_VERSION = '2.19.7';
+const SW_CACHE = 'krax-3d-v69';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2600,6 +2600,24 @@ function jumpToStep(btn, id) {
 /* Gerçek 3B sahne: kanal3d.html aynı kutu içinde açılır */
 function glSceneUrl() {
   const d = getDesign();
+  // Mevcut 3B kamera açısı/zoom korunsun: sessionStorage'daki son kamera konumunu parametre olarak geç.
+  let _cy = '', _cp = '', _cz = '';
+  try {
+    const raw = sessionStorage.getItem('krax3d-cam');
+    if (raw) {
+      const v = JSON.parse(raw);
+      if (v && Array.isArray(v.p) && v.p.length === 3) {
+        const t = Array.isArray(v.t) ? v.t : [0, 0, 0];
+        const dx = v.p[0] - (t[0] || 0), dy = v.p[1] - (t[1] || 0), dz = v.p[2] - (t[2] || 0);
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist > 0) {
+          _cy = String(Math.atan2(dx, dz));
+          _cp = String(Math.asin(Math.max(-1, Math.min(1, dy / dist))));
+          _cz = String(dist);
+        }
+      }
+    }
+  } catch (e) {}
   const p = new URLSearchParams({
     text: d.text,
     width: String(Math.round(d.widthCm * 10)),
@@ -2660,6 +2678,9 @@ function glSceneUrl() {
     dims: appState.flags.dims ? '1' : '0',
     embed: '1'
   });
+  if (_cy) p.set('camYaw', _cy);
+  if (_cp) p.set('camPitch', _cp);
+  if (_cz) p.set('camZoom', _cz);
   return 'kanal3d.html?' + p.toString();
 }
 
