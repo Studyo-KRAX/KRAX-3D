@@ -1365,10 +1365,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
        BÖLÜM-MALIYET
   ======================================================================== -->
   <section id="tab-maliyet" class="tab-panel">
+    <div style="display:flex;align-items:center;gap:8px;margin:2px 0 10px;padding:0 4px;">
+      <span style="font-size:22px;font-weight:900;letter-spacing:.6px;color:var(--cyan);line-height:1;">Ases</span>
+    </div>
     <!-- KART 1: Özet Finansal Göstergeler -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">1</span> ASES Birim & Toplam Maliyet Özeti</div>
+        <div class="card-title"><span class="step-num">1</span> Birim & Toplam Maliyet Özeti</div>
         <select id="inpCurrency" style="width:auto;padding:5px 8px;font-size:12px;" onchange="recalcAll()">
           <option value="TRY">TRY (₺)</option>
           <option value="USD">USD ($)</option>
@@ -1410,17 +1413,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <div class="field">
           <label>Filament Tipi</label>
           <select id="inpFilament" onchange="onFilamentChanged()">
-            <option value="ASA">ASA UV (1.07 g/cm³)</option>
-            <option value="PETG">PETG Dış Mekan (1.27 g/cm³)</option>
-            <option value="PLA">PLA+ İç Mekan (1.24 g/cm³)</option>
-            <option value="ABSCF">ABS-CF Karbon (1.12 g/cm³)</option>
-            <option value="PAHTCF">PAHT-CF Mühendislik (1.22 g/cm³)</option>
-            <option value="PPSCF">PPS-CF10 Yat/Kimyasal (1.34 g/cm³)</option>
+            <option value="ASA">ASA UV Dayanımlı (1.07 g/cm³)</option>
           </select>
         </div>
         <div class="field">
           <label>Filament Fiyatı (₺/kg)</label>
-          <input type="number" id="inpFilPrice" inputmode="decimal" value="650" oninput="recalcAll()">
+          <input type="number" id="inpFilPrice" inputmode="decimal" value="700" oninput="onFilPriceInput()">
+          <button type="button" class="icon-btn" style="margin-top:4px;width:100%;" onclick="resetFilPrices()">Piyasa Fiyatına Dön</button>
         </div>
       </div>
       <div class="grid-3">
@@ -1436,6 +1435,14 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <label>Elektrik (₺/kWh)</label>
           <input type="number" id="inpKwhPrice" inputmode="decimal" step="0.1" value="4.2" oninput="recalcAll()">
         </div>
+      </div>
+      <div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="font-size:12.5px;font-weight:800;">Yazıcı Parkı <span id="printerCountLbl" style="color:var(--muted);font-weight:600;font-size:11px;">(1 yazıcı)</span></div>
+          <button type="button" class="icon-btn" onclick="addPrinter()">+ Yazıcı Ekle</button>
+        </div>
+        <div id="printerList"></div>
+        <div id="printerInfo" class="alert-box ok" style="margin-top:8px;">Yazıcı ekleyince iş parçalara bölünür. Her yazıcının gücü, amortismanı ve ek işçiliği maliyete girer.</div>
       </div>
       <div class="grid-3">
         <div class="field">
@@ -1542,7 +1549,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
     <div class="card">
       <div class="card-head">
         <div class="card-title"><span class="step-num">3</span> Fiyatlandırma, Kargo Desi & Vergi</div>
-        <span class="card-hint">ASES Çarpanları</span>
+        <span class="card-hint">Fiyat Çarpanları</span>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -1590,12 +1597,16 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div class="grid-2">
         <div class="field">
           <label>USD Kuru (₺)</label>
-          <input type="number" id="inpUsdRate" inputmode="decimal" step="0.1" value="35.5" oninput="recalcAll()">
+          <input type="number" id="inpUsdRate" inputmode="decimal" step="0.01" value="51.10" oninput="recalcAll()">
         </div>
         <div class="field">
           <label>EUR Kuru (₺)</label>
-          <input type="number" id="inpEurRate" inputmode="decimal" step="0.1" value="38.2" oninput="recalcAll()">
+          <input type="number" id="inpEurRate" inputmode="decimal" step="0.01" value="55.47" oninput="recalcAll()">
         </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
+        <span id="fxInfo" style="font-size:10.5px;color:var(--muted);line-height:1.4;">Kur yükleniyor…</span>
+        <button type="button" class="icon-btn" onclick="refreshFx(true)">Kuru Güncelle</button>
       </div>
 
       <div class="table-wrap">
@@ -1883,8 +1894,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.15.5';
-const SW_CACHE = 'krax-3d-v57';
+const APP_VERSION = '2.16.0';
+const SW_CACHE = 'krax-3d-v58';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1897,16 +1908,28 @@ const CALIB = {
   nestFactor: 1.45      // parça aralığı / nestleme payı
 };
 
+/* Piyasa ortalama fiyatlar (₺/kg). Kullanıcı değiştirince kalıcı olur. */
 const FILAMENTS = {
-  ASA:    { density: 1.07, price: 650,  name: 'ASA UV Dayanımlı' },
-  PETG:   { density: 1.27, price: 520,  name: 'PETG Dış Mekan' },
-  PLA:    { density: 1.24, price: 450,  name: 'PLA+ İç Mekan' },
+  ASA:    { density: 1.07, price: 700,  name: 'ASA UV Dayanımlı' },
+  PETG:   { density: 1.27, price: 540,  name: 'PETG Dış Mekan' },
+  PLA:    { density: 1.24, price: 580,  name: 'PLA İç Mekan' },
+  PLAP:   { density: 1.24, price: 620,  name: 'PLA+ İç Mekan' },
+  ABS:    { density: 1.04, price: 560,  name: 'ABS Genel Amaç' },
+  TPU:    { density: 1.21, price: 950,  name: 'TPU 95A Esnek' },
+  PLACF:  { density: 1.30, price: 1250, name: 'PLA-CF Karbon' },
   ABSCF:  { density: 1.12, price: 980,  name: 'ABS-CF Karbon' },
+  PETGCF: { density: 1.34, price: 1450, name: 'PETG-CF Karbon' },
+  PC:     { density: 1.21, price: 1500, name: 'PC Polikarbonat' },
   PAHTCF: { density: 1.22, price: 1650, name: 'PAHT-CF Mühendislik' },
+  HIPS:   { density: 1.04, price: 700,  name: 'HIPS Destek' },
+  PVA:    { density: 1.23, price: 1900, name: 'PVA Çözünür Destek' },
   PPSCF:  { density: 1.34, price: 2400, name: 'PPS-CF10 Yat/Endüstriyel' }
 };
+const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
+const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.16.0 — Maliyet sekmesi elden geçti: başlıkta yalnız “Ases” yazıyor, canlı döviz kuru (ECB) otomatik geliyor, filament listesi piyasa fiyatlarıyla genişledi ve fiyatlar elle değiştirilebiliyor, yazıcı parkı ile çoklu yazıcı ve her yazıcıya ek işçilik/amortisman girilebiliyor.',
   '2.15.5 — Üretim sekmesindeki düz tabla resmi kaldırıldı. Tabla, yasak bölge çerçevesi ve parçalar artık aynı 3B sahnede çiziliyor; tabla ölçüsü, kenar payı ve tabla döndürme 3B görünüme uygulanıyor.',
   '2.15.4 — Kasa Mimarisi altına değer alanları eklendi: arka kapak kalınlığı, destek tırnağı adedi, kanal derinliği ve geçme toleransı. Bu değerler 3B modelde anında uygulanıyor.',
   '2.15.3 — Ön izleme kısayolları alta taşındı. Gölge, oto döndür, baskı tablası, tabla ızgarası, kesit, izometrik, ön kesit, döndür ve gündüz kaldırıldı; Ön, Yan, Üst, Katman, LED, Ön kapak, Patlat ve Ölçü kaldı.',
@@ -3864,12 +3887,208 @@ function autoPackBed() {
 }
 
 /* --- ASES MALİYET MOTORU --- */
+/* --- CANLI DÖVİZ KURU (Frankfurter / ECB; anahtar gerekmez) --- */
+const FX_KEY = 'krax-fx-v1';
+let fxState = { usd: 0, eur: 0, date: '', ts: 0, live: false };
+
+function loadFxCache() {
+  try {
+    const o = JSON.parse(localStorage.getItem(FX_KEY) || '{}');
+    if (o.usd > 1 && o.eur > 1) fxState = Object.assign(fxState, o);
+  } catch (e) {}
+}
+
+function renderFxInfo() {
+  const el = $('fxInfo');
+  if (!el) return;
+  if (fxState.usd > 1) {
+    el.textContent = `${fxState.live ? 'Canlı kur' : 'Son kayıtlı kur'} · 1 $ = ${fxState.usd.toFixed(2)} ₺ · 1 € = ${fxState.eur.toFixed(2)} ₺` +
+      (fxState.date ? ` · ${fxState.date}` : '') + (fxState.live ? '' : ' · internet yoksa elle yazın');
+  } else {
+    el.textContent = 'Kur alınamadı. Aşağıdaki kutulara elle yazabilirsiniz.';
+  }
+}
+
+function applyFx() {
+  if (!(fxState.usd > 1)) { renderFxInfo(); return; }
+  const u = $('inpUsdRate'), e = $('inpEurRate');
+  if (u) u.value = fxState.usd.toFixed(2);
+  if (e) e.value = fxState.eur.toFixed(2);
+  renderFxInfo();
+  if (typeof recalcAll === 'function') recalcAll();
+}
+
+async function fetchFxRates() {
+  const sources = [
+    async () => {
+      const [u, e] = await Promise.all([
+        fetch('https://api.frankfurter.dev/v1/latest?from=USD&to=TRY', { cache: 'no-store' }).then(r => r.json()),
+        fetch('https://api.frankfurter.dev/v1/latest?from=EUR&to=TRY', { cache: 'no-store' }).then(r => r.json())
+      ]);
+      const usd = u && u.rates && u.rates.TRY;
+      const eur = e && e.rates && e.rates.TRY;
+      if (usd > 1 && eur > 1) return { usd, eur, date: (u && u.date) || '' };
+      throw new Error('rate yok');
+    },
+    async () => {
+      const j = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' }).then(r => r.json());
+      const usd = j && j.rates && j.rates.TRY;
+      const eurUnit = j && j.rates && j.rates.EUR;
+      if (usd > 1 && eurUnit > 0) return { usd, eur: usd / eurUnit, date: (j.time_last_update_utc || '').slice(5, 16) };
+      throw new Error('rate yok');
+    }
+  ];
+  for (const src of sources) {
+    try {
+      return await Promise.race([
+        src(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('zaman aşımı')), 6000))
+      ]);
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function refreshFx(force) {
+  const fresh = fxState.ts && (Date.now() - fxState.ts) < 6 * 3600 * 1000;
+  if (!force && fresh) { applyFx(); return; }
+  const r = await fetchFxRates();
+  if (r) {
+    fxState = { usd: r.usd, eur: r.eur, date: r.date, ts: Date.now(), live: true };
+    try { localStorage.setItem(FX_KEY, JSON.stringify(fxState)); } catch (err) {}
+  } else {
+    fxState.live = false;
+  }
+  applyFx();
+}
+
 function onFilamentChanged() {
-  const f = FILAMENTS[$('inpFilament').value] || FILAMENTS.ASA;
+  const key = $('inpFilament').value;
+  const f = FILAMENTS[key] || FILAMENTS.ASA;
   $('inpFilPrice').value = f.price;
+  renderFilamentOptions();
   appState.priceDate = new Date().toISOString();
   recalcAll();
   persistState();
+}
+
+/* Filament listesi ve fiyatları: piyasa ortalaması gelir, kullanıcı değiştirebilir */
+function loadFilPrices() {
+  try {
+    const o = JSON.parse(localStorage.getItem(FIL_KEY) || '{}');
+    Object.keys(o).forEach(k => {
+      if (FILAMENTS[k] && o[k] > 0) FILAMENTS[k].price = o[k];
+    });
+  } catch (e) {}
+}
+
+function saveFilPrices() {
+  const o = {};
+  Object.keys(FILAMENTS).forEach(k => { o[k] = FILAMENTS[k].price; });
+  try { localStorage.setItem(FIL_KEY, JSON.stringify(o)); } catch (e) {}
+}
+
+function renderFilamentOptions() {
+  const sel = $('inpFilament');
+  if (!sel) return;
+  const cur = sel.value || 'ASA';
+  sel.innerHTML = Object.keys(FILAMENTS).map(k => {
+    const f = FILAMENTS[k];
+    return `<option value="${k}">${esc(f.name)} · ${Math.round(f.price)} ₺/kg · ${f.density} g/cm³</option>`;
+  }).join('');
+  sel.value = FILAMENTS[cur] ? cur : 'ASA';
+}
+
+function onFilPriceInput() {
+  const key = $('inpFilament').value;
+  const v = numVal('inpFilPrice', 0);
+  if (FILAMENTS[key] && v > 0) { FILAMENTS[key].price = v; saveFilPrices(); renderFilamentOptions(); }
+  recalcAll();
+}
+
+/* --- YAZICI PARKI (çoklu yazıcı + ekstra maliyet etmenleri) --- */
+const PRINTER_KEY = 'krax-printers-v1';
+let printerPark = [];
+
+function loadPrinters() {
+  try {
+    const a = JSON.parse(localStorage.getItem(PRINTER_KEY) || '[]');
+    if (Array.isArray(a) && a.length) printerPark = a;
+  } catch (e) {}
+  if (!printerPark.length) printerPark = [{ profile: 'h2s', watt: 350, amort: 18, labor: 0 }];
+}
+
+function savePrinters() {
+  try { localStorage.setItem(PRINTER_KEY, JSON.stringify(printerPark)); } catch (e) {}
+}
+
+function renderPrinters() {
+  const box = $('printerList');
+  if (!box) return;
+  const opts = Object.entries(PRINTER_PROFILES).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+  box.innerHTML = printerPark.map((p, i) => `
+    <div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:11.5px;">Yazıcı ${i + 1}${i === 0 ? ' (ana)' : ''}</strong>
+        ${i > 0 ? `<button type="button" class="icon-btn" style="padding:2px 8px;" onclick="removePrinter(${i})">Kaldır</button>` : ''}
+      </div>
+      <div class="field"><label>Model</label><select data-i="${i}" onchange="setPrinterProfile(${i},this.value)">${opts}</select></div>
+      <div class="grid-3" style="margin-top:6px;">
+        <div class="field"><label>Güç (W)</label><input type="number" inputmode="numeric" value="${p.watt}" oninput="setPrinterNum(${i},'watt',this.value)"></div>
+        <div class="field"><label>Amort. (₺/sa)</label><input type="number" inputmode="decimal" value="${p.amort}" oninput="setPrinterNum(${i},'amort',this.value)"></div>
+        <div class="field"><label>Ek İşçilik (₺)</label><input type="number" inputmode="decimal" value="${p.labor || 0}" oninput="setPrinterNum(${i},'labor',this.value)"></div>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('select[data-i]').forEach(s => {
+    const p = printerPark[Number(s.dataset.i)];
+    s.value = p && PRINTER_PROFILES[p.profile] ? p.profile : 'custom';
+  });
+  const lbl = $('printerCountLbl');
+  if (lbl) lbl.textContent = `(${printerPark.length} yazıcı)`;
+}
+
+function setPrinterProfile(i, val) {
+  const p = printerPark[i];
+  if (!p) return;
+  p.profile = val;
+  const pr = PRINTER_PROFILES[val];
+  if (pr && pr.watt) p.watt = pr.watt;
+  savePrinters();
+  renderPrinters();
+  recalcAll();
+}
+
+function setPrinterNum(i, key, val) {
+  const p = printerPark[i];
+  if (!p) return;
+  p[key] = Number(String(val).replace(',', '.')) || 0;
+  savePrinters();
+  recalcAll();
+}
+
+function addPrinter() {
+  if (printerPark.length >= 8) { alert('En fazla 8 yazıcı eklenebilir.'); return; }
+  const base = printerPark[0] || { profile: 'h2s', watt: 350, amort: 18, labor: 0 };
+  printerPark.push({ profile: base.profile, watt: base.watt, amort: base.amort, labor: 0 });
+  savePrinters();
+  renderPrinters();
+  recalcAll();
+}
+
+function removePrinter(i) {
+  if (printerPark.length <= 1) return;
+  printerPark.splice(i, 1);
+  savePrinters();
+  renderPrinters();
+  recalcAll();
+}
+
+function resetFilPrices() {
+  Object.keys(FILAMENT_DEFAULTS).forEach(k => { FILAMENTS[k].price = FILAMENT_DEFAULTS[k].price; });
+  try { localStorage.removeItem(FIL_KEY); } catch (e) {}
+  $('inpFilPrice').value = FILAMENTS[$('inpFilament').value].price;
+  renderFilamentOptions();
+  recalcAll();
 }
 function setScenario(sc, btn) {
   appState.scenario = sc;
@@ -4022,6 +4241,13 @@ function recalcAll() {
   if (appState.scenario === 'qty3') qty = Math.max(3, qty * 3);
 
   const pWatt = numVal('inpPrinterWatt', 180);
+  /* yazıcı parkı: güç, amortisman ve ek işçilik toplamı */
+  const park = (typeof printerPark !== 'undefined' && printerPark.length) ? printerPark : [];
+  const parkN = Math.max(1, park.length);
+  const parkWatt = park.reduce((s, p) => s + (Number(p.watt) || 0), 0) || pWatt;
+  const parkAmort = park.reduce((s, p) => s + (Number(p.amort) || 0), 0);
+  const parkLabor = park.reduce((s, p) => s + (Number(p.labor) || 0), 0);
+  const parkHours = hoursSet / parkN;
   const oWatt = numVal('inpOvenWatt', 1200);
   const oHours = numVal('inpOvenHours', 0);
   const oBatch = Math.max(1, numVal('inpOvenBatch', 4));
@@ -4033,9 +4259,9 @@ function recalcAll() {
   const desiRate = numVal('inpDesiRate', 14);
 
   const cFil = ((netGramSet * (1 + waste / 100)) / 1000) * filKgPrice;
-  const cElec = ((pWatt * hoursSet) / 1000) * kwh;
+  const cElec = ((parkWatt * parkHours) / 1000) * kwh;
   const cOven = oHours > 0 ? (((oWatt * oHours) / 1000) * kwh) / oBatch : 0;
-  const cAmort = hoursSet * amort;
+  const cAmort = parkAmort * parkHours + parkLabor;
   /* Pleksi plaka: gerçek yüzey + fire; neon kanal tipinde ön pleksi yok */
   const hasPlexi = !ct.groove;
   const CAP_MATERIAL_FACTOR = { pleksi: 1, akrilik: 1.22, abs: 0.83, forex: 0.67, mdf: 0.44 };
@@ -4083,8 +4309,8 @@ function recalcAll() {
   const breakeven = Math.ceil(monthlyFixed / Math.max(1, (netSaleUnit - unitCommission) - (unitCost - cFixedShare)));
 
   const cur = $('inpCurrency').value;
-  const usd = numVal('inpUsdRate', 35.5);
-  const eur = numVal('inpEurRate', 38.2);
+  const usd = numVal('inpUsdRate', 51.1);
+  const eur = numVal('inpEurRate', 55.47);
   const fmt = v => cur === 'USD' ? '$' + (v / usd).toFixed(2) : (cur === 'EUR' ? '€' + (v / eur).toFixed(2) : Math.round(v).toLocaleString('tr-TR') + ' ₺');
 
   $('kpiUnitCost').textContent = fmt(unitCost);
@@ -4095,6 +4321,12 @@ function recalcAll() {
   $('kpiMargin').textContent = `%${marginPct.toFixed(1)} Net Marj`;
   $('kpiBreakeven').textContent = `${breakeven} Takım/Ay`;
   $('kpiDesi').textContent = `${desi} Desi (${fmt(cShip)})`;
+  const pInfo = $('printerInfo');
+  if (pInfo) {
+    pInfo.textContent = park.length > 1
+      ? `${parkN} yazıcı · parçalar bölünür, baskı ~${parkHours.toFixed(1)} sa · toplam güç ${Math.round(parkWatt)} W · amortisman ${parkAmort.toFixed(0)} ₺/sa.`
+      : `Tek yazıcı · güç ${Math.round(parkWatt)} W · amortisman ${parkAmort.toFixed(0)} ₺/sa. Yeni yazıcı ekleyince iş parçalara bölünür.`;
+  }
 
   const rows = [
     [`Filament + Fire (%${waste})`, cFil * qty],
@@ -4103,7 +4335,7 @@ function recalcAll() {
     ['LED Modül, Trafo & Kablo', ledCost * qty],
     ['İşçilik, Zımpara & Montaj', labor * qty],
     ['Yazıcı Elektrik + Etüv Tavlama', (cElec + cOven) * qty],
-    ['Amortisman & Sabit Gider Payı', (cAmort + cFixedShare) * qty],
+    ['Amortisman, Yazıcı Ek İşçiliği & Sabit Gider', (cAmort + cFixedShare) * qty],
     ['Kargo Desi & Paketleme', cShip * qty],
     ['Tasarım / NRE Hazırlık', nre]
   ];
@@ -5683,6 +5915,14 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
   initNewControls();
+  loadFilPrices();
+  renderFilamentOptions();
+  if ($('inpFilPrice')) $('inpFilPrice').value = FILAMENTS[$('inpFilament').value].price;
+  loadPrinters();
+  renderPrinters();
+  loadFxCache();
+  applyFx();
+  refreshFx(false);
   syncTopbarHeight();
   resizeCadCanvas();
   onDesignChanged();
