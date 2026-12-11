@@ -1021,6 +1021,10 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <label>Biçim Etkisi (%) <strong id="lblProfileEffect">100</strong></label>
               <input type="range" id="rngProfileEffect" min="0" max="100" value="100" oninput="syncProfileEffect(this.value)">
             </div>
+            <div class="field">
+              <label>Konik Açı (°) <strong id="lblConicAngle">40</strong></label>
+              <input type="range" id="rngConicAngle" min="0" max="60" value="40" oninput="syncConicAngle(this.value)">
+            </div>
           </div>
           <div class="grid-3">
             <div class="field">
@@ -2031,8 +2035,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.7';
-const SW_CACHE = 'krax-3d-v69';
+const APP_VERSION = '2.19.8';
+const SW_CACHE = 'krax-3d-v70';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2371,13 +2375,22 @@ const BODY_PROFILES = {
   conic:      { name: 'Konik Kademe', f: t => 0.80 + 0.20 * (1 - Math.abs(2 * t - 1)) },
   barrel:     { name: 'Fıçı', f: t => 0.85 + 0.15 * Math.sin(Math.PI * t) },
   slim:       { name: 'İnce Hat', f: t => 1 - 0.12 * Math.sin(Math.PI * t) },
-  doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) }
+  doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) },
+  conicAngle: { name: 'Konik (Açı Ayarlı)', f: t => 1 - 0.40 * t },
+  flange:     { name: 'Dış Filetolu (Flange)', f: t => (t < 0.18 ? 1.22 : 1) }
 };
 
 function profileScale(t, effect) {
   const el = $('inpBodyProfile');
-  const p = BODY_PROFILES[el ? el.value : 'flat'] || BODY_PROFILES.flat;
+  const key = el ? el.value : 'flat';
   const e = clamp(effect == null ? 100 : effect, 0, 100) / 100;
+  if (key === 'conicAngle') {
+    const ang = clamp(numVal('rngConicAngle', 40), 0, 60);
+    const coef = ang / 100;
+    const f = 1 - coef * clamp(t, 0, 1);
+    return 1 + (f - 1) * e;
+  }
+  const p = BODY_PROFILES[key] || BODY_PROFILES.flat;
   return 1 + (p.f(clamp(t, 0, 1)) - 1) * e;
 }
 /* Profil ortalaması: baskı gramı tahmini için */
@@ -2660,6 +2673,7 @@ function glSceneUrl() {
     cap: d.capStyle || 'duz',
     profile: d.profile || 'flat',
     profEff: String(d.profileEffect),
+    conicAng: String(d.conicAngle),
     pattern: d.pattern || 'none',
     patDepth: String(d.patternDepth),
     patScale: String(d.patternScale),
@@ -2821,6 +2835,7 @@ function handleSvgUpload(e) {
   const r = new FileReader();
   r.onload = ev => {
     const txt = String(ev.target.result || '');
+    try { sessionStorage.setItem('krax-svg-logo', txt); } catch (e) {}
     const m = txt.match(/<text[^>]*>([^<]+)<\/text>/i);
     if (m && m[1].trim()) $('inpText').value = m[1].trim().slice(0, 24);
     const pathCount = (txt.match(/<path/gi) || []).length;
@@ -2917,6 +2932,7 @@ function getDesign() {
     qty: Math.max(1, Math.round(numVal('inpQty', 1))),
     profile: $('inpBodyProfile') ? $('inpBodyProfile').value : 'flat',
     profileEffect: clamp(numVal('rngProfileEffect', 100), 0, 100),
+    conicAngle: clamp(numVal('rngConicAngle', 40), 0, 60),
     pattern: $('inpPattern') ? $('inpPattern').value : 'none',
     patternDepth: clamp(numVal('inpPatternDepth', 0.8), 0, 2.5),
     patternScale: clamp(numVal('inpPatternScale', 14), 4, 60),
@@ -2965,11 +2981,17 @@ function initNewControls() {
   renderCaseGrid();
   decorateStageToolbar();
   syncProfileEffect(numVal('rngProfileEffect', 100));
+  syncConicAngle(numVal('rngConicAngle', 40));
 }
 
 function syncProfileEffect(val) {
   const l = $('lblProfileEffect');
   if (l) l.textContent = Math.round(val) + '%';
+  onDesignChanged();
+}
+function syncConicAngle(val) {
+  const l = $('lblConicAngle');
+  if (l) l.textContent = Math.round(val) + '°';
   onDesignChanged();
 }
 
@@ -6294,7 +6316,7 @@ function saveUsers() {
 
 async function pullUsersFromSupabase() {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-  const url = appState.supaUrl, key = appState.supaKey;
+  const url = supaUrl(), key = supaKey();
   try {
     const res = await fetch(`${url}/rest/v1/krax_users?select=*`, { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } });
     if (!res.ok) return;
@@ -6333,7 +6355,7 @@ function pushUsersToSupabase() {
   if (_pushUsersTimer) clearTimeout(_pushUsersTimer);
   _pushUsersTimer = setTimeout(async () => {
     if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-    const url = appState.supaUrl, key = appState.supaKey;
+    const url = supaUrl(), key = supaKey();
     try {
       const body = KRAX_USERS.map(u => ({ user_id: u.id, full_name: u.name, role: u.role, settings: { pin: u.pin, email: u.email }, updated_at: new Date().toISOString() }));
       await fetch(`${url}/rest/v1/krax_users`, {
@@ -6347,7 +6369,7 @@ function pushUsersToSupabase() {
 
 function removeUserSupa(id) {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-  const url = appState.supaUrl, key = appState.supaKey;
+  const url = supaUrl(), key = supaKey();
   fetch(`${url}/rest/v1/krax_users?user_id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE', headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
   }).catch(() => {});
@@ -6579,9 +6601,9 @@ function saveUserSettings() {
   try { localStorage.setItem(userSettingsKey(activeUser.id), JSON.stringify(collectUserSettings())); } catch (e) {}
   if (typeof supaConfigured === 'function' && supaConfigured()) {
     const body = { user_id: activeUser.id, full_name: activeUser.name, role: activeUser.role, settings: collectUserSettings(), updated_at: new Date().toISOString() };
-    fetch(`${appState.supaUrl}/rest/v1/krax_users?on_conflict=user_id`, {
+    fetch(`${supaUrl()}/rest/v1/krax_users?on_conflict=user_id`, {
       method: 'POST',
-      headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      headers: { 'apikey': supaKey(), 'Authorization': 'Bearer ' + supaKey(), 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(body)
     }).catch(() => {});
   }
@@ -6682,7 +6704,7 @@ function dataUrlToBlob(dataUrl) {
 
 async function pushChatMessage(msg) {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-  const url = appState.supaUrl, key = appState.supaKey;
+  const url = supaUrl(), key = supaKey();
   let fileUrl = null;
   const fileName = msg.file ? msg.file.name : null;
   const fileType = msg.file ? msg.file.type : null;
@@ -6723,7 +6745,7 @@ async function pushChatMessage(msg) {
 
 async function pullChatFromSupabase() {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-  const url = appState.supaUrl, key = appState.supaKey;
+  const url = supaUrl(), key = supaKey();
   const uid = activeUser.id;
   try {
     const res = await fetch(`${url}/rest/v1/krax_chat?select=*&or=(from_user.eq.${encodeURIComponent(uid)},to_user.eq.${encodeURIComponent(uid)})&order=at.asc&limit=500`, {
@@ -6878,8 +6900,8 @@ function renderSettingsTab() {
   applyAppearance();
   renderChatTargets();
   updateChatUnread();
-  if ($('inpSupaUrl')) $('inpSupaUrl').value = appState.supaUrl || '';
-  if ($('inpSupaKey')) $('inpSupaKey').value = appState.supaKey || '';
+  if ($('inpSupaUrl')) $('inpSupaUrl').value = appState.supaUrl || SUPA_URL_DEFAULT;
+  if ($('inpSupaKey')) $('inpSupaKey').value = appState.supaKey || SUPA_KEY_DEFAULT;
   const ci = $('cacheInfo');
   if (ci) ci.textContent = `Sürüm ${APP_VERSION} · önbellek ${SW_CACHE}`;
 }
@@ -6894,8 +6916,11 @@ function renderVersionCard() {
 }
 
 /* --- SUPABASE (birleştiren senkronizasyon) --- */
+function supaUrl() { return (appState.supaUrl || SUPA_URL_DEFAULT).replace(/\/+$/, ''); }
+function supaKey() { return appState.supaKey || SUPA_KEY_DEFAULT; }
 function supaConfigured() {
-  return !!(appState.supaUrl && appState.supaKey);
+  const u = supaUrl(), k = supaKey();
+  return !!(u && k);
 }
 
 function saveSupaSettings() {
@@ -7101,8 +7126,8 @@ create policy krax_chat_files_all on storage.objects
 
 function supaFormValues() {
   return {
-    url: (($('inpSupaUrl') && $('inpSupaUrl').value.trim()) || appState.supaUrl || '').replace(/\/$/, ''),
-    key: (($('inpSupaKey') && $('inpSupaKey').value.trim()) || appState.supaKey || '')
+    url: (($('inpSupaUrl') && $('inpSupaUrl').value.trim()) || supaUrl() || '').replace(/\/$/, ''),
+    key: (($('inpSupaKey') && $('inpSupaKey').value.trim()) || supaKey() || '')
   };
 }
 
@@ -7159,15 +7184,15 @@ async function checkSupabaseTables() {
 }
 
 async function pushJobsToSupabase() {
-  if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
+  if (!supaConfigured()) { alert('Supabase URL ve Anon Key girin.'); return; }
   saveCurrentJob();
   try {
-    const res = await fetch(`${appState.supaUrl}/rest/v1/krax_jobs?on_conflict=job_id`, {
+    const res = await fetch(`${supaUrl()}/rest/v1/krax_jobs?on_conflict=job_id`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': appState.supaKey,
-        'Authorization': 'Bearer ' + appState.supaKey,
+        'apikey': supaKey(),
+        'Authorization': 'Bearer ' + supaKey(),
         'Prefer': 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify(appState.jobs.map(j => ({ job_id: j.id, title: j.title, client: j.client, status: j.status, payload: j.snap, updated_at: new Date().toISOString() })))
@@ -7177,10 +7202,10 @@ async function pushJobsToSupabase() {
   } catch (e) { alert('Bulut hatası: ' + e.message + '\nNot: jobs tablosunda id birincil anahtar olmalı.'); }
 }
 async function pullJobsFromSupabase() {
-  if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
+  if (!supaConfigured()) { alert('Supabase URL ve Anon Key girin.'); return; }
   try {
-    const res = await fetch(`${appState.supaUrl}/rest/v1/krax_jobs?select=*`, {
-      headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey }
+    const res = await fetch(`${supaUrl()}/rest/v1/krax_jobs?select=*`, {
+      headers: { 'apikey': supaKey(), 'Authorization': 'Bearer ' + supaKey() }
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const rows = await res.json();

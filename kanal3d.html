@@ -241,6 +241,10 @@
     <input id="profe" type="range" min="0" max="100" step="5" value="100">
   </div>
   <div class="field">
+    <label class="lbl" for="conicAng">Konik açı <b id="conicAngv">40 °</b></label>
+    <input id="conicAng" type="range" min="0" max="60" step="1" value="40">
+  </div>
+  <div class="field">
     <label class="lbl" for="pat">Desen</label>
     <select id="pat">
       <option value="none">Yok</option>
@@ -616,6 +620,7 @@ const P = {
   capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
   profileEffect: qNum('profEff', 100),
+  conicAngle: qNum('conicAng', 40),
   pattern: q.get('pattern') || 'none',
   patternDepth: qNum('patDepth', 0.8),
   patternScale: qNum('patScale', 14),
@@ -667,11 +672,19 @@ const BODY_PROFILES = {
   conic:      { name: 'Konik Kademe', f: t => 0.80 + 0.20 * (1 - Math.abs(2 * t - 1)) },
   barrel:     { name: 'Fıçı', f: t => 0.85 + 0.15 * Math.sin(Math.PI * t) },
   slim:       { name: 'İnce Hat', f: t => 1 - 0.12 * Math.sin(Math.PI * t) },
-  doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) }
+  doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) },
+  conicAngle: { name: 'Konik (Açı Ayarlı)', f: t => 1 - 0.40 * t },
+  flange:     { name: 'Dış Filetolu (Flange)', f: t => (t < 0.18 ? 1.22 : 1) }
 };
 function profileScale(t, effect) {
   const p = BODY_PROFILES[P.profile] || BODY_PROFILES.flat;
   const e = Math.max(0, Math.min(100, effect == null ? 100 : effect)) / 100;
+  if (P.profile === 'conicAngle') {
+    const ang = Math.max(0, Math.min(60, P.conicAngle == null ? 40 : P.conicAngle));
+    const coef = ang / 100;
+    const f = 1 - coef * Math.max(0, Math.min(1, t));
+    return 1 + (f - 1) * e;
+  }
   return 1 + (p.f(Math.max(0, Math.min(1, t))) - 1) * e;
 }
 function scalePoints(pts, s) {
@@ -2200,6 +2213,7 @@ expEl.addEventListener('input', () => {
 $('#txt').addEventListener('input', e => {
   P.text = e.target.value.toUpperCase();
   sourceIsSvg = false;
+  try { sessionStorage.removeItem('krax-svg-logo'); } catch (err) {}
   $('#srcInfo').textContent = 'Kaynak: metin';
   items = textItems(P.text.trim() || 'KRAX');
   build();
@@ -2210,7 +2224,9 @@ $('#svgFile').addEventListener('change', e => {
   if (!f) return;
   const r = new FileReader();
   r.onload = ev => {
-    const list = svgItems(String(ev.target.result || ''));
+    const txt = String(ev.target.result || '');
+    try { sessionStorage.setItem('krax-svg-logo', txt); } catch (err) {}
+    const list = svgItems(txt);
     if (!list.length) { $('#err').textContent = 'SVG içinde çizim yolu bulunamadı.'; return; }
     $('#err').textContent = '';
     items = list;
@@ -2222,6 +2238,7 @@ $('#svgFile').addEventListener('change', e => {
 });
 
 $('#btnText').addEventListener('click', () => {
+  try { sessionStorage.removeItem('krax-svg-logo'); } catch (err) {}
   items = textItems(P.text.trim() || 'KRAX');
   sourceIsSvg = false;
   $('#srcInfo').textContent = 'Kaynak: metin';
@@ -2251,6 +2268,7 @@ Object.keys(BODY_PROFILES).forEach(k => {
 profSel.value = P.profile || 'flat';
 profSel.addEventListener('change', e => { P.profile = e.target.value; build(); });
 bindRange('profe', 'profileEffect', v => v + ' %');
+bindRange('conicAng', 'conicAngle', v => v + ' °');
 
 const patSel = $('#pat');
 patSel.value = P.pattern || 'none';
@@ -2616,7 +2634,15 @@ async function loadFont(name) {
 
 loadFont(P.font).then(f => {
   font = f;
-  items = textItems(P.text.trim() || 'KRAX');
+  let svgRaw = null;
+  try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (err) { svgRaw = null; }
+  if (svgRaw) {
+    const list = svgItems(svgRaw);
+    if (list.length) { items = list; sourceIsSvg = true; $('#srcInfo').textContent = 'Kaynak: SVG logo'; }
+    else items = textItems(P.text.trim() || 'KRAX');
+  } else {
+    items = textItems(P.text.trim() || 'KRAX');
+  }
   build();
 }).catch(() => {
   $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
