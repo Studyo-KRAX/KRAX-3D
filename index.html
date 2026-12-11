@@ -1207,13 +1207,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <input type="number" id="inpCustomBed" inputmode="numeric" min="0" max="600" value="0" oninput="recalcAll();drawOrcaBed()" placeholder="0 = seçili profil">
         </div>
         <label class="switch-row"><span>Tabla Döndürme</span><input type="checkbox" id="inpBedRotate" onchange="recalcAll();drawOrcaBed()"><i class="switch-ui"></i></label>
-        <label class="switch-row"><span>Oto Yerleşim</span><input type="checkbox" id="inpAutoPack" checked onchange="recalcAll();drawOrcaBed()"><i class="switch-ui"></i></label>
+        <label class="switch-row"><span>Oto Yerleşim</span><input type="checkbox" id="inpAutoPack" checked onchange="recalcAll();drawOrcaBed();reloadProdScene()"><i class="switch-ui"></i></label>
       </div>
 
       <div class="grid-3">
         <div class="field">
           <label>Birleştirme Tipi</label>
-          <select id="inpJointType" onchange="recalcAll()">
+          <select id="inpJointType" onchange="recalcAll();reloadProdScene()">
             <option value="dovetail">Kırlangıç Geçme + Pim</option>
             <option value="pin">Silindirik Pim (4mm)</option>
             <option value="lap">Bindirme Kanallı</option>
@@ -1221,7 +1221,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
         <div class="field">
           <label>Baskı Sırası</label>
-          <select id="inpPrintOrder" onchange="recalcAll()">
+          <select id="inpPrintOrder" onchange="recalcAll();reloadProdScene()">
             <option value="layer">Katman Katman</option>
             <option value="object">Nesne Nesne (Ayrı)</option>
           </select>
@@ -1894,8 +1894,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.16.0';
-const SW_CACHE = 'krax-3d-v58';
+const APP_VERSION = '2.17.0';
+const SW_CACHE = 'krax-3d-v59';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1929,6 +1929,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.17.0 — Üretim sekmesindeki 3B görünüm artık parçaları tablaya seriyor: oto yerleşim açıkken harfler yatık ve ızgara düzeninde tablaya oturuyor, yasak bölge çerçevesi ve tabla ölçüsü görünüyor. Birleştirme tipi (kırlangıç/pim) parça kenarında işaretleniyor; baskı sırası “nesne nesne” seçilince parçalara sıra numarası yazılıyor.',
   '2.16.0 — Maliyet sekmesi elden geçti: başlıkta yalnız “Ases” yazıyor, canlı döviz kuru (ECB) otomatik geliyor, filament listesi piyasa fiyatlarıyla genişledi ve fiyatlar elle değiştirilebiliyor, yazıcı parkı ile çoklu yazıcı ve her yazıcıya ek işçilik/amortisman girilebiliyor.',
   '2.15.5 — Üretim sekmesindeki düz tabla resmi kaldırıldı. Tabla, yasak bölge çerçevesi ve parçalar artık aynı 3B sahnede çiziliyor; tabla ölçüsü, kenar payı ve tabla döndürme 3B görünüme uygulanıyor.',
   '2.15.4 — Kasa Mimarisi altına değer alanları eklendi: arka kapak kalınlığı, destek tırnağı adedi, kanal derinliği ve geçme toleransı. Bu değerler 3B modelde anında uygulanıyor.',
@@ -2062,6 +2063,13 @@ function dockPreview(tabId) {
     _previewHome.insertBefore(card, _previewHome.firstChild);
     card.classList.remove('in-prod');
   }
+}
+
+/* Üretim sekmesinde 3B sahneyi yeniler (tabla/yerleşim ayarları değişince) */
+function reloadProdScene() {
+  if (document.body.dataset.tab !== 'tab-uretim') return;
+  const fr = $('glFrame'), box = $('stageBox');
+  if (fr && box && box.classList.contains('gl')) fr.src = glSceneUrl();
 }
 
 function switchTab(tabId, btn) {
@@ -2476,6 +2484,8 @@ function glSceneUrl() {
     bedSize: String(numVal('inpCustomBed', 0) > 0 ? numVal('inpCustomBed', 0) : numVal('inpBedSize', 320)),
     keepout: String(numVal('inpKeepout', 10)),
     bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? '1' : '0',
+    pack: ($('inpAutoPack') && $('inpAutoPack').checked) ? '1' : '0',
+    order: $('inpPrintOrder') ? $('inpPrintOrder').value : 'layer',
     backMm: String(d.caseBackMm),
     supports: String(d.caseSupports),
     channel: String(d.caseChannelMm),

@@ -595,6 +595,8 @@ const P = {
   caseSupports: qNum('supports', -1),
   caseChannel: qNum('channel', -1),
   bedOn: q.get('bed') === '1',
+  pack: q.get('pack') === '1',
+  order: q.get('order') || 'layer',
   bedSize: qNum('bedSize', 320),
   keepout: qNum('keepout', 10),
   bedRot: q.get('bedRot') === '1',
@@ -975,7 +977,7 @@ function clearParts() {
 function solid(shape, dx, depthMm, zMm, mat, target) {
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 12, steps: 1 });
   geo.scale(scaleUM, scaleUM, depthMm);
-  geo.translate(dx * scaleUM, -y0Units * scaleUM, zMm);
+  geo.translate((dx + curOX) * scaleUM, (-y0Units + curOY) * scaleUM, zMm);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -984,6 +986,9 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
 }
 
 let y0Units = 0;
+/* tabla yerleşimi: parça başına kaydırma (font birimi) */
+let curOX = 0, curOY = 0;
+let packMode = false;
 
 /* ışık parçaları gölge yazmaz */
 function noShadow(mesh) {
@@ -1288,7 +1293,18 @@ function build() {
   const bodyH = Math.max(4, P.depth - baseT - capT);
   const rim = Math.min(P.tooth, P.depth * 0.25);
 
-  for (const it of items) {
+  /* üretim sekmesi + oto yerleşim: parçalar tablaya serilir */
+  packMode = !!(P.bedOn && P.pack);
+  let packScale = 1;
+  const packMarks = [];
+  if (packMode) {
+    packScale = layoutOnBed(packMarks);
+  }
+
+  for (let _i = 0; _i < items.length; _i++) {
+    const it = items[_i];
+    curOX = it._ox || 0;
+    curOY = it._oy || 0;
     if (!it._origHoles) it._origHoles = (it.shape.holes || []).slice();
     if (P.holes) {
       it.shape.holes = it._origHoles.slice();
@@ -1438,6 +1454,18 @@ function build() {
   }
   renderExtras(modelW, modelH, P.depth, baseT, bodyH, wallU, items, box);
 
+  if (packMode) {
+    /* harfler yatık ve tablaya yerleşmiş görünür */
+    root.scale.set(packScale, packScale, packScale);
+    root.rotation.x = -Math.PI / 2;
+    root.position.set(0, 0, 0);
+    renderPackMarks(packMarks);
+  } else {
+    clearGroup(layoutGrp);
+    root.scale.y = 1;
+    root.scale.z = 1;
+  }
+
   /* desen: kapak malzemesine bump haritası */
   if (P.pattern && P.pattern !== 'none') {
     if (!MAT.cap.bumpMap) {
@@ -1469,10 +1497,13 @@ function build() {
   buildStage();
   updateLayerLabel();
   /* kullanıcının çevirdiği açı ve zoom korunur */
-  if (!restoreCam()) fitCamera(true);
+  if (packMode) { fitCamera(true); setView('top', false); }
+  else if (!restoreCam()) fitCamera(true);
   renderData();
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
+  if (packMode) $('#dimInfo').textContent += ` · Yerleşim: ${items.length} parça · ölçek %${Math.round(packScale * 100)}`;
+
 }
 
 function countTris() {
@@ -1509,12 +1540,21 @@ function applyVisibility() {
   extras.caseAdd.visible = P.show.body;
   extras.screws.visible = P.show.cap;
   extras.led.visible = P.show.cap && viewState.ledOn && P.ledType !== 'none';
+  if (packMode) {
+    ['feet', 'belt', 'mount', 'caseAdd', 'screws', 'led'].forEach(k => { extras[k].visible = false; });
+  }
   for (const b of document.querySelectorAll('[data-part]')) {
     b.classList.toggle('on', !!P.show[b.dataset.part]);
   }
 }
 
 function applyLayFlat() {
+  if (packMode) {
+    root.rotation.x = -Math.PI / 2;
+    const btnP = document.getElementById('btnLay');
+    if (btnP) btnP.classList.remove('on');
+    return;
+  }
   root.rotation.x = viewState.layFlat ? -Math.PI / 2 : 0;
   controls.maxPolarAngle = viewState.layFlat ? Math.PI : Math.PI * 0.53;
   const btn = document.getElementById('btnLay');
@@ -1585,6 +1625,8 @@ function updateLayerLabel() {
 const plateGrp = new THREE.Group();
 const dimsGrp = new THREE.Group();
 scene.add(plateGrp, dimsGrp);
+const layoutGrp = new THREE.Group();
+root.add(layoutGrp);
 
 function makeLabel(text) {
   const pad = 14;
@@ -1621,11 +1663,67 @@ function clearGroup(grp) {
   }
 }
 
+/* --- parçaları tablaya yerleştirir (üretim görünümü) --- */
+function layoutOnBed(marks) {
+  const N = items.length;
+  if (!N) return 1;
+  const bed = Math.max(80, Math.min(600, P.bedSize));
+  const kp = Math.max(0, Math.min(40, P.keepout));
+  const usable = Math.max(40, bed - kp * 2);
+  const cols = Math.max(1, Math.ceil(Math.sqrt(N)));
+  const rows = Math.ceil(N / cols);
+  const cellW = usable / cols, cellH = usable / rows;
+  const info = items.map(it => {
+    const pts = it.shape.getPoints(6);
+    let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
+    pts.forEach(p => { mnX = Math.min(mnX, p.x); mxX = Math.max(mxX, p.x); mnY = Math.min(mnY, p.y); mxY = Math.max(mxY, p.y); });
+    return { cx: (mnX + mxX) / 2, cy: (mnY + mxY) / 2, w: (mxX - mnX) * scaleUM, h: (mxY - mnY) * scaleUM };
+  });
+  let s = 1;
+  info.forEach(o => { s = Math.min(s, (cellW * 0.78) / Math.max(1, o.w), (cellH * 0.78) / Math.max(1, o.h)); });
+  s = Math.max(0.05, Math.min(1, s));
+
+  items.forEach((it, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const tx = (col + 0.5) * cellW - usable / 2;
+    const ty = (row + 0.5) * cellH - usable / 2;
+    const o = info[i];
+    it._ox = tx / (s * scaleUM) - it.dx - o.cx;
+    it._oy = -ty / (s * scaleUM) + y0Units - o.cy;
+    marks.push({ i, x: tx / s, y: -ty / s, hw: (o.w * 0.5) / s, next: i < N - 1 });
+  });
+  return s;
+}
+
+/* birleşim parçaları ve baskı sırası numaraları */
+function renderPackMarks(marks) {
+  clearGroup(layoutGrp);
+  const jt = P.jointType || 'dovetail';
+  const jmat = new THREE.MeshStandardMaterial({ color: 0xffb066, metalness: 0.4, roughness: 0.45 });
+  marks.forEach(m => {
+    if (m.next) {
+      const g = jt === 'pin'
+        ? new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 20, 14), jmat)
+        : new THREE.Mesh(new THREE.BoxGeometry(7, 12, 18), jmat);
+      if (jt === 'pin') g.rotation.x = Math.PI / 2;
+      g.position.set(m.x + (m.hw || 0) + 8, m.y, P.depth + 3);
+      g.castShadow = true;
+      layoutGrp.add(g);
+    }
+    if (P.order === 'object') {
+      const lb = makeLabel(String(m.i + 1));
+      lb.position.set(m.x, m.y, P.depth + 45);
+      lb.scale.multiplyScalar(0.6);
+      layoutGrp.add(lb);
+    }
+  });
+}
+
 function buildStage() {
   clearGroup(plateGrp);
   clearGroup(dimsGrp);
-  plateGrp.visible = !!P.plate || !!P.bedOn;
-  dimsGrp.visible = !!P.dimsOn;
+  plateGrp.visible = !!P.bedOn || (!packMode && !!P.plate);
+  dimsGrp.visible = !!P.dimsOn && !packMode;
   /* ölçüler yalnız harflerden alınır (ayak/kayış hariç) */
   let bb = new THREE.Box3().setFromObject(parts.body);
   if (bb.isEmpty()) bb = new THREE.Box3().setFromObject(root);
@@ -1706,16 +1804,19 @@ const VIEW_DIRS = {
   top: [0, 1, 0.001], bottom: [0, -0.001, 1], iso: [0.62, 0.5, 0.92]
 };
 
-function setView(name) {
+function setView(name, save) {
   const dir = VIEW_DIRS[name] || VIEW_DIRS.iso;
   const { c } = modelCenter();
   const dist = Math.max(camera.position.distanceTo(controls.target), 200);
   const v = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize().multiplyScalar(dist);
   camera.position.copy(c).add(v);
-  controls.target.copy(c);
+    controls.target.copy(c);
   controls.update();
-  saveCam();
+  if (save !== false) saveCam();
 }
+
+
+
 
 function updateCubeTilt() {
   const cube = document.getElementById('vcube');
