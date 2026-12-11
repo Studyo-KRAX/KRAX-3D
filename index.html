@@ -6885,14 +6885,14 @@ function saveSupaSettings() {
 }
 
 /* --- SUPABASE ATÖLYE BAĞLANTISI (user_profiles, operator_messages, atolye-dosyalar) --- */
-const SUPA_URL_DEFAULT = 'BURAYA_PROJECT_URL_YAPISTIR';
-const SUPA_KEY_DEFAULT = 'BURAYA_ANON_KEY_YAPISTIR';
+const SUPA_URL_DEFAULT = 'https://ryfbttqqdtvvsljrhqfy.supabase.co';
+const SUPA_KEY_DEFAULT = 'sb_publishable__AusHPXo_XRBikzekY4_DA_RCXAMWL2';
 
 function atolyeSupaUrl() { return (appState.supaUrl || SUPA_URL_DEFAULT).replace(/\/+$/, ''); }
 function atolyeSupaKey() { return appState.supaKey || SUPA_KEY_DEFAULT; }
 function atolyeSupaConfigured() {
   const u = atolyeSupaUrl(), k = atolyeSupaKey();
-  return !!(u && k) && u !== SUPA_URL_DEFAULT && k !== SUPA_KEY_DEFAULT;
+  return !!(u && k);
 }
 
 async function atolyeSupaFetch(path, opts) {
