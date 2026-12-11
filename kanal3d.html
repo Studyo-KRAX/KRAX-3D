@@ -723,6 +723,7 @@ function makePatternTexture(pattern, scaleMm) {
 /* ---------- sahne ---------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -993,6 +994,7 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.userData.item = curItem;
   target.add(mesh);
   return mesh;
 }
@@ -1000,6 +1002,7 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
 let y0Units = 0;
 /* tabla yerleşimi: parça başına kaydırma (font birimi) */
 let curOX = 0, curOY = 0;
+let curItem = 0;
 let packMode = false;
 
 /* ışık parçaları gölge yazmaz */
@@ -1307,16 +1310,15 @@ function build() {
 
   /* üretim sekmesi + oto yerleşim: parçalar tablaya serilir */
   packMode = !!(P.bedOn && P.pack);
-  let packScale = 1;
-  const packMarks = [];
-  if (packMode) {
-    packScale = layoutOnBed(packMarks);
-  }
+  let plateLayout = null;
+  const sxPack = Math.max(0.05, Math.min(20, sx));
+  if (packMode) plateLayout = planPlates(sxPack);
 
   for (let _i = 0; _i < items.length; _i++) {
     const it = items[_i];
-    curOX = it._ox || 0;
-    curOY = it._oy || 0;
+    curItem = _i;
+    curOX = 0;
+    curOY = 0;
     if (!it._origHoles) it._origHoles = (it.shape.holes || []).slice();
     if (P.holes) {
       it.shape.holes = it._origHoles.slice();
@@ -1467,13 +1469,14 @@ function build() {
   renderExtras(modelW, modelH, P.depth, baseT, bodyH, wallU, items, box);
 
   if (packMode) {
-    /* harfler yatık ve tablaya yerleşmiş görünür */
-    root.scale.set(packScale, packScale, packScale);
+    /* gerçek ölçüde parçalar tablalara serilir */
+    root.scale.set(sxPack, 1, 1);
     root.rotation.x = -Math.PI / 2;
     root.position.set(0, 0, 0);
-    renderPackMarks(packMarks);
+    renderPlates(plateLayout);
   } else {
     clearGroup(layoutGrp);
+    clearGroup(bedGrp);
     root.scale.y = 1;
     root.scale.z = 1;
   }
@@ -1514,7 +1517,7 @@ function build() {
   renderData();
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
-  if (packMode) $('#dimInfo').textContent += ` · Yerleşim: ${items.length} parça · ölçek %${Math.round(packScale * 100)}`;
+  if (packMode && plateLayout) $('#dimInfo').textContent += ` · ${plateLayout.parts.length} parça · ${plateLayout.plates} plaka`;
 
 }
 
@@ -1554,6 +1557,9 @@ function applyVisibility() {
   extras.led.visible = P.show.cap && viewState.ledOn && P.ledType !== 'none';
   if (packMode) {
     ['feet', 'belt', 'mount', 'caseAdd', 'screws', 'led'].forEach(k => { extras[k].visible = false; });
+    parts.base.visible = false;
+    parts.body.visible = false;
+    parts.cap.visible = false;
   }
   for (const b of document.querySelectorAll('[data-part]')) {
     b.classList.toggle('on', !!P.show[b.dataset.part]);
@@ -1604,7 +1610,7 @@ function applyClipping() {
     planes.push(new THREE.Plane(new THREE.Vector3(0, 0, -1), zcut));
   }
   scene.traverse(o => {
-    if (o.isMesh && o.material) {
+    if (o.isMesh && o.material && !o.userData.strip) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach(m => { m.clippingPlanes = planes.length ? planes : null; m.needsUpdate = true; });
     }
@@ -1639,6 +1645,8 @@ const dimsGrp = new THREE.Group();
 scene.add(plateGrp, dimsGrp);
 const layoutGrp = new THREE.Group();
 root.add(layoutGrp);
+const bedGrp = new THREE.Group();
+scene.add(bedGrp);
 
 function makeLabel(text) {
   const pad = 14;
@@ -1675,58 +1683,134 @@ function clearGroup(grp) {
   }
 }
 
-/* --- parçaları tablaya yerleştirir (üretim görünümü) --- */
-function layoutOnBed(marks) {
-  const N = items.length;
-  if (!N) return 1;
+/* --- gerçek ölçüde parçalara bölme ve tablalara yerleştirme --- */
+function planPlates(sx) {
   const bed = Math.max(80, Math.min(600, P.bedSize));
   const kp = Math.max(0, Math.min(40, P.keepout));
   const usable = Math.max(40, bed - kp * 2);
-  const cols = Math.max(1, Math.ceil(Math.sqrt(N)));
-  const rows = Math.ceil(N / cols);
-  const cellW = usable / cols, cellH = usable / rows;
+  const gap = 6;
   const info = items.map(it => {
     const pts = it.shape.getPoints(6);
     let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
     pts.forEach(p => { mnX = Math.min(mnX, p.x); mxX = Math.max(mxX, p.x); mnY = Math.min(mnY, p.y); mxY = Math.max(mxY, p.y); });
-    return { cx: (mnX + mxX) / 2, cy: (mnY + mxY) / 2, w: (mxX - mnX) * scaleUM, h: (mxY - mnY) * scaleUM };
+    const dx = it.dx || 0;
+    return {
+      mnX: (dx + mnX) * scaleUM * sx, mxX: (dx + mxX) * scaleUM * sx,
+      mnY: (mnY - y0Units) * scaleUM, mxY: (mxY - y0Units) * scaleUM
+    };
   });
-  let s = 1;
-  info.forEach(o => { s = Math.min(s, (cellW * 0.78) / Math.max(1, o.w), (cellH * 0.78) / Math.max(1, o.h)); });
-  s = Math.max(0.05, Math.min(1, s));
-
-  items.forEach((it, i) => {
-    const col = i % cols, row = Math.floor(i / cols);
-    const tx = (col + 0.5) * cellW - usable / 2;
-    const ty = (row + 0.5) * cellH - usable / 2;
-    const o = info[i];
-    it._ox = tx / (s * scaleUM) - it.dx - o.cx;
-    it._oy = -ty / (s * scaleUM) + y0Units - o.cy;
-    marks.push({ i, x: tx / s, y: -ty / s, hw: (o.w * 0.5) / s, next: i < N - 1 });
+  const parts = [];
+  info.forEach((o, i) => {
+    const w = Math.max(1, o.mxX - o.mnX), h = Math.max(1, o.mxY - o.mnY);
+    const nx = Math.max(1, Math.ceil(w / usable));
+    const ny = Math.max(1, Math.ceil(h / usable));
+    const pw = w / nx, ph = h / ny;
+    for (let iy = 0; iy < ny; iy++) {
+      for (let ix = 0; ix < nx; ix++) {
+        parts.push({
+          item: i, ix, iy, nx, ny, w: pw, h: ph,
+          cx: o.mnX + pw * (ix + 0.5),
+          cy: o.mnY + ph * (iy + 0.5)
+        });
+      }
+    }
   });
-  return s;
+  let plate = 0, x = 0, z = 0, rowH = 0;
+  parts.forEach(p => {
+    if (x + p.w > usable + 0.01) { x = 0; z += rowH + gap; rowH = 0; }
+    if (z + p.h > usable + 0.01) { plate++; x = 0; z = 0; rowH = 0; }
+    p.plate = plate;
+    p.slotX = -usable / 2 + x + p.w / 2;
+    p.slotZ = -usable / 2 + z + p.h / 2;
+    x += p.w + gap;
+    rowH = Math.max(rowH, p.h);
+  });
+  const plates = plate + 1;
+  /* her tablada parçalar ortalanır */
+  for (let pi = 0; pi < plates; pi++) {
+    const ps = parts.filter(p => p.plate === pi);
+    if (!ps.length) continue;
+    const mnX = Math.min(...ps.map(p => p.slotX - p.w / 2));
+    const mxX = Math.max(...ps.map(p => p.slotX + p.w / 2));
+    const mnZ = Math.min(...ps.map(p => p.slotZ - p.h / 2));
+    const mxZ = Math.max(...ps.map(p => p.slotZ + p.h / 2));
+    const dxc = -(mnX + mxX) / 2, dzc = -(mnZ + mxZ) / 2;
+    ps.forEach(p => { p.slotX += dxc; p.slotZ += dzc; });
+  }
+  const cols = Math.max(1, Math.ceil(Math.sqrt(plates)));
+  const rows = Math.ceil(plates / cols);
+  const step = bed + 80;
+  const totalW = cols * bed + (cols - 1) * 80;
+  const totalD = rows * bed + (rows - 1) * 80;
+  const platePos = [];
+  for (let i = 0; i < plates; i++) {
+    const c = i % cols, r = Math.floor(i / cols);
+    platePos.push({ x: (c - (cols - 1) / 2) * step, z: (r - (rows - 1) / 2) * step });
+  }
+  parts.forEach(p => {
+    p.plateX = platePos[p.plate].x;
+    p.plateZ = platePos[p.plate].z;
+  });
+  return { parts, plates, bed, kp, usable, totalW, totalD, platePos, sx };
 }
 
-/* birleşim parçaları ve baskı sırası numaraları */
-function renderPackMarks(marks) {
+function renderPlates(layout) {
   clearGroup(layoutGrp);
-  const jt = P.jointType || 'dovetail';
-  const jmat = new THREE.MeshStandardMaterial({ color: 0xffb066, metalness: 0.4, roughness: 0.45 });
-  marks.forEach(m => {
-    if (m.next) {
-      const g = jt === 'pin'
-        ? new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 20, 14), jmat)
-        : new THREE.Mesh(new THREE.BoxGeometry(7, 12, 18), jmat);
-      if (jt === 'pin') g.rotation.x = Math.PI / 2;
-      g.position.set(m.x + (m.hw || 0) + 8, m.y, P.depth + 3);
-      g.castShadow = true;
-      layoutGrp.add(g);
-    }
+  clearGroup(bedGrp);
+  if (!layout) return;
+  const bed = layout.bed, kp = layout.kp;
+  const bedMat = new THREE.MeshStandardMaterial({ color: 0x1b2431, roughness: 0.85, metalness: 0.15 });
+  for (let i = 0; i < layout.plates; i++) {
+    const px = layout.platePos[i].x, pz = layout.platePos[i].z;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, 8, bed), bedMat);
+    plate.position.set(px, -4, pz);
+    plate.receiveShadow = true;
+    bedGrp.add(plate);
+    const gh = new THREE.GridHelper(bed, Math.max(4, Math.round(bed / 32)), 0x2a4054, 0x1b2a38);
+    gh.position.set(px, 0.4, pz);
+    bedGrp.add(gh);
+    const frame = [[-bed / 2 + kp, -bed / 2 + kp], [bed / 2 - kp, -bed / 2 + kp], [bed / 2 - kp, bed / 2 - kp], [-bed / 2 + kp, bed / 2 - kp], [-bed / 2 + kp, -bed / 2 + kp]]
+      .map(([x, z]) => new THREE.Vector3(px + x, 0.7, pz + z));
+    bedGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(frame), new THREE.LineBasicMaterial({ color: 0xff5252 })));
+    const lb = makeLabel(`Plaka ${i + 1}/${layout.plates}`);
+    lb.position.set(px, 8, pz + bed / 2 + 30);
+    lb.scale.multiplyScalar(0.85);
+    bedGrp.add(lb);
+  }
+  const srcGroups = [parts.base, parts.body, parts.cap];
+  layout.parts.forEach((p, idx) => {
+    const wx = p.plateX + p.slotX, wz = p.plateZ + p.slotZ;
+    const shiftX = (wx - p.cx) / (layout.sx || 1);
+    const shiftY = -wz - p.cy;
+    const x0 = wx - p.w / 2, x1 = wx + p.w / 2;
+    const z0 = wz - p.h / 2, z1 = wz + p.h / 2;
+    const planes = [
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0),
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1),
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), -z0),
+      new THREE.Plane(new THREE.Vector3(0, 0, -1), z1)
+    ];
+    srcGroups.forEach(grp => {
+      grp.children.forEach(m => {
+        if (m.userData.item !== p.item) return;
+        const mat = m.material.clone();
+        mat.clippingPlanes = planes;
+        mat.clipShadows = true;
+        const c = new THREE.Mesh(m.geometry, mat);
+        c.position.copy(m.position);
+        c.position.x += shiftX;
+        c.position.y += shiftY;
+        c.castShadow = true;
+        c.receiveShadow = true;
+        c.userData.strip = true;
+        layoutGrp.add(c);
+      });
+    });
     if (P.order === 'object') {
-      const lb = makeLabel(String(m.i + 1));
-      lb.position.set(m.x, m.y, P.depth + 45);
-      lb.scale.multiplyScalar(0.6);
-      layoutGrp.add(lb);
+      const num = makeLabel(String(idx + 1));
+      num.position.set(wx / (layout.sx || 1), -wz, 45);
+      num.scale.multiplyScalar(0.5);
+      layoutGrp.add(num);
     }
   });
 }
@@ -1734,7 +1818,7 @@ function renderPackMarks(marks) {
 function buildStage() {
   clearGroup(plateGrp);
   clearGroup(dimsGrp);
-  plateGrp.visible = !!P.bedOn || (!packMode && !!P.plate);
+  plateGrp.visible = !packMode && (!!P.bedOn || !!P.plate);
   dimsGrp.visible = !!P.dimsOn && !packMode;
   /* ölçüler yalnız harflerden alınır (ayak/kayış hariç) */
   let bb = new THREE.Box3().setFromObject(parts.body);
@@ -1955,8 +2039,9 @@ function updateLights() {
 }
 
 function fitCamera(force) {
-  let bb = new THREE.Box3().setFromObject(parts.body);
+  let bb = new THREE.Box3().setFromObject(packMode && layoutGrp.children.length ? layoutGrp : parts.body);
   if (bb.isEmpty()) bb = new THREE.Box3().setFromObject(root);
+  if (packMode && bedGrp.children.length) bb.union(new THREE.Box3().setFromObject(bedGrp));
   /* ölçü çizgileri açıksa kadraja onları da kat */
   if (P.dimsOn && dimsGrp.children.length) bb.expandByObject(dimsGrp);
   if (bb.isEmpty()) return;

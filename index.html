@@ -2025,8 +2025,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.0';
-const SW_CACHE = 'krax-3d-v62';
+const APP_VERSION = '2.19.1';
+const SW_CACHE = 'krax-3d-v63';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2060,6 +2060,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.1 — Üretim tablasında harfler artık gerçek ölçüde: tablaya sığmayan harf kendiliğinden parçalara bölünür ve her parça ayrı plaka olarak yan yana çizilir (2B ve 3B). Parçalar plakada ortalanır.',
   '2.19.0 — Ayarlar yenilendi: tema ve renk kartelası, arka plan rengi, yönetici/operatör hesapları, şifre sıfırlama kodu, atölye sohbeti (dosya gönderme, bildirim sesi, ikon rozeti) ve önbellek yenileme düğmesi geldi. Sürüm notları kartı ile Vitrin kaldırıldı. Uygulama simgesi yeni logo oldu.',
   '2.18.0 — Teklif sekmesi yenilendi: yazdırma yalnız teklif kâğıdını çıkarıyor. Teklif PDF çıktısı ve montaj çıktıları cihazın paylaş menüsüyle (WhatsApp, Telegram, Dosyalara Kaydet) paylaşılıyor. Müşteriye basit 3B onay ekranı linki eklendi; müşteri orada “Teklifi Onayla” veya “Değişiklik / Revizyon İste” deyip cevabını paylaşıyor. İş takibi kartı Ayarlar sekmesinden Teklif sekmesine taşındı, yönetici onay düğmeleri kaldırıldı.',
   '2.17.0 — Üretim sekmesindeki 3B görünüm artık parçaları tablaya seriyor: oto yerleşim açıkken harfler yatık ve ızgara düzeninde tablaya oturuyor, yasak bölge çerçevesi ve tabla ölçüsü görünüyor. Birleştirme tipi (kırlangıç/pim) parça kenarında işaretleniyor; baskı sırası “nesne nesne” seçilince parçalara sıra numarası yazılıyor.',
@@ -3979,49 +3980,114 @@ function drawOrcaBed() {
 
   const chars = d.text.split('');
   const usable = Math.max(60, bedMm - keepout * 2);
-  const charW = Math.min(usable, (d.widthCm * 10) / Math.max(1, chars.length));
-  const charH = Math.min(usable, d.heightCm * 10);
+  const charW = (d.widthCm * 10) / Math.max(1, chars.length);
+  const charH = d.heightCm * 10;
 
   const rotateBed = $('inpBedRotate') ? $('inpBedRotate').checked : false;
-  if (!bedLayout || bedLayout.key !== `${d.text}|${bedMm}|${keepout}|${d.heightCm}|${rotateBed}`) {
+  const key = `${d.text}|${bedMm}|${keepout}|${d.heightCm}|${d.widthCm}|${rotateBed}`;
+  if (!bedLayout || bedLayout.key !== key) {
     bedLayout = packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotateBed);
-    bedLayout.key = `${d.text}|${bedMm}|${keepout}|${d.heightCm}|${rotateBed}`;
+    bedLayout.key = key;
   }
 
   const plateCount = Math.max(1, ...bedLayout.map(o => o.plate + 1));
-  bedLayout.forEach(o => {
-    if (o.plate !== 0) return;
-    const x = bx + (keepout + o.x) * mmToPx;
-    const y = by + (keepout + o.y) * mmToPx;
-    const w = o.w * mmToPx, h = o.h * mmToPx;
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.18)';
-    ctx.strokeStyle = '#00e5ff';
-    ctx.lineWidth = 1.4;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = '#fff';
-    ctx.font = `800 ${Math.max(11, Math.min(h * 0.65, 28))}px "${d.font}", sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(o.ch, x + w * 0.5, y + h * 0.5);
-  });
+  /* tablalar yan yana çizilir */
+  const pgap = 10;
+  let ps = size;
+  if (plateCount > 1) {
+    const maxW = (W - 16 - pgap * (plateCount - 1)) / plateCount;
+    ps = Math.min(size, Math.max(60, maxW));
+  }
+  const m2p = ps / bedMm;
+  const totalPx = plateCount * ps + (plateCount - 1) * pgap;
+  const x0 = Math.max(4, (W - totalPx) / 2);
+  const y0 = (H - ps) * 0.5;
+
+  for (let pi = 0; pi < plateCount; pi++) {
+    const o0 = x0 + pi * (ps + pgap);
+    ctx.fillStyle = '#141c29';
+    ctx.fillRect(o0, y0, ps, ps);
+    ctx.strokeStyle = '#263348';
+    ctx.lineWidth = 1;
+    const step = 32 * m2p;
+    for (let i = 0; i <= ps; i += step) {
+      ctx.beginPath(); ctx.moveTo(o0 + i, y0); ctx.lineTo(o0 + i, y0 + ps); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(o0, y0 + i); ctx.lineTo(o0 + ps, y0 + i); ctx.stroke();
+    }
+    const kpPx = keepout * m2p;
+    ctx.strokeStyle = 'rgba(255, 82, 82, 0.7)';
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(o0 + kpPx, y0 + kpPx, ps - kpPx * 2, ps - kpPx * 2);
+    ctx.setLineDash([]);
+
+    bedLayout.forEach(o => {
+      if (o.plate !== pi) return;
+      const x = o0 + (keepout + o.x) * m2p;
+      const y = y0 + (keepout + o.y) * m2p;
+      const w = o.w * m2p, h = o.h * m2p;
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.18)';
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      /* bölünmüş parçada harfin tamamı kırpılarak çizilir */
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      const lx = x - (o.ix || 0) * w;
+      const ly = y - (o.iy || 0) * h;
+      const lw = (o.nx || 1) * w, lh = (o.ny || 1) * h;
+      ctx.fillStyle = '#eaf2ff';
+      ctx.font = `800 ${Math.max(10, Math.min(lh * 0.72, 40))}px "${d.font}", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(o.ch, lx + lw * 0.5, ly + lh * 0.5);
+      ctx.restore();
+    });
+
+    ctx.fillStyle = '#8fa6c2';
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`Plaka ${pi + 1}/${plateCount}`, o0 + ps / 2, y0 + ps + 3);
+  }
 
   $('bedPlateSelectorLabel').textContent = `Aktif Tabla: Plaka 1 / ${plateCount} (${bedMm}×${bedMm} mm)`;
 }
 
-/* Parçaları gerçekten yasak bölgeye göre yerleştirir; sığmayan sonraki plakaya geçer */
+/* Parçaları gerçekten yasak bölgeye göre yerleştirir.
+   Tablaya sığmayan harf, gerçek ölçüsünde dikey/yatay şeritlere bölünür. */
 function packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotate) {
   const gap = 4;
   const out = [];
-  let x = 0, y = 0, rowH = 0, plate = 0;
   chars.forEach(ch => {
-    let w = Math.min(usable, charW), h = Math.min(usable, charH);
-    if (rotate && charH > charW) { const t = w; w = h; h = t; }
-    if (x + w > usable) { x = 0; y += rowH + gap; rowH = 0; }
-    if (y + h > usable) { plate++; x = 0; y = 0; rowH = 0; }
-    out.push({ ch, x, y, w, h, plate, rot: rotate && charH > charW });
-    x += w + gap;
-    rowH = Math.max(rowH, h);
+    const w0 = Math.max(1, charW), h0 = Math.max(1, charH);
+    const nx = Math.max(1, Math.ceil(w0 / usable));
+    const ny = Math.max(1, Math.ceil(h0 / usable));
+    const pw = w0 / nx, ph = h0 / ny;
+    for (let iy = 0; iy < ny; iy++) {
+      for (let ix = 0; ix < nx; ix++) {
+        out.push({ ch, w: pw, h: ph, nx, ny, ix, iy });
+      }
+    }
   });
+  let x = 0, y = 0, rowH = 0, plate = 0;
+  out.forEach(o => {
+    if (x + o.w > usable + 0.01) { x = 0; y += rowH + gap; rowH = 0; }
+    if (y + o.h > usable + 0.01) { plate++; x = 0; y = 0; rowH = 0; }
+    o.x = x; o.y = y; o.plate = plate;
+    x += o.w + gap;
+    rowH = Math.max(rowH, o.h);
+  });
+  for (let pi = 0; pi <= plate; pi++) {
+    const ps = out.filter(o => o.plate === pi);
+    if (!ps.length) continue;
+    const mnX = Math.min(...ps.map(o => o.x)), mxX = Math.max(...ps.map(o => o.x + o.w));
+    const mnY = Math.min(...ps.map(o => o.y)), mxY = Math.max(...ps.map(o => o.y + o.h));
+    const dxc = (usable - (mxX - mnX)) / 2 - mnX, dyc = (usable - (mxY - mnY)) / 2 - mnY;
+    ps.forEach(o => { o.x += dxc; o.y += dyc; });
+  }
   return out;
 }
 
@@ -4030,7 +4096,8 @@ function autoPackBed() {
   recalcAll();
   drawOrcaBed();
   const plates = Math.max(1, ...(bedLayout || [{ plate: 0 }]).map(o => o.plate + 1));
-  alert(`Parçalar ${numVal('inpBedSize', 320)}×${numVal('inpBedSize', 320)} mm tablaya yerleştirildi. Toplam ${plates} plaka gerekli.`);
+  const parts = (bedLayout || []).length;
+  alert(`Parçalar ${numVal('inpBedSize', 320)}×${numVal('inpBedSize', 320)} mm tablalara yerleştirildi. Tablaya sığmayan harfler bölündü: toplam ${parts} parça, ${plates} plaka.`);
 }
 
 /* --- ASES MALİYET MOTORU --- */
