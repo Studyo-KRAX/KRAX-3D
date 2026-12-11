@@ -1086,6 +1086,10 @@ body.light .role-badge { border-radius: 6px; }
               <label>Konik Açı (°) <strong id="lblConicAngle">40</strong></label>
               <input type="range" id="rngConicAngle" min="0" max="60" value="40" oninput="syncConicAngle(this.value)">
             </div>
+            <div class="field">
+              <label>Fileto Genişliği (mm)</label>
+              <input type="number" id="inpFlangeWidth" inputmode="decimal" min="0" max="30" step="0.5" value="8" oninput="onDesignChanged()">
+            </div>
           </div>
           <div class="grid-3">
             <div class="field">
@@ -2163,8 +2167,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.18';
-const SW_CACHE = 'krax-3d-v90';
+const APP_VERSION = '2.20.19';
+const SW_CACHE = 'krax-3d-v91';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2551,7 +2555,7 @@ const BODY_PROFILES = {
   slim:       { name: 'İnce Hat', f: t => 1 - 0.12 * Math.sin(Math.PI * t) },
   doubleWave: { name: 'Çift Dalga', f: t => 0.90 + 0.10 * Math.sin(4 * Math.PI * t) },
   conicAngle: { name: 'Konik (Açı Ayarlı)', f: t => 1 - 0.40 * t },
-  flange:     { name: 'Dış Filetolu (Flange)', f: t => (t < 0.18 ? 1.22 : 1) }
+  flange:     { name: 'Dış Filetolu (Flange / Montaj Kenarlı)', f: t => (t < 0.18 ? 1.22 : 1) }
 };
 
 function profileScale(t, effect) {
@@ -2562,6 +2566,12 @@ function profileScale(t, effect) {
     const ang = clamp(numVal('rngConicAngle', 40), 0, 60);
     const coef = ang / 100;
     const f = 1 - coef * clamp(t, 0, 1);
+    return 1 + (f - 1) * e;
+  }
+  if (key === 'flange') {
+    const fw = clamp(numVal('inpFlangeWidth', 8), 0, 30);
+    const rel = Math.min(0.4, fw / 40);
+    const f = t < 0.18 ? 1 + rel : 1;
     return 1 + (f - 1) * e;
   }
   const p = BODY_PROFILES[key] || BODY_PROFILES.flat;
@@ -2849,6 +2859,7 @@ function glSceneParams() {
     profile: d.profile || 'flat',
     profEff: String(d.profileEffect),
     conicAng: String(d.conicAngle),
+    flangeW: String(d.flangeWidth),
     pattern: d.pattern || 'none',
     patDepth: String(d.patternDepth),
     patScale: String(d.patternScale),
@@ -3028,7 +3039,7 @@ function handleSvgUpload(e) {
     try { sessionStorage.setItem('krax-svg-logo', txt); } catch (e) {}
     const m = txt.match(/<text[^>]*>([^<]+)<\/text>/i);
     if (m && m[1].trim()) $('inpText').value = m[1].trim().slice(0, 24);
-    const pathCount = (txt.match(/<path/gi) || []).length;
+    const vecCount = (txt.match(/<(path|polygon|rect|circle|ellipse|polyline|line)\b/gi) || []).length;
     const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(txt);
     const img = new Image();
     img.onload = () => {
@@ -3036,7 +3047,9 @@ function handleSvgUpload(e) {
       appState.svgLogoImg = img;
       const tag = $('importedAssetTag');
       tag.style.display = 'block';
-      tag.textContent = `SVG Logo Yüklendi: ${f.name} (${pathCount} çizim yolu)`;
+      tag.textContent = vecCount
+        ? `SVG Vektör Logosu: ${f.name} (${vecCount} çizim · delikler dahil 3D'ye uygulanır)`
+        : `SVG yüklendi ama vektör çizim bulunamadı: ${f.name}`;
       draw3DScene();
     };
     img.onerror = () => {
@@ -3194,6 +3207,7 @@ function getDesign() {
     profile: $('inpBodyProfile') ? $('inpBodyProfile').value : 'flat',
     profileEffect: clamp(numVal('rngProfileEffect', 100), 0, 100),
     conicAngle: clamp(numVal('rngConicAngle', 40), 0, 60),
+    flangeWidth: clamp(numVal('inpFlangeWidth', 8), 0, 30),
     pattern: $('inpPattern') ? $('inpPattern').value : 'none',
     patternDepth: clamp(numVal('inpPatternDepth', 0.8), 0, 2.5),
     patternScale: clamp(numVal('inpPatternScale', 14), 4, 60),

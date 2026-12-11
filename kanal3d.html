@@ -632,6 +632,7 @@ const P = {
   outdoor: q.get('outdoor') === '1',
   profileEffect: qNum('profEff', 100),
   conicAngle: qNum('conicAng', 40),
+  flangeWidth: qNum('flangeW', 8),
   pattern: q.get('pattern') || 'none',
   patternDepth: qNum('patDepth', 0.8),
   patternScale: qNum('patScale', 14),
@@ -697,7 +698,22 @@ function profileScale(t, effect) {
     const f = 1 - coef * Math.max(0, Math.min(1, t));
     return 1 + (f - 1) * e;
   }
+  if (P.profile === 'flange') {
+    const fw = Math.max(0, Math.min(30, P.flangeWidth == null ? 8 : P.flangeWidth));
+    const rel = Math.min(0.4, fw / 40);
+    const f = t < 0.18 ? 1 + rel : 1;
+    return 1 + (f - 1) * e;
+  }
   return 1 + (p.f(Math.max(0, Math.min(1, t))) - 1) * e;
+}
+function scaleShape(shape, s) {
+  if (!shape || Math.abs(s - 1) < 0.001) return shape;
+  const outer = clean(shape.getPoints(24));
+  const ns = new THREE.Shape(scalePoints(outer, s));
+  for (const h of (shape.holes || [])) {
+    try { ns.holes.push(new THREE.Path(scalePoints(clean(h.getPoints(24)), s))); } catch (e) {}
+  }
+  return ns;
 }
 function scalePoints(pts, s) {
   if (s === 1) return pts.slice();
@@ -1496,7 +1512,8 @@ function build() {
 
     /* kapak: ön plaka + geçmeli tırnak çerçevesi */
     const capMat = MAT.cap;
-    let capShape = it.shape;
+    const capS = (P.profile === 'conicAngle' && P.profileEffect > 0) ? profileScale(1, P.profileEffect) : 1;
+    let capShape = scaleShape(it.shape, capS);
     if (outer.length >= 3) {
       if (ciB.fit === 'front') capShape = new THREE.Shape(scalePoints(outer, 0.94));
       else if (ciB.openFace) capShape = new THREE.Shape(scalePoints(outer, 0.96));
@@ -2185,7 +2202,7 @@ function applyKraxParams(p) {
     tooth: 'tooth', toothCount: 'toothCount', toothThick: 'toothThick',
     baseThick: 'baseThick', acrylicThick: 'acrylicThick', clearance: 'clearance',
     ledSpacing: 'ledSpacing', ledWatt: 'ledWatt', feet: 'feetCount', footH: 'footHeight',
-    bedSize: 'bedSize', keepout: 'keepout', profEff: 'profileEffect', conicAng: 'conicAngle',
+    bedSize: 'bedSize', keepout: 'keepout', profEff: 'profileEffect', conicAng: 'conicAngle', flangeW: 'flangeWidth',
     patDepth: 'patternDepth', patScale: 'patternScale', backMm: 'caseBackMm',
     supports: 'caseSupports', channel: 'caseChannel'
   };
