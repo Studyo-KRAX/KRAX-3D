@@ -2236,6 +2236,16 @@ window.addEventListener('message', e => {
     else if (d.cmd === 'glb') { try { exportGLB(); } catch (e) {} }
     else if (d.cmd === 'usdz') { try { exportUSDZ(); } catch (e) {} }
     else if (d.cmd === 'view') setView(d.view);
+    else if (d.cmd === 'explode') {
+      P.explode = (d.value === 1 || d.value === '1' || d.value === true) ? 1 : 0;
+      viewState.explode = P.explode;
+      const expEl = document.getElementById('exp');
+      if (expEl) expEl.value = String(Math.round(P.explode * 100));
+      const expv = document.getElementById('expv');
+      if (expv) expv.textContent = Math.round(P.explode * 100) + ' %';
+      applyExplode();
+    }
+    else if (d.cmd === 'orbit') { try { controls.rotateLeft((Number(d.dx)||0)*0.012); controls.rotateUp((Number(d.dy)||0)*0.012); controls.update(); saveCam(); } catch (e) {} }
     else if (d.cmd === 'data') {
       renderData();
       const p = document.getElementById('dataPanel');
@@ -2800,7 +2810,7 @@ for (const f of document.querySelectorAll('#vcube .f')) {
     sph.setFromVector3(off);
     sph.theta -= dx * 0.012;
     sph.phi -= dy * 0.012;
-    sph.phi = Math.max(0.15, Math.min(Math.PI * 0.52, sph.phi));
+    sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi));
     off.setFromSpherical(sph);
     camera.position.copy(controls.target).add(off);
     controls.update();

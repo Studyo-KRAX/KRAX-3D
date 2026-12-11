@@ -2162,8 +2162,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.14';
-const SW_CACHE = 'krax-3d-v86';
+const APP_VERSION = '2.20.15';
+const SW_CACHE = 'krax-3d-v87';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3385,6 +3385,39 @@ document.addEventListener('click', e => {
   if (g) setCamView(g.getAttribute('data-view'));
 });
 
+/* Yön küpünü basılı tutup sürükleyince 3D sahne 360° döner */
+(function viewCubeDrag() {
+  const svg = $('viewCubeSvg');
+  if (!svg) return;
+  let on = false, sx = 0, sy = 0, syaw = 0, spitch = 0, lx = 0, ly = 0, moved = 0;
+  svg.addEventListener('pointerdown', e => {
+    on = true; moved = 0; sx = e.clientX; sy = e.clientY; lx = e.clientX; ly = e.clientY;
+    syaw = appState.cam.yaw; spitch = appState.cam.pitch;
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!on) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    const idx = e.clientX - lx, idy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    moved += Math.abs(idx) + Math.abs(idy);
+    appState.cam.yaw = syaw - dx * 0.01;
+    appState.cam.pitch = Math.max(-1.2, Math.min(1.2, spitch - dy * 0.01));
+    draw3DScene();
+    const box = $('stageBox');
+    if (box && box.classList.contains('gl')) {
+      const fr = $('glFrame');
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'orbit', dx: idx, dy: idy }, '*');
+    }
+    e.preventDefault();
+  });
+  const end = () => { on = false; };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+  svg.addEventListener('click', e => { if (moved > 6) { e.stopPropagation(); e.preventDefault(); moved = 0; } }, true);
+})();
+
 function markViewButton(name) {
   document.querySelectorAll('.js-view').forEach(b => b.classList.toggle('active', b.dataset.view === name));
 }
@@ -3434,7 +3467,11 @@ function setFlag(key, on) {
   syncFlagUI(key);
   draw3DScene();
   /* 3B sahne açıksa ilgili ayarlar oraya da işlenir */
-  const glKeys = ['explode','cap','led','shadow','grid','section','spin','day'];
+  const glKeys = ['cap','led','shadow','grid','section','spin','day'];
+  if (key === 'explode' && $('stageBox').classList.contains('gl')) {
+    const fr = $('glFrame');
+    if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode', value: on ? 1 : 0 }, '*');
+  }
   if (glKeys.includes(key) && $('stageBox').classList.contains('gl')) $('glFrame').src = glSceneUrl();
 }
 
