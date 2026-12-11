@@ -4,3 +4,8 @@ tmp/
 shots/
 *.log
 .DS_Store
+
+# Supabase / ortam değişkenleri
+.env
+.env.local
+.env.*.local
