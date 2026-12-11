@@ -2031,8 +2031,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.4';
-const SW_CACHE = 'krax-3d-v66';
+const APP_VERSION = '2.19.5';
+const SW_CACHE = 'krax-3d-v67';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2066,6 +2066,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.5 — Atölye sohbeti Supabase üzerinden çalışıyor: mesajlar ve dosyalar krax_chat tablosuna ve krax-chat-files storage bucket\'ına kaydedilir, polling ile iki cihaz arasında gider. Kullanıcı listesi de buluta senkronize edilir.',
   '2.19.4 — Ayarlar > Supabase kartına Şemayı Kopyala ve Tabloları Kontrol Et düğmeleri eklendi. Tablo yoksa kısa uyarı görünür.',
   '2.19.3 — Standart build: npm run build (dist/), Docker imajı ve nginx ayarı eklendi. Supabase tabloları krax_users ve krax_jobs olarak netleşti; ayarlar ve işler bu tablolara yazılır. Şema dosyası: supabase/schema.sql.',
   '2.19.2 — Plaka yerleşimi gerçek harf ölçüsünden hesaplanır: tablaya sığmayan harf kesilip parçalara ayrılır, her parça ayrı plakaya ortalanır.',
@@ -6256,11 +6257,78 @@ function loadUsers() {
     if (a && KRAX_USERS.some(u => u.id === a.id)) activeUser = a;
   } catch (e) {}
   if (!activeUser) activeUser = KRAX_USERS[0];
+  if (typeof supaConfigured === 'function' && supaConfigured()) {
+    pullUsersFromSupabase();
+  }
 }
 
 function saveUsers() {
   try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
   saveUserSettings();
+  if (typeof supaConfigured === 'function' && supaConfigured()) {
+    pushUsersToSupabase();
+  }
+}
+
+async function pullUsersFromSupabase() {
+  if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
+  const url = appState.supaUrl, key = appState.supaKey;
+  try {
+    const res = await fetch(`${url}/rest/v1/krax_users?select=*`, { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+    const byId = new Map(KRAX_USERS.map(u => [u.id, u]));
+    let changed = false;
+    for (const row of rows) {
+      const s = row.settings || {};
+      const u = { id: row.user_id, name: row.full_name || row.user_id, role: row.role || 'Operatör', pin: (s.pin != null ? String(s.pin) : ''), email: s.email || '' };
+      if (byId.has(u.id)) {
+        const existing = byId.get(u.id);
+        if (existing.name !== u.name || existing.role !== u.role || existing.pin !== u.pin || existing.email !== u.email) {
+          existing.name = u.name; existing.role = u.role; existing.pin = u.pin; existing.email = u.email;
+          changed = true;
+        }
+      } else {
+        KRAX_USERS.push(u); changed = true;
+      }
+    }
+    if (!KRAX_USERS.some(u => u.id === 'admin')) {
+      KRAX_USERS.unshift({ id: 'admin', name: 'Yönetici', role: 'Yönetici', pin: appState.pin || '1453', email: '' });
+      changed = true;
+    }
+    if (changed) {
+      try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+      if (typeof renderUserList === 'function') renderUserList();
+      if (typeof renderLoginOptions === 'function') renderLoginOptions();
+      if (typeof renderChatTargets === 'function') renderChatTargets();
+    }
+  } catch (e) {}
+}
+
+let _pushUsersTimer = null;
+function pushUsersToSupabase() {
+  if (_pushUsersTimer) clearTimeout(_pushUsersTimer);
+  _pushUsersTimer = setTimeout(async () => {
+    if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
+    const url = appState.supaUrl, key = appState.supaKey;
+    try {
+      const body = KRAX_USERS.map(u => ({ user_id: u.id, full_name: u.name, role: u.role, settings: { pin: u.pin, email: u.email }, updated_at: new Date().toISOString() }));
+      await fetch(`${url}/rest/v1/krax_users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {}
+  }, 600);
+}
+
+function removeUserSupa(id) {
+  if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
+  const url = appState.supaUrl, key = appState.supaKey;
+  fetch(`${url}/rest/v1/krax_users?user_id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE', headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
+  }).catch(() => {});
 }
 
 function setActiveUser(u) {
@@ -6313,6 +6381,7 @@ function removeUser(id) {
   if (!confirm('Bu kullanıcı silinsin mi?')) return;
   KRAX_USERS = KRAX_USERS.filter(u => u.id !== id);
   saveUsers();
+  removeUserSupa(id);
   renderUserList();
 }
 
@@ -6565,10 +6634,94 @@ let pendingChatFile = null;
 function loadChat() {
   try { chatMessages = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]') || []; } catch (e) { chatMessages = []; }
   try { chatSeen = JSON.parse(localStorage.getItem('krax-chat-seen-v1') || '{}') || {}; } catch (e) { chatSeen = {}; }
+  if (typeof supaConfigured === 'function' && supaConfigured()) {
+    pullChatFromSupabase();
+  }
 }
 
 function saveChat() {
   try { localStorage.setItem(CHAT_KEY, JSON.stringify(chatMessages.slice(-300))); } catch (e) { alert('Depolama dolu. Eski mesajları silin.'); }
+}
+
+function dataUrlToBlob(dataUrl) {
+  try {
+    const parts = String(dataUrl).split(',');
+    const mime = (parts[0].match(/:(.*?);/) || ['', 'application/octet-stream'])[1];
+    const bstr = atob(parts[1] || '');
+    let n = bstr.length;
+    const u8 = new Uint8Array(n);
+    while (n--) u8[n] = bstr.charCodeAt(n);
+    return new Blob([u8], { type: mime });
+  } catch (e) { return null; }
+}
+
+async function pushChatMessage(msg) {
+  if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
+  const url = appState.supaUrl, key = appState.supaKey;
+  let fileUrl = null;
+  const fileName = msg.file ? msg.file.name : null;
+  const fileType = msg.file ? msg.file.type : null;
+  if (msg.file && msg.file.data) {
+    try {
+      const blob = dataUrlToBlob(msg.file.data);
+      if (blob) {
+        const path = encodeURIComponent(msg.from) + '/' + encodeURIComponent(msg.id) + '/' + encodeURIComponent(fileName || 'dosya');
+        const res = await fetch(`${url}/storage/v1/object/krax-chat-files/${path}`, {
+          method: 'POST',
+          headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': fileType || 'application/octet-stream', 'x-upsert': 'true' },
+          body: blob
+        });
+        if (res.ok) {
+          fileUrl = `${url}/storage/v1/object/public/krax-chat-files/${path}`;
+        }
+      }
+    } catch (e) {}
+  }
+  const row = {
+    id: msg.id,
+    from_user: msg.from,
+    to_user: msg.to,
+    at: new Date(msg.at).toISOString(),
+    text: msg.text || '',
+    file_name: fileName,
+    file_type: fileType,
+    file_url: fileUrl
+  };
+  try {
+    await fetch(`${url}/rest/v1/krax_chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(row)
+    });
+  } catch (e) {}
+}
+
+async function pullChatFromSupabase() {
+  if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
+  const url = appState.supaUrl, key = appState.supaKey;
+  const uid = activeUser.id;
+  try {
+    const res = await fetch(`${url}/rest/v1/krax_chat?select=*&or=(from_user.eq.${encodeURIComponent(uid)},to_user.eq.${encodeURIComponent(uid)})&order=at.asc&limit=500`, {
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return;
+    const beforeIds = new Set(chatMessages.map(m => m.id));
+    let addedIncoming = false;
+    for (const r of rows) {
+      if (chatMessages.some(m => m.id === r.id)) continue;
+      const m = { id: r.id, from: r.from_user, to: r.to_user, at: new Date(r.at).getTime(), text: r.text || '', file: r.file_url ? { name: r.file_name, type: r.file_type, data: r.file_url } : null };
+      chatMessages.push(m);
+      if (m.to === uid && !beforeIds.has(m.id)) addedIncoming = true;
+    }
+    chatMessages.sort((a, b) => a.at - b.at);
+    if (chatMessages.length > 300) chatMessages = chatMessages.slice(-300);
+    saveChat();
+    if (addedIncoming) { playBeep(920, 0.12); setTimeout(() => playBeep(1180, 0.1), 140); }
+    if ($('chatList') && document.body.dataset.tab === 'tab-ayarlar') renderChat();
+    else updateChatUnread();
+  } catch (e) {}
 }
 
 function renderChatTargets() {
@@ -6641,7 +6794,7 @@ function sendChatMessage() {
   if ($('chatFileHint')) $('chatFileHint').textContent = 'Resim, PDF, belge; her dosya türü gönderilebilir.';
   renderChat();
   if (typeof supaConfigured === 'function' && supaConfigured()) {
-          fetch(`${appState.supaUrl}/rest/v1/krax_users?select=user_id&limit=1`, { headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey } }).catch(() => {});
+    pushChatMessage(msg).catch(() => {});
   }
 }
 
@@ -6658,6 +6811,7 @@ let chatLastCount = 0;
 function startChatWatcher() {
   chatLastCount = chatMessages.length;
   setInterval(() => {
+    if (typeof supaConfigured === 'function' && supaConfigured()) return;
     let arr = [];
     try { arr = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]') || []; } catch (e) { arr = chatMessages; }
     if (arr.length !== chatMessages.length) {
@@ -6668,6 +6822,10 @@ function startChatWatcher() {
       if ($('chatList') && document.body.dataset.tab === 'tab-ayarlar') renderChat();
       else updateChatUnread();
     }
+  }, 5000);
+  setInterval(() => {
+    if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
+    pullChatFromSupabase();
   }, 5000);
 }
 
@@ -6742,8 +6900,21 @@ create table if not exists public.krax_jobs (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.krax_chat (
+  id         text primary key,
+  from_user  text not null,
+  to_user    text not null,
+  at         timestamptz not null default now(),
+  text       text not null default '',
+  file_name  text,
+  file_type  text,
+  file_url   text,
+  created_at timestamptz not null default now()
+);
+
 alter table public.krax_users enable row level security;
 alter table public.krax_jobs  enable row level security;
+alter table public.krax_chat  enable row level security;
 
 drop policy if exists krax_users_all on public.krax_users;
 create policy krax_users_all on public.krax_users
@@ -6753,10 +6924,27 @@ drop policy if exists krax_jobs_all on public.krax_jobs;
 create policy krax_jobs_all on public.krax_jobs
   for all to anon, authenticated using (true) with check (true);
 
+drop policy if exists krax_chat_all on public.krax_chat;
+create policy krax_chat_all on public.krax_chat
+  for all to anon, authenticated using (true) with check (true);
+
 grant select, insert, update, delete on public.krax_users to anon, authenticated;
 grant select, insert, update, delete on public.krax_jobs  to anon, authenticated;
+grant select, insert, update, delete on public.krax_chat  to anon, authenticated;
 
 create index if not exists krax_jobs_updated_idx on public.krax_jobs (updated_at desc);
+create index if not exists krax_chat_to_idx on public.krax_chat (to_user, at desc);
+create index if not exists krax_chat_pair_idx on public.krax_chat (from_user, to_user, at);
+
+insert into storage.buckets (id, name, public)
+values ('krax-chat-files', 'krax-chat-files', true)
+on conflict (id) do nothing;
+
+drop policy if exists krax_chat_files_all on storage.objects;
+create policy krax_chat_files_all on storage.objects
+  for all to anon, authenticated
+  using (bucket_id = 'krax-chat-files')
+  with check (bucket_id = 'krax-chat-files');
 `;
 
 function supaFormValues() {
@@ -6794,7 +6982,7 @@ async function checkSupabaseTables() {
   show('Tablolar kontrol ediliyor...', 'var(--muted)');
   const missing = [];
   let tableError = '';
-  for (const t of ['krax_users', 'krax_jobs']) {
+  for (const t of ['krax_users', 'krax_jobs', 'krax_chat']) {
     try {
       const res = await fetch(`${url}/rest/v1/${t}?select=*&limit=1`, {
         headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
