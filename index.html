@@ -2162,8 +2162,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.13';
-const SW_CACHE = 'krax-3d-v85';
+const APP_VERSION = '2.20.14';
+const SW_CACHE = 'krax-3d-v86';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2928,6 +2928,7 @@ function toggleStageFull(btn) {
     box.classList.add('full');
     document.body.classList.add('stage-full-open');
     document.documentElement.style.overflow = 'hidden';
+    if (!box.classList.contains('gl')) { try { maybeBoot3d(); } catch (e) {} }
   } else {
     box.classList.remove('full');
     document.body.classList.remove('stage-full-open');

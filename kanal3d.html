@@ -651,7 +651,7 @@ if (q.has('capOn')) P.show.cap = q.get('capOn') === '1';
 /* görünüm durumu (3B sahnede) */
 const viewState = {
   layer: 1,
-  layFlat: q.get('lay') === '1',
+  layFlat: q.get('lay') !== '0',
   coverOpen: qNum('open', 0) / 100,
   section: q.get('sec') === '1',
   explode: P.explode,
@@ -877,8 +877,9 @@ scene.add(glowLights[0], glowLights[1]);
 /* ---------- malzemeler ---------- */
 const MAT = {
   base: new THREE.MeshStandardMaterial({ color: 0x222933, metalness: 0.4, roughness: 0.55 }),
-  body: new THREE.MeshStandardMaterial({ color: P.bodyColor, metalness: 0.45, roughness: 0.45 }),
-  cap: new THREE.MeshStandardMaterial({ color: P.faceColor, metalness: 0.1, roughness: 0.38 }),
+  body: new THREE.MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.45, roughness: 0.45 }),
+  tooth: new THREE.MeshStandardMaterial({ color: 0xffa020, metalness: 0.2, roughness: 0.5 }),
+  cap: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.1, roughness: 0.25, transparent: true, opacity: 0.85 }),
   capDark: new THREE.MeshStandardMaterial({ color: 0x161c24, metalness: 0.45, roughness: 0.4 }),
   neon: new THREE.MeshStandardMaterial({ color: P.ledColor, emissive: P.ledColor, emissiveIntensity: 2.4, roughness: 0.3 }),
   glow: new THREE.MeshBasicMaterial({
@@ -1020,6 +1021,7 @@ function boundsOf(list) {
 
 /* ---------- model ---------- */
 let scaleUM = 1;     // font birimi -> mm
+let _camInit = false;
 let modelW = 0, modelH = 0;
 let lastFitKey = '';
 
@@ -1046,7 +1048,7 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
   // ince kenar çizgileri: kıvrımlar ve tırnaklar net görünsün
   try {
     const edges = new THREE.EdgesGeometry(geo, 18);
-    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.35 }));
+    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.45 }));
     line.userData.isEdge = true;
     target.add(line);
   } catch (e) {}
@@ -1537,7 +1539,7 @@ function build() {
     }
     if (rim > 0.2 && outer.length >= 3 && P.capStyle !== 'rimless') {
       const lip = ringShape(outer, offsetPts(outer, wallU * 1.25));
-      if (lip) solid(lip, it.dx, rim, P.depth - capT - rim, MAT.body, parts.cap);
+      if (lip) solid(lip, it.dx, rim, P.depth - capT - rim, MAT.tooth, parts.cap);
     }
 
     if (!outer.length) continue;
@@ -1630,12 +1632,14 @@ function build() {
   }
   renderExtras(modelW, modelH, P.depth, baseT, bodyH, wallU, items, box);
 
-  if (packMode) {
+    if (packMode) {
     /* gerçek ölçüde parçalar tablalara serilir */
     root.scale.set(sxPack, 1, 1);
     root.rotation.x = -Math.PI / 2;
     root.position.set(0, 0, 0);
     renderPlates(plateLayout);
+    if (!_camInit) { try { fitCamera(true); setView('top', false); } catch (e) {} }
+
   } else {
     clearGroup(layoutGrp);
     clearGroup(bedGrp);
@@ -1673,9 +1677,12 @@ function build() {
   updateLights();
   buildStage();
   updateLayerLabel();
-  /* kullanıcının çevirdiği açı ve zoom korunur */
-  if (packMode) { fitCamera(true); setView('top', false); }
-  else if (!applyCamParams() && !restoreCam()) fitCamera(true);
+  /* kullanıcının çevirdiği açı ve zoom korunur: yalnız ilk yüklemede kamera ayarlanır */
+  if (!_camInit) {
+    if (packMode) { try { fitCamera(true); setView('top', false); } catch (e) {} }
+    else if (!applyCamParams() && !restoreCam()) { try { fitCamera(true); } catch (e) {} }
+  }
+  _camInit = true;
   renderData();
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
@@ -1739,18 +1746,7 @@ function applyLayFlat() {
   controls.maxPolarAngle = viewState.layFlat ? Math.PI : Math.PI * 0.53;
   const btn = document.getElementById('btnLay');
   if (btn) btn.classList.toggle('on', viewState.layFlat);
-  if (items.length) {
-    // yatık modda üstten açılı görünüm
-    if (viewState.layFlat) {
-      const bb = new THREE.Box3().setFromObject(root);
-      const c = bb.getCenter(new THREE.Vector3());
-      const sz = bb.getSize(new THREE.Vector3());
-      const dist = Math.max(sz.x, sz.z) * 1.6 + 200;
-      camera.position.set(c.x + dist * 0.5, c.y + dist * 1.1, c.z + dist * 0.5);
-      controls.target.copy(c);
-    }
-    fitCamera(true);
-  }
+  // kamera açısı/zoom korunur: burada kamera taşınmaz
 }
 
 function applyCoverOpen() {
