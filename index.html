@@ -1945,7 +1945,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <button type="button" class="btn btn-secondary" onclick="pullJobsFromSupabase()">Buluttan Çek</button>
       </div>
       <div id="supaStatusMsg" style="font-size:11px;color:var(--muted);margin-top:6px;">Yerel depolama aktif.</div>
+      <div class="grid-2" style="margin-top:8px;">
+        <button type="button" class="btn btn-secondary" onclick="copySupabaseSchema()">Şemayı Kopyala</button>
+        <button type="button" class="btn btn-secondary" onclick="checkSupabaseTables()">Tabloları Kontrol Et</button>
+      </div>
+      <div id="supaReadyMsg" style="font-size:11px;margin-top:6px;display:none;"></div>
       <div class="card-hint" style="margin-top:6px;">Her kullanıcının kendi ayarları buluta yazılır; cihaz değişince aynı hesapla geri gelir.</div>
+      <div class="card-hint" style="margin-top:4px;">İlk kurulum: Şemayı Kopyala → Supabase panelinde SQL Editor → New query → yapıştır → Run. Sonra Tabloları Kontrol Et.</div>
     </div>
 
     <!-- KART 5: Yedekleme -->
@@ -2025,8 +2031,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.3';
-const SW_CACHE = 'krax-3d-v65';
+const APP_VERSION = '2.19.4';
+const SW_CACHE = 'krax-3d-v66';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2060,6 +2066,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.4 — Ayarlar > Supabase kartına Şemayı Kopyala ve Tabloları Kontrol Et düğmeleri eklendi. Tablo yoksa kısa uyarı görünür.',
   '2.19.3 — Standart build: npm run build (dist/), Docker imajı ve nginx ayarı eklendi. Supabase tabloları krax_users ve krax_jobs olarak netleşti; ayarlar ve işler bu tablolara yazılır. Şema dosyası: supabase/schema.sql.',
   '2.19.2 — Plaka yerleşimi gerçek harf ölçüsünden hesaplanır: tablaya sığmayan harf kesilip parçalara ayrılır, her parça ayrı plakaya ortalanır.',
   '2.19.1 — Üretim tablasında harfler artık gerçek ölçüde: tablaya sığmayan harf kendiliğinden parçalara bölünür ve her parça ayrı plaka olarak yan yana çizilir (2B ve 3B). Parçalar plakada ortalanır.',
@@ -6714,6 +6721,103 @@ function saveSupaSettings() {
   persistState();
   $('supaStatusMsg').textContent = appState.supaUrl ? 'Supabase bilgileri kaydedildi.' : 'URL boş.';
 }
+const SUPA_SCHEMA_SQL = `-- KRAX 3D Studio — Supabase şeması
+-- Supabase panelinde: SQL Editor -> New query -> yapıştır -> Run.
+-- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
+
+create table if not exists public.krax_users (
+  user_id    text primary key,
+  full_name  text not null default '',
+  role       text not null default 'Operatör',
+  settings   jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.krax_jobs (
+  job_id     text primary key,
+  title      text not null default '',
+  client     text not null default '',
+  status     text not null default 'Taslak',
+  payload    jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.krax_users enable row level security;
+alter table public.krax_jobs  enable row level security;
+
+drop policy if exists krax_users_all on public.krax_users;
+create policy krax_users_all on public.krax_users
+  for all to anon, authenticated using (true) with check (true);
+
+drop policy if exists krax_jobs_all on public.krax_jobs;
+create policy krax_jobs_all on public.krax_jobs
+  for all to anon, authenticated using (true) with check (true);
+
+grant select, insert, update, delete on public.krax_users to anon, authenticated;
+grant select, insert, update, delete on public.krax_jobs  to anon, authenticated;
+
+create index if not exists krax_jobs_updated_idx on public.krax_jobs (updated_at desc);
+`;
+
+function supaFormValues() {
+  return {
+    url: (($('inpSupaUrl') && $('inpSupaUrl').value.trim()) || appState.supaUrl || '').replace(/\/$/, ''),
+    key: (($('inpSupaKey') && $('inpSupaKey').value.trim()) || appState.supaKey || '')
+  };
+}
+
+async function copySupabaseSchema() {
+  const note = $('supaStatusMsg');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(SUPA_SCHEMA_SQL);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = SUPA_SCHEMA_SQL;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    if (note) { note.textContent = 'Şema kopyalandı. Supabase → SQL Editor → New query → yapıştır → Run.'; note.style.color = 'var(--ok, #22c55e)'; }
+  } catch (e) {
+    if (note) { note.textContent = 'Kopyalama olmadı: ' + e.message; note.style.color = '#f59e0b'; }
+  }
+}
+
+async function checkSupabaseTables() {
+  const box = $('supaReadyMsg');
+  const show = (text, color) => { if (box) { box.style.display = 'block'; box.style.color = color; box.textContent = text; } };
+  const { url, key } = supaFormValues();
+  if (!url || !key) { show('Önce Supabase URL ve Anon Key girin, sonra Kaydet.', '#f59e0b'); return; }
+  show('Tablolar kontrol ediliyor...', 'var(--muted)');
+  const missing = [];
+  let tableError = '';
+  for (const t of ['krax_users', 'krax_jobs']) {
+    try {
+      const res = await fetch(`${url}/rest/v1/${t}?select=*&limit=1`, {
+        headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
+      });
+      const body = await res.text();
+      if (res.ok) continue;
+      if (res.status === 404 || res.status === 400 || /42P01|does not exist|Could not find the table/i.test(body)) { missing.push(t); continue; }
+      tableError = t + ': HTTP ' + res.status;
+    } catch (e) {
+      show('Bağlantı hatası: ' + e.message, '#ef4444');
+      return;
+    }
+  }
+  if (missing.length) {
+    show('Uyarı: ' + missing.join(', ') + ' tablosu yok. Şemayı Kopyala düğmesi ile SQL\'i kopyalayıp Supabase SQL Editor\'de çalıştırın.', '#f59e0b');
+    return;
+  }
+  if (tableError) { show('Uyarı: ' + tableError, '#f59e0b'); return; }
+  const note = $('supaStatusMsg');
+  if (note) { note.style.color = 'var(--ok, #22c55e)'; note.textContent = 'krax_users ve krax_jobs hazır. ' + new Date().toLocaleTimeString('tr-TR'); }
+  show('Tablolar hazır. Bulut senkronizasyonu kullanılabilir.', 'var(--ok, #22c55e)');
+}
+
 async function pushJobsToSupabase() {
   if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
   saveCurrentJob();
