@@ -423,6 +423,14 @@
   <div id="dataBody"></div>
 </div>
 <div id="loading">3B sahne hazırlanıyor…</div>
+<div id="simpleBar" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(11,18,32,.96);border-top:1px solid #24354a;padding:10px 12px calc(12px + env(safe-area-inset-bottom));font-family:Inter,Arial,sans-serif;box-shadow:0 -8px 24px rgba(0,0,0,.35);">
+  <div id="simpleInfo" style="font-size:12px;font-weight:700;margin-bottom:8px;"></div>
+  <div style="display:flex;gap:8px;">
+    <button type="button" id="btnApprove" style="flex:1;border:none;border-radius:10px;padding:13px 10px;font-size:13.5px;font-weight:800;background:#22c55e;color:#07230f;">Teklifi Onayla</button>
+    <button type="button" id="btnRevise" style="flex:1;border:1px solid #ff5252;border-radius:10px;padding:13px 10px;font-size:13.5px;font-weight:800;background:transparent;color:#ff8a8a;">Değişiklik / Revizyon İste</button>
+  </div>
+  <div style="font-size:10.5px;color:#8798ad;margin-top:7px;line-height:1.4;">Cevabınız cihazın paylaş menüsüyle (WhatsApp, e-posta) atölyeye gider.</div>
+</div>
 <div id="err"></div>
 
 <script type="importmap">
@@ -596,6 +604,10 @@ const P = {
   caseChannel: qNum('channel', -1),
   bedOn: q.get('bed') === '1',
   pack: q.get('pack') === '1',
+  simple: q.get('simple') === '1',
+  client: q.get('client') || '',
+  price: q.get('price') || '',
+  qty: q.get('qty') || '1',
   order: q.get('order') || 'layer',
   bedSize: qNum('bedSize', 320),
   keepout: qNum('keepout', 10),
@@ -2480,6 +2492,41 @@ loadFont(P.font).then(f => {
 
 resize();
 loop();
+
+/* ---------- müşteri onay ekranı (basit 3B link) ---------- */
+async function shareOut(text, title) {
+  try {
+    if (navigator.share) { await navigator.share({ title: title || 'KRAX', text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('Mesaj kopyalandı. WhatsApp veya e-posta ile gönderebilirsiniz.');
+  } catch (e) { prompt('Mesajı kopyalayın:', text); }
+}
+
+function sendDecision(kind) {
+  const approve = kind === 'approve';
+  const oz = `${(P.width / 10).toFixed(0)}×${(P.height / 10).toFixed(0)} cm`;
+  const msg = (approve ? 'TEKLİFİ ONAYLIYORUM.' : 'REVİZYON TALEP EDİYORUM.')
+    + `\n${P.text} tabela • ${oz} • ${P.qty || 1} adet`
+    + (P.price ? ` • ${P.price}` : '')
+    + (P.client ? `\nMüşteri: ${P.client}` : '')
+    + '\nKRAX 3D';
+  shareOut(msg, approve ? 'Teklif Onayı' : 'Revizyon Talebi');
+}
+
+if (P.simple) {
+  const bar = document.getElementById('simpleBar');
+  if (bar) {
+    bar.style.display = 'block';
+    document.getElementById('simpleInfo').textContent =
+      `${P.text} • ${(P.width / 10).toFixed(0)}×${(P.height / 10).toFixed(0)} cm • ${P.qty || 1} adet`
+      + (P.price ? ` • ${P.price}` : '') + (P.client ? ` • ${P.client}` : '');
+    document.getElementById('simpleInfo').style.color = '#cbd5e1';
+    document.getElementById('btnApprove').onclick = () => sendDecision('approve');
+    document.getElementById('btnRevise').onclick = () => sendDecision('revise');
+  }
+}
 </script>
 </body>
 </html>

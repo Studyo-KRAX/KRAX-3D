@@ -490,6 +490,20 @@ body.light .icon-btn, body.light .btn-secondary, body.light .orca-bar {
   html, body { background: #fff !important; }
   .card { background: #fff !important; border: none !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  @page { size: A4; margin: 12mm; }
+  /* yazdırırken yalnız teklif kâğıdı çıkar */
+  body.printing-quote * { visibility: hidden !important; }
+  body.printing-quote .topbar, body.printing-quote .bottom-nav,
+  body.printing-quote .preview-col, body.printing-quote .step-strip { display: none !important; }
+  body.printing-quote #quotePaper, body.printing-quote #quotePaper * { visibility: visible !important; }
+  body.printing-quote #quotePaper {
+    position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0;
+    border: 0; border-radius: 0; box-shadow: none; background: #fff !important; color: #0f172a !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  body.printing-quote #quotePaper img { max-width: 100% !important; }
+  body.printing-quote #quotePaper table { width: 100%; border-collapse: collapse; }
+  body.printing-quote #quotePaper th, body.printing-quote #quotePaper td { border-bottom: 1px solid #cbd5e1; padding: 5px 4px; }
 }
 /* ===== v2.4.0 — Dilimleyici ön izleme, sabit ön izleme, görünüm küpü ===== */
 .preview-col { min-width: 0; position: sticky; top: calc(var(--topbar-h, 48px) + 6px + var(--safe-top)); z-index: 30; align-self: start; }
@@ -1703,12 +1717,14 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </select>
       </div>
       <div class="grid-2" style="margin-top:8px;">
-        <button type="button" class="btn btn-primary" onclick="window.print()">Teklifi Yazdır / PDF</button>
+        <button type="button" class="btn btn-primary" onclick="printQuote()">Teklifi Yazdır / PDF</button>
+        <button type="button" class="btn btn-purple" onclick="shareQuotePdf()">Müşteriye Teklif PDF Paylaş</button>
+        <button type="button" class="btn btn-success" onclick="shareCustomerScene()">Müşteriyle Basit 3B Görünüm Paylaş</button>
         <button type="button" class="btn btn-secondary" onclick="downloadMountSvg()">1:1 Montaj Şablonu (.SVG)</button>
         <button type="button" class="btn btn-secondary" onclick="exportMountPdf()">1:1 Montaj PDF (Döşemeli)</button>
-        <button type="button" class="btn btn-purple" onclick="copyVitrinShareLink()">Müşteri Vitrin Linki Kopyala</button>
         <button type="button" class="btn btn-secondary" onclick="openVitrinPreview()">Vitrini Şimdi Aç</button>
       </div>
+      <div id="shareInfo" class="card-hint" style="margin-top:6px;">Telefonda paylaş düğmeleri cihazın kendi paylaş menüsünü açar (WhatsApp, Telegram, Dosyalara Kaydet).</div>
     </div>
 
     <!-- KART 2: Müşteri Onay / Revizyon Akışı -->
@@ -1721,25 +1737,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <label>Müşteri Notu / Revizyon Talebi</label>
         <input type="text" id="inpClientNote" placeholder="Örn: Ölçüler ve renk onaylandı, üretime geçebilirsiniz.">
       </div>
-      <div class="grid-2" style="margin-top:8px;">
-        <button type="button" class="btn btn-success" onclick="setCustomerApproval('Onaylandı')">Teklifi Onayla</button>
-        <button type="button" class="btn btn-danger" onclick="setCustomerApproval('Değişiklik İstendi')">Değişiklik İste</button>
-      </div>
+      <div class="card-hint" style="margin-top:6px;">Onay ve revizyon müşterinin paylaşılan 3B ekranında yapılır. Müşteri cevabı WhatsApp veya e-posta ile size gelir.</div>
     </div>
 
-    <!-- KART 3: Kurumsal Türkçe Teklif Formu -->
-    <div class="quote-paper" id="quotePaper"></div>
-  </section>
-
-  <!-- =======================================================================
-       SEKME 5: AYARLAR, İŞ LİSTESİ, SUPABASE & PIN GÜVENLİĞİ
-       BÖLÜM-AYARLAR
-  ======================================================================== -->
-  <section id="tab-ayarlar" class="tab-panel">
-    <!-- KART 1: Kayıtlı İşler & Durum Takibi -->
+    <!-- KART 3: İş Takibi & Proje Arşivi (Müşteri Onayı buradan yönetilir) -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">1</span> İş Takibi & Proje Arşivi</div>
+        <div class="card-title"><span class="step-num">3</span> İş Takibi & Proje Arşivi</div>
         <div style="display:flex;gap:5px;">
           <button type="button" class="icon-btn" onclick="newProject()">+ Yeni Proje</button>
           <button type="button" class="icon-btn" onclick="saveCurrentJob()">+ İşi Kaydet</button>
@@ -1773,6 +1777,15 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div id="jobsListContainer" style="margin-top:10px;"></div>
     </div>
 
+    <!-- KART 3: Kurumsal Türkçe Teklif Formu -->
+    <div class="quote-paper" id="quotePaper"></div>
+  </section>
+
+  <!-- =======================================================================
+       SEKME 5: AYARLAR, İŞ LİSTESİ, SUPABASE & PIN GÜVENLİĞİ
+       BÖLÜM-AYARLAR
+  ======================================================================== -->
+  <section id="tab-ayarlar" class="tab-panel">
     <!-- KART 2: PIN Güvenliği & Rol Yetkilendirmesi -->
     <div class="card">
       <div class="card-head">
@@ -1894,8 +1907,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.17.0';
-const SW_CACHE = 'krax-3d-v59';
+const APP_VERSION = '2.18.0';
+const SW_CACHE = 'krax-3d-v60';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1929,6 +1942,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.18.0 — Teklif sekmesi yenilendi: yazdırma yalnız teklif kâğıdını çıkarıyor. Teklif PDF çıktısı ve montaj çıktıları cihazın paylaş menüsüyle (WhatsApp, Telegram, Dosyalara Kaydet) paylaşılıyor. Müşteriye basit 3B onay ekranı linki eklendi; müşteri orada “Teklifi Onayla” veya “Değişiklik / Revizyon İste” deyip cevabını paylaşıyor. İş takibi kartı Ayarlar sekmesinden Teklif sekmesine taşındı, yönetici onay düğmeleri kaldırıldı.',
   '2.17.0 — Üretim sekmesindeki 3B görünüm artık parçaları tablaya seriyor: oto yerleşim açıkken harfler yatık ve ızgara düzeninde tablaya oturuyor, yasak bölge çerçevesi ve tabla ölçüsü görünüyor. Birleştirme tipi (kırlangıç/pim) parça kenarında işaretleniyor; baskı sırası “nesne nesne” seçilince parçalara sıra numarası yazılıyor.',
   '2.16.0 — Maliyet sekmesi elden geçti: başlıkta yalnız “Ases” yazıyor, canlı döviz kuru (ECB) otomatik geliyor, filament listesi piyasa fiyatlarıyla genişledi ve fiyatlar elle değiştirilebiliyor, yazıcı parkı ile çoklu yazıcı ve her yazıcıya ek işçilik/amortisman girilebiliyor.',
   '2.15.5 — Üretim sekmesindeki düz tabla resmi kaldırıldı. Tabla, yasak bölge çerçevesi ve parçalar artık aynı 3B sahnede çiziliyor; tabla ölçüsü, kenar payı ve tabla döndürme 3B görünüme uygulanıyor.',
@@ -4816,6 +4830,53 @@ function generateHollowChannelTriangles() {
   return tris;
 }
 
+/* --- PAYLAŞIM: cihazın kendi menüsü, olmazsa indirme --- */
+async function shareFile(data, filename, mime, title, text) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  try {
+    const file = new File([blob], filename, { type: mime });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: title || filename, text: text || '' });
+      return 'shared';
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'aborted';
+  }
+  downloadBlob(blob, filename, mime);
+  return 'downloaded';
+}
+
+async function shareText(text, title, url) {
+  try {
+    if (navigator.share) {
+      const payload = url ? { title: title || 'KRAX', text, url } : { title: title || 'KRAX', text };
+      await navigator.share(payload);
+      return 'shared';
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'aborted';
+  }
+  try {
+    await navigator.clipboard.writeText(url ? `${text}\n${url}` : text);
+    alert('Metin kopyalandı. WhatsApp, Telegram veya e-posta ile gönderebilirsiniz.');
+  } catch (e) {
+    prompt('Metni kopyalayın:', url ? `${text}\n${url}` : text);
+  }
+  return 'copied';
+}
+
+/* --- TEKLİFİ YAZDIR: yalnız teklif kâğıdı yazdırılır --- */
+function printQuote() {
+  try { renderQuote(); } catch (e) {}
+  document.body.classList.add('printing-quote');
+  setTimeout(() => {
+    let ok = true;
+    try { window.print(); } catch (e) { ok = false; }
+    setTimeout(() => document.body.classList.remove('printing-quote'), 1200);
+    if (!ok) shareQuotePdf();
+  }, 150);
+}
+
 function downloadBlob(data, filename, mime) {
   const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
   const u = URL.createObjectURL(blob);
@@ -5467,7 +5528,7 @@ function downloadMountSvg() {
   }
   const ring = d.wallRing ? `<circle cx="${(w - 40).toFixed(2)}" cy="${(40).toFixed(2)}" r="22" fill="none" stroke="#008800" stroke-width="0.5"/>` : '';
   const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h + d.footHeight + 10}mm" viewBox="0 0 ${w} ${h + d.footHeight + 10}"><rect x="0" y="0" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="0.5" stroke-dasharray="5,5"/><path d="${path}" fill="none" stroke="#94a3b8" stroke-width="0.4"/>${marks}${feet}${ring}<text x="8" y="12" font-family="sans-serif" font-size="7" fill="#000">KRAX 1:1 MONTAJ SABLONU | Kirmizi: ${esc(d.screwSize)} Saplama | Turuncu: Ayak | Yesil: Kablo/Halka</text></svg>`;
-  downloadBlob(svg, `KRAX-${d.text}-1e1-Montaj.svg`, 'image/svg+xml');
+  return shareFile(svg, `KRAX-${d.text}-1e1-Montaj.svg`, 'image/svg+xml', 'KRAX 1:1 Montaj Şablonu', 'Vektör şablon. Yazdırırken %100 ölçek seçin.');
 }
 
 /* --- 1:1 MONTAJ PDF (A4/A3, sayfalara bölünmüş) --- */
@@ -5563,16 +5624,154 @@ function buildMountPdf(d) {
   return { text: pdf, pages: n, cols, rows, paper: paperKey, caseName: ct.name };
 }
 
-function exportMountPdf() {
+async function exportMountPdf() {
   const d = getDesign();
   const out = buildMountPdf(d);
-  downloadBlob(out.text, `KRAX-${d.text}-1e1-Montaj-${out.paper}.pdf`, 'application/pdf');
   const info = $('exportInfoBox');
   if (info) {
     info.style.display = 'block';
     info.className = 'alert-box ok';
-    info.textContent = `1:1 montaj şablonu indirildi: ${out.paper}, ${out.pages} sayfa (${out.cols} kolon × ${out.rows} satır). Kasa: ${out.caseName}. Yazdırırken “Gerçek boyut / %100” seçin; sayfaları köşe çentiklerinden hizalayın.`;
+    info.textContent = `1:1 montaj şablonu: ${out.paper}, ${out.pages} sayfa (${out.cols} kolon × ${out.rows} satır). Kasa: ${out.caseName}. Yazdırırken “Gerçek boyut / %100” seçin; sayfaları köşe çentiklerinden hizalayın.`;
   }
+  return shareFile(out.text, `KRAX-${d.text}-1e1-Montaj-${out.paper}.pdf`, 'application/pdf', 'KRAX 1:1 Montaj PDF', 'Yazdırırken %100 ölçek seçin.');
+}
+
+/* --- TEKLİF PDF: teklif kâğıdı canvas'a çizilip JPEG olarak PDF'e gömülür --- */
+function canvasToImagePdf(cv) {
+  const url = cv.toDataURL('image/jpeg', 0.92);
+  const raw = atob(url.split(',')[1]);
+  const img = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) img[i] = raw.charCodeAt(i);
+  const pw = 595.28, ph = 841.89;
+  const chunks = [];
+  let len = 0;
+  const enc = new TextEncoder();
+  const put = s => { const b = enc.encode(s); chunks.push(b); len += b.length; };
+  const putBin = u8 => { chunks.push(u8); len += u8.length; };
+  const offs = [];
+  put('%PDF-1.4\n');
+  const obj = n => { offs[n] = len; put(`${n} 0 obj\n`); };
+  obj(1); put('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  obj(2); put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  obj(3); put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+  obj(4);
+  put(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);
+  putBin(img);
+  put('\nendstream\nendobj\n');
+  const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  obj(5); put(`<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`);
+  const xref = len;
+  put('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+function drawQuoteCanvas() {
+  const d = getDesign(), c = appState.calc;
+  const W = 1240, H = 1754, M = 84;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'alphabetic';
+  let y = 120;
+  g.fillStyle = '#0f172a'; g.font = 'bold 46px Inter, Arial, sans-serif';
+  g.fillText('KRAX 3D', M, y);
+  g.font = '600 17px Inter, Arial, sans-serif'; g.fillStyle = '#475569';
+  g.fillText('TABELA & ÜRETİM SİSTEMLERİ', M, y + 26);
+  g.textAlign = 'right'; g.fillStyle = '#0f172a'; g.font = '500 18px Inter, Arial, sans-serif';
+  g.fillText('Tarih: ' + fmtDate(new Date()), W - M, y - 22);
+  g.fillText('Teklif No: KRX-' + Date.now().toString().slice(-5), W - M, y + 4);
+  g.textAlign = 'left';
+  y += 46;
+  g.strokeStyle = '#0f172a'; g.lineWidth = 3; g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke();
+
+  y += 44;
+  g.fillStyle = '#0f172a'; g.font = '600 22px Inter, Arial, sans-serif';
+  g.fillText('Sayın / Firma: ' + ($('inpClient').value || 'Sayın Müşterimiz'), M, y);
+  y += 34;
+  g.fillStyle = '#334155'; g.font = '400 19px Inter, Arial, sans-serif';
+  g.fillText('Teslimat: ' + ($('inpDelivery').value || '5 - 7 İş Günü'), M, y);
+
+  y += 46;
+  g.fillStyle = '#f1f5f9'; g.fillRect(M, y - 30, W - M * 2, 132);
+  g.fillStyle = '#0f172a'; g.font = '700 24px Inter, Arial, sans-serif';
+  g.fillText(`${d.text}  3D Kutu Harf Tabela`, M + 20, y);
+  g.fillStyle = '#334155'; g.font = '400 19px Inter, Arial, sans-serif';
+  g.fillText(`Ölçü: ${d.widthCm} × ${d.heightCm} cm  •  Derinlik: ${d.depthMm} mm  •  Adet: ${c ? c.qty : 1}`, M + 20, y + 30);
+  const fil2 = (FILAMENTS[$('inpFilament').value] || {}).name || 'ASA';
+  g.fillText(`Gövde: ${fil2}  •  LED: ${c ? c.ledMods : 0} modül (${c ? c.ledWatts : 0} W)`, M + 20, y + 58);
+
+  y += 140;
+  g.fillStyle = '#0f172a'; g.font = '700 22px Inter, Arial, sans-serif';
+  g.fillText('Fiyat Özeti', M, y);
+  y += 18;
+  const row = (label, value, bold) => {
+    y += 40;
+    g.strokeStyle = '#e2e8f0'; g.lineWidth = 1; g.beginPath(); g.moveTo(M, y + 12); g.lineTo(W - M, y + 12); g.stroke();
+    g.fillStyle = bold ? '#0284c7' : '#0f172a';
+    g.font = (bold ? '700 24px' : '400 20px') + ' Inter, Arial, sans-serif';
+    g.fillText(label, M, y);
+    g.textAlign = 'right'; g.fillText(value, W - M, y); g.textAlign = 'left';
+  };
+  if (c && c.fmt) {
+    row('Birim Fiyat (KDV Hariç)', c.fmt(c.netSaleUnit));
+    row('Toplam (KDV Hariç)', c.fmt(c.netSaleUnit * c.qty));
+    row('Genel Toplam (KDV Dahil)', c.fmt(c.totalSaleGross), true);
+  }
+
+  y += 60;
+  const note = ($('inpNote').value || '').trim();
+  if (note) {
+    g.fillStyle = '#334155'; g.font = '400 18px Inter, Arial, sans-serif';
+    const words = note.split(' ');
+    let line = '';
+    const maxW = W - M * 2;
+    const lines = [];
+    words.forEach(w => {
+      const t = line ? line + ' ' + w : w;
+      if (g.measureText(t).width > maxW) { if (line) lines.push(line); line = w; } else line = t;
+    });
+    if (line) lines.push(line);
+    lines.slice(0, 6).forEach((l, i) => g.fillText(l, M, y + i * 26));
+    y += Math.min(lines.length, 6) * 26 + 20;
+  }
+
+  g.fillStyle = '#64748b'; g.font = '400 16px Inter, Arial, sans-serif';
+  g.fillText(`Bu teklif ${APP_VERSION} sürümüyle hazırlanmıştır. Fiyatlar teklif tarihinden itibaren 15 gün geçerlidir.`, M, H - 70);
+  return cv;
+}
+
+async function shareQuotePdf() {
+  const d = getDesign();
+  const cv = drawQuoteCanvas();
+  const blob = canvasToImagePdf(cv);
+  const client = ($('inpClient').value || 'Müşteri').slice(0, 24);
+  return shareFile(blob, `KRAX-Teklif-${client.replace(/[^\w]+/g, '-')}.pdf`, 'application/pdf', 'KRAX Teklif', `${d.text} tabela teklifi`);
+}
+
+/* --- Müşteriye basit 3B ekran linki --- */
+function customerSceneUrl() {
+  const d = getDesign(), c = appState.calc;
+  const p = new URLSearchParams({
+    text: d.text, width: String(Math.round(d.widthCm * 10)), height: String(Math.round(d.heightCm * 10)),
+    depth: String(Math.round(d.depthMm)), wall: String(d.wallMm), face: String(d.faceMm),
+    case: d.caseType, joint: d.jointType, capMat: d.capMaterial, ledType: d.ledType,
+    font: d.font, body: d.bodyColor, faceC: d.faceColor, led: d.ledColor,
+    embed: '1', simple: '1',
+    client: $('inpClient').value || '',
+    price: (c && c.fmt) ? c.fmt(c.totalSaleGross) : '',
+    qty: String(c ? c.qty : 1)
+  });
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}kanal3d.html?${p.toString()}`;
+}
+
+async function shareCustomerScene() {
+  const d = getDesign();
+  const url = customerSceneUrl();
+  const client = $('inpClient').value || 'Müşterimiz';
+  return shareText(`${client} için ${d.text} tabela 3B önizlemesi. Onaylamak veya revizyon istemek için bu bağlantıyı açın:`, 'KRAX 3B Önizleme', url);
 }
 
 function copyVitrinShareLink() {
