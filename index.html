@@ -1178,11 +1178,47 @@ body.light .quote-paper { border: 1px solid var(--border); }
               <label>Takım Adedi</label>
               <input type="number" id="inpQty" inputmode="numeric" min="1" max="500" value="1" oninput="onDesignChanged()">
             </div>
-          </div>
+                    </div>
         </div>
       </div>
     </div>
+    <div class="card no-print" id="cardField">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">8</span> Saha Fotoğrafı & Ölçü Kalibrasyonu</div>
+        <span class="card-hint">Field Mode</span>
+      </div>
+      <div class="field">
+        <label>Cephe Fotoğrafı Yükle</label>
+        <input type="file" accept="image/*" class="file-input-hidden" id="inpFieldPhoto" onchange="handleFieldPhoto(event)">
+        <label for="inpFieldPhoto" class="icon-btn" style="display:inline-block;margin-top:4px;">Fotoğraf Seç</label>
+        <div id="fieldPhotoTag" style="font-size:11px;color:var(--cyan);margin-top:6px;display:none;"></div>
+        <img id="fieldPhotoPreview" style="max-width:100%;margin-top:8px;display:none;border-radius:8px;" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Referans Ölçüsü (cm)</label>
+          <input type="number" id="inpFieldRefCm" inputmode="decimal" value="100" oninput="onDesignChanged()">
+        </div>
+        <div class="field">
+          <label>Ölçek (1:1)</label>
+          <div id="fieldScaleInfo" style="font-size:11px;color:var(--muted);margin-top:6px;">Fotoğraf yükleyin</div>
+        </div>
+      </div>
+    </div>
+    <div class="card no-print" id="cardOutdoor">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">7</span> Dış Mekan Koruma Paketi</div>
+        <span class="card-hint">Outdoor</span>
+      </div>
+      <div class="field">
+        <label class="toggle-row"><input type="checkbox" id="inpOutdoor" onchange="onDesignChanged()"> Dış Mekan Koruma (su tahliye deliği + ısı kanalları)</label>
+      </div>
+      <button type="button" class="icon-btn" style="width:100%;margin-top:8px;" onclick="triggerArView()">AR ile Duvarda Gör (GLB)</button>
+    </div>
   </section>
+
+
+
 
   <!-- =======================================================================
        SEKME 2: ORCA DİLİMLEYİCİ & ÜRETİM DOSYALARI
@@ -1430,6 +1466,33 @@ body.light .quote-paper { border: 1px solid var(--border); }
         </div>
       </div>
       <div id="priceReminder" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- KART 1b: Hibrit Üretim & Plaka Fire -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">1b</span> Hibrit Üretim & Plaka Fire</div>
+        <span class="card-hint">Üretim Tipi</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Üretim Tipi</label>
+          <select id="inpProdType" onchange="recalcAll()">
+            <option value="full3d">Tam 3D Baskı</option>
+            <option value="hybrid">3D Kasa + Pleksi Ön + Dekota Arka</option>
+            <option value="aluBand">Alüminyum Yan Bant</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Plaka Fire Oranı (%)</label>
+          <input type="number" id="inpPlateWaste" inputmode="decimal" value="12" oninput="recalcAll()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Hedef Kâr Marjı (%)</label>
+        <input type="range" id="rngTargetMargin" min="10" max="80" value="35" oninput="$('lblTargetMargin').textContent=this.value+'%'; recalcAll();">
+        <div id="lblTargetMargin" style="font-size:11px;color:var(--muted);margin-top:2px;">35%</div>
+      </div>
     </div>
 
     <!-- KART 2: Hammadde, Enerji & Etüv/Tavlama -->
@@ -2036,8 +2099,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.9';
-const SW_CACHE = 'krax-3d-v71';
+const APP_VERSION = '2.20.0';
+const SW_CACHE = 'krax-3d-v72';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2691,6 +2754,7 @@ function glSceneParams() {
     day: appState.flags.day ? '1' : '0',
     plate: appState.flags.plate ? '1' : '0',
     dims: appState.flags.dims ? '1' : '0',
+    outdoor: ($('inpOutdoor') && $('inpOutdoor').checked) ? '1' : '0',
     embed: '1'
   };
   if (_cy) params.camYaw = _cy;
@@ -2744,6 +2808,12 @@ function maybeBoot3d() {
       if (e) { e.style.display = 'block'; e.textContent = '3B sahne açılamadı, 2B önizleme kullanılıyor.'; }
     }
   }, 9000);
+}
+
+function triggerArView() {
+  const box = $('stageBox');
+  if (!box || !box.classList.contains('gl')) { maybeBoot3d(); }
+  setTimeout(() => { glCmd('glb'); }, 1200);
 }
 
 function glCmd(cmd, extra) {
@@ -2868,6 +2938,22 @@ function handleSvgUpload(e) {
 }
 
 /* STL/3MF: dosya gerçekten okunur, üçgen sayısı ve ölçüsü sahneye yansır */
+function handleFieldPhoto(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const tag = $('fieldPhotoTag');
+    const img = $('fieldPhotoPreview');
+    img.src = ev.target.result;
+    img.style.display = 'block';
+    tag.style.display = 'block';
+    tag.textContent = 'Cephe fotoğrafı yüklendi: ' + f.name;
+    try { appState.fieldPhoto = ev.target.result; } catch (err) {}
+    onDesignChanged();
+  };
+  r.readAsDataURL(f);
+}
+
 function handleModelUpload(e) {
   const f = e.target.files[0]; if (!f) return;
   const isAscii = /\.stl$/i.test(f.name);
@@ -4420,6 +4506,11 @@ function updateAssemblyCard() {
 
 function recalcAll() {
   const d = getDesign();
+  try {
+    appState.prodType = $('inpProdType') ? $('inpProdType').value : (appState.prodType || 'full3d');
+    appState.plateWaste = numVal('inpPlateWaste', 12);
+    appState.targetMargin = numVal('rngTargetMargin', 35);
+  } catch (e) {}
   const customBed = numVal('inpCustomBed', 0);
   const bedMm = customBed > 0 ? customBed : numVal('inpBedSize', 320);
   const keepout = numVal('inpKeepout', 10);
@@ -5822,6 +5913,8 @@ function buildMountPdf(d) {
       };
 
       emit(outline, '0.55 0.55 0.55', 0.35);
+      /* harf merkez eksen çizgileri */
+      emit([[signW / 2, 0, signW / 2, signH], [0, signH / 2, signW, signH / 2]], '0.2 0.6 0.9', 0.25, '[6 3] 0 d');
       emit(feat.pleksi, '0 0.55 0.85', 0.3, '[3 2] 0 d');
       emit(feat.neon, '0.85 0 0.65', 0.4, '[2 1] 0 d');
       emit(feat.kavis, '0 0.6 0.3', 0.3, '[4 2] 0 d');

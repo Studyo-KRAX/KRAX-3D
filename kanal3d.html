@@ -619,6 +619,7 @@ const P = {
   explode: qNum('explode', 0) / 100,
   capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
+  outdoor: q.get('outdoor') === '1',
   profileEffect: qNum('profEff', 100),
   conicAngle: qNum('conicAng', 40),
   pattern: q.get('pattern') || 'none',
@@ -1325,6 +1326,19 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
 
 function applyExtrasVisibility() {
   for (const [k, g] of Object.entries(extras)) { if (k !== 'led') g.visible = true; }
+}
+
+function addDrainHole(shape, outer) {
+  if (!P.outdoor || !shape || !outer || outer.length < 3) return shape;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity;
+  outer.forEach(p => { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); });
+  const cx = (minX + maxX) / 2;
+  const cy = minY + (3 / Math.max(0.1, scaleUM));
+  const r = Math.max(0.5, 1.5 / Math.max(0.1, scaleUM));
+  const pts = [];
+  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2; pts.push(new THREE.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a))); }
+  try { shape.holes.push(new THREE.Path(pts.reverse())); } catch (e) {}
+  return shape;
 }
 
 function build() {
@@ -2080,7 +2094,8 @@ function applyKraxParams(p) {
   if (p.pack !== undefined) setBool('pack', 'pack', p.pack);
   if (p.simple !== undefined) setBool('simple', 'simple', p.simple);
   if (p.holes !== undefined) setBool('holes', 'holes', p.holes);
-  if (p.plate !== undefined) setBool('plate', 'plate', p.plate);
+     if (p.plate !== undefined) setBool('plate', 'plate', p.plate);
+   if (p.outdoor !== undefined) P.outdoor = (p.outdoor === '1' || p.outdoor === 1 || p.outdoor === true);
   if (p.capOn !== undefined) P.show.cap = (p.capOn === true || p.capOn === '1' || p.capOn === 1);
   if (p.explode !== undefined) { P.explode = (p.explode === '1' || p.explode === 1) ? 1 : 0; viewState.explode = P.explode; }
   if (p.shadow !== undefined) viewState.shadowOn = (p.shadow === '1' || p.shadow === 1);
@@ -2136,6 +2151,7 @@ window.addEventListener('message', e => {
     try { applyKraxParams(d.params || {}); } catch (err) { console.warn('krax-update error', err); }
   } else if (d.type === 'krax-cmd') {
     if (d.cmd === 'png') capturePng();
+    else if (d.cmd === 'glb') { try { exportGLB(); } catch (e) {} }
     else if (d.cmd === 'view') setView(d.view);
     else if (d.cmd === 'data') {
       renderData();
