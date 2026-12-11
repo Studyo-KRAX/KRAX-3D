@@ -2885,7 +2885,9 @@ async function loadFont(name) {
   });
 }
 
+console.log('KRAX3D: loadFont start', P.font);
 loadFont(P.font).then(f => {
+  console.log('KRAX3D: loadFont ok');
   font = f;
   let svgRaw = null;
   try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (err) { svgRaw = null; }
@@ -2896,9 +2898,12 @@ loadFont(P.font).then(f => {
   } else {
     items = textItems(P.text.trim() || 'KRAX');
   }
+  console.log('KRAX3D: build done');
   build();
+  console.log('KRAX3D: build called');
   try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
-}).catch(() => {
+}).catch((e) => {
+  console.error('KRAX3D: loadFont/build error', e && e.message ? e.message : e);
   $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
   try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
 });
