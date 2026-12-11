@@ -104,6 +104,7 @@
   #err{position:fixed;bottom:18px;left:14px;z-index:21;color:#ff8080;font-size:12px;max-width:70%}
   /* görünüm küpü */
   #vcwrap{position:fixed;right:14px;top:14px;z-index:9;width:74px;height:74px;perspective:420px;
+  #explSlider{position:fixed;right:28px;top:96px;z-index:9;width:120px;height:18px;transform:rotate(-90deg);transform-origin:left top;display:none;accent-color:#ff8a3d;}
     touch-action:none;cursor:grab}
   #vcwrap:active{cursor:grabbing}
   #vcube{--h:27px;position:absolute;inset:10px;transform-style:preserve-3d;transition:transform .12s linear}
@@ -415,6 +416,7 @@
   <button class="btn" id="btnPng" type="button">PNG</button>
 </div>
 
+<input id="explSlider" type="range" min="0" max="200" step="1" value="0" aria-label="Patlatma mesafesi">
 <div id="vcwrap" aria-label="Görünüm küpü">
   <div id="vcube">
     <div class="f f1" data-v="front">ÖN</div>
@@ -655,6 +657,7 @@ const viewState = {
   coverOpen: qNum('open', 0) / 100,
   section: q.get('sec') === '1',
   explode: P.explode,
+  explodeMm: 0,
   ledOn: q.get('ledOn') !== '0',
   shadowOn: q.get('shadow') !== '0',
   gridOn: q.get('gridOn') !== '0',
@@ -1701,7 +1704,8 @@ function countTris() {
 
 /* ---------- patlatma + parça görünürlüğü ---------- */
 function applyExplode() {
-  const spread = Math.max(24, P.depth * 0.85) * P.explode;
+  const maxSpread = Math.max(24, P.depth * 0.85);
+  const spread = P.explode > 0.5 ? (viewState.explodeMm > 0 ? viewState.explodeMm : maxSpread) : 0;
   basePivot.position.z = -spread;
   parts.body.position.z = 0;
   capPivot.position.z = spread;
@@ -1711,7 +1715,15 @@ function applyExplode() {
   extras.caseAdd.position.z = 0;
   extras.screws.position.z = spread;
   extras.led.position.z = spread;
-  $('#expv').textContent = Math.round(P.explode * 100) + ' %';
+  viewState.explode = spread > 0 ? 1 : 0;
+  P.explode = spread > 0 ? 1 : 0;
+  const sl = document.getElementById('explSlider');
+  if (sl) {
+    sl.max = String(Math.max(200, Math.round(maxSpread)));
+    sl.style.display = (P.explode > 0.5) ? 'block' : 'none';
+    if (P.explode > 0.5) sl.value = String(Math.round(viewState.explodeMm || maxSpread));
+  }
+  $('#expv').textContent = Math.round(spread) + ' mm';
 }
 
 function applyVisibility() {
@@ -2237,12 +2249,13 @@ window.addEventListener('message', e => {
     else if (d.cmd === 'usdz') { try { exportUSDZ(); } catch (e) {} }
     else if (d.cmd === 'view') setView(d.view);
     else if (d.cmd === 'explode') {
-      P.explode = (d.value === 1 || d.value === '1' || d.value === true) ? 1 : 0;
-      viewState.explode = P.explode;
+      const on = (d.value === 1 || d.value === '1' || d.value === true);
+      P.explode = on ? 1 : 0;
+      if (on && !(viewState.explodeMm > 0)) viewState.explodeMm = Math.max(24, P.depth * 0.85);
+      if (!on) viewState.explodeMm = 0;
+      viewState.explode = on ? 1 : 0;
       const expEl = document.getElementById('exp');
-      if (expEl) expEl.value = String(Math.round(P.explode * 100));
-      const expv = document.getElementById('expv');
-      if (expv) expv.textContent = Math.round(P.explode * 100) + ' %';
+      if (expEl) expEl.value = String(on ? 100 : 0);
       applyExplode();
     }
     else if (d.cmd === 'orbit') { try { controls.rotateLeft((Number(d.dx)||0)*0.012); controls.rotateUp((Number(d.dy)||0)*0.012); controls.update(); saveCam(); } catch (e) {} }
@@ -2625,11 +2638,24 @@ document.getElementById('btnSec').addEventListener('click', () => {
   applySection();
 });
 document.getElementById('btnExpl').addEventListener('click', () => {
-  P.explode = P.explode > 0.5 ? 0 : 1;
+  const turningOn = !(P.explode > 0.5);
+  P.explode = turningOn ? 1 : 0;
+  if (turningOn && !(viewState.explodeMm > 0)) viewState.explodeMm = Math.max(24, P.depth * 0.85);
+  if (!turningOn) viewState.explodeMm = 0;
   const expEl = document.getElementById('exp');
-  if (expEl) expEl.value = String(Math.round(P.explode * 100));
+  if (expEl) expEl.value = String(turningOn ? 100 : 0);
   applyExplode();
 });
+const explSlider = document.getElementById('explSlider');
+if (explSlider) {
+  explSlider.addEventListener('input', () => {
+    const v = Number(explSlider.value) || 0;
+    viewState.explodeMm = v;
+    P.explode = v > 0 ? 1 : 0;
+    viewState.explode = v > 0 ? 1 : 0;
+    applyExplode();
+  });
+}
 
 /* ---------- STL ihracı (gerçek geometri) ---------- */
 function exportSTL() {
