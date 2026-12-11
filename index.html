@@ -1193,6 +1193,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <label for="inpFieldPhoto" class="icon-btn" style="display:inline-block;margin-top:4px;">Fotoğraf Seç</label>
         <div id="fieldPhotoTag" style="font-size:11px;color:var(--cyan);margin-top:6px;display:none;"></div>
         <img id="fieldPhotoPreview" style="max-width:100%;margin-top:8px;display:none;border-radius:8px;" />
+        <canvas id="fieldCalibCanvas" style="max-width:100%;margin-top:8px;display:none;border:1px solid var(--border);border-radius:8px;cursor:crosshair;" onclick="handleFieldCalibClick(event)"></canvas>
+        <div id="fieldCalibInfo" style="font-size:11px;color:var(--muted);margin-top:6px;">Fotoğrafta iki noktaya tıklayıp referans mesafesini girin.</div>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -1213,7 +1215,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div class="field">
         <label class="toggle-row"><input type="checkbox" id="inpOutdoor" onchange="onDesignChanged()"> Dış Mekan Koruma (su tahliye deliği + ısı kanalları)</label>
       </div>
-      <button type="button" class="icon-btn" style="width:100%;margin-top:8px;" onclick="triggerArView()">AR ile Duvarda Gör (GLB)</button>
+      <button type="button" class="icon-btn" style="width:100%;margin-top:8px;" onclick="triggerArView('glb')">AR ile Duvarda Gör (Android GLB)</button>
+      <button type="button" class="icon-btn" style="width:100%;margin-top:4px;" onclick="triggerArView('usdz')">AR ile Duvarda Gör (iOS USDZ)</button>
     </div>
   </section>
 
@@ -2099,8 +2102,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.0';
-const SW_CACHE = 'krax-3d-v72';
+const APP_VERSION = '2.20.1';
+const SW_CACHE = 'krax-3d-v73';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2810,10 +2813,11 @@ function maybeBoot3d() {
   }, 9000);
 }
 
-function triggerArView() {
+function triggerArView(type) {
+  type = type || 'glb';
   const box = $('stageBox');
   if (!box || !box.classList.contains('gl')) { maybeBoot3d(); }
-  setTimeout(() => { glCmd('glb'); }, 1200);
+  setTimeout(() => { glCmd(type); }, 1200);
 }
 
 function glCmd(cmd, extra) {
@@ -2938,6 +2942,7 @@ function handleSvgUpload(e) {
 }
 
 /* STL/3MF: dosya gerçekten okunur, üçgen sayısı ve ölçüsü sahneye yansır */
+let fieldCalibPoints = [];
 function handleFieldPhoto(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
@@ -2949,9 +2954,57 @@ function handleFieldPhoto(e) {
     tag.style.display = 'block';
     tag.textContent = 'Cephe fotoğrafı yüklendi: ' + f.name;
     try { appState.fieldPhoto = ev.target.result; } catch (err) {}
+    // kalibrasyon canvas'ını hazırla
+    const cv = $('fieldCalibCanvas');
+    const tmp = new Image();
+    tmp.onload = () => {
+      cv.width = tmp.naturalWidth; cv.height = tmp.naturalHeight;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(tmp, 0, 0);
+      cv.style.display = 'block';
+      fieldCalibPoints = [];
+    };
+    tmp.src = ev.target.result;
     onDesignChanged();
   };
   r.readAsDataURL(f);
+}
+function handleFieldCalibClick(ev) {
+  const cv = $('fieldCalibCanvas');
+  if (!cv) return;
+  const rect = cv.getBoundingClientRect();
+  const scaleX = cv.width / rect.width;
+  const scaleY = cv.height / rect.height;
+  const x = (ev.clientX - rect.left) * scaleX;
+  const y = (ev.clientY - rect.top) * scaleY;
+  fieldCalibPoints.push({ x, y });
+  const ctx = cv.getContext('2d');
+  // redraw image
+  const img = $('fieldPhotoPreview');
+  const tmp = new Image();
+  tmp.onload = () => {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(tmp, 0, 0);
+    // draw points
+    ctx.fillStyle = '#00e5ff';
+    fieldCalibPoints.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI*2); ctx.fill(); });
+    if (fieldCalibPoints.length === 2) {
+      const a = fieldCalibPoints[0], b = fieldCalibPoints[1];
+      ctx.strokeStyle = '#ffaa00'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const pxDist = Math.hypot(b.x - a.x, b.y - a.y);
+      const refCm = parseFloat(($('inpFieldRefCm') && $('inpFieldRefCm').value) || '100');
+      const cmPerPx = refCm / pxDist;
+      try { appState.fieldScale = cmPerPx; } catch (e) {}
+      const info = $('fieldScaleInfo');
+      if (info) info.textContent = `Ölçek: ${cmPerPx.toFixed(4)} cm/px (${pxDist.toFixed(1)} px = ${refCm} cm)`;
+      const calibInfo = $('fieldCalibInfo');
+      if (calibInfo) calibInfo.textContent = `Kalibrasyon tamam: ${pxDist.toFixed(1)} px = ${refCm} cm.`;
+    } else if (fieldCalibPoints.length > 2) {
+      fieldCalibPoints = [fieldCalibPoints[fieldCalibPoints.length - 1]];
+    }
+  };
+  tmp.src = img.src;
 }
 
 function handleModelUpload(e) {

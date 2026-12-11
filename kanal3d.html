@@ -382,7 +382,8 @@
 
   <div class="field">
     <button class="btn" id="btnExportStl" type="button" style="width:100%;">3B STL İndir (Gerçek Geometri)</button>
-    <button class="btn" id="btnExportGlb" type="button" style="width:100%;margin-top:6px;">3B GLB İndir</button>
+         <button class="btn" id="btnExportGlb" type="button" style="width:100%;margin-top:6px;">3B GLB İndir</button>
+     <button class="btn" id="btnExportUsdz" type="button" style="width:100%;margin-top:6px;">AR USDZ İndir (iOS)</button>
     <div class="hint">Extrude geometrisinden üretilir; raster/canvas yöntemi kullanılmaz.</div>
   </div>
 
@@ -1403,8 +1404,25 @@ function build() {
     /* taban: arka plaka (arkası açık kasalarda yok, geçmeli tipte içeri gömülü) */
     if (baseT > 0) {
       if (ciB.fit === 'back' && outer.length >= 3) {
-        solid(new THREE.Shape(scalePoints(outer, 0.94)), it.dx, baseT, 0, MAT.base, parts.base);
+        let sh = new THREE.Shape(scalePoints(outer, 0.94));
+        if (P.outdoor) {
+          let minX=Infinity,maxX=-Infinity,minY=Infinity;
+          outer.forEach(p=>{minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);});
+          const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
+          const r=1.5/Math.max(0.1,scaleUM);
+          const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
+          try { sh.holes.push(new THREE.Path(pts.reverse())); } catch(e){}
+        }
+        solid(sh, it.dx, baseT, 0, MAT.base, parts.base);
       } else {
+        if (P.outdoor) {
+          let minX=Infinity,maxX=-Infinity,minY=Infinity;
+          outer.forEach(p=>{minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);});
+          const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
+          const r=1.5/Math.max(0.1,scaleUM);
+          const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
+          try { it.shape.holes.push(new THREE.Path(pts.reverse())); } catch(e){}
+        }
         solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
       }
     }
@@ -1439,6 +1457,36 @@ function build() {
     if (outer.length >= 3) {
       if (ciB.fit === 'front') capShape = new THREE.Shape(scalePoints(outer, 0.94));
       else if (ciB.openFace) capShape = new THREE.Shape(scalePoints(outer, 0.96));
+    }
+    if (P.outdoor && outer.length >= 3) {
+      if (capShape === it.shape) capShape = new THREE.Shape(scalePoints(outer, 0.98));
+      // su tahliye deliği (alt)
+      {
+        let minX=Infinity,maxX=-Infinity,minY=Infinity;
+        outer.forEach(p=>{minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);});
+        const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
+        const r=1.5/Math.max(0.1,scaleUM);
+        const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
+        try { capShape.holes.push(new THREE.Path(pts.reverse())); } catch(e){}
+      }
+      // gizli ısı tahliye kanalları (üstte 3 slot)
+      {
+        let minX=Infinity,maxX=-Infinity,maxY=-Infinity;
+        outer.forEach(p=>{minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);});
+        const slotW=(maxX-minX)*0.18, slotH=2.5/Math.max(0.1,scaleUM), gap= (maxX-minX)*0.08;
+        const topY=maxY - 4/Math.max(0.1,scaleUM);
+        for (let i=0;i<3;i++) {
+          const x0 = minX + (maxX-minX)*0.15 + i*(slotW+gap);
+          const path = new THREE.Path();
+          // clockwise (hole)
+          path.moveTo(x0, topY);
+          path.lineTo(x0, topY - slotH);
+          path.lineTo(x0 + slotW, topY - slotH);
+          path.lineTo(x0 + slotW, topY);
+          path.closePath();
+          try { capShape.holes.push(path); } catch(e){}
+        }
+      }
     }
     solid(capShape, it.dx, capT, P.depth - capT, capMat, parts.cap);
     /* arkası açık: kapağın çevresinde koyu iç kenar */
@@ -2152,6 +2200,7 @@ window.addEventListener('message', e => {
   } else if (d.type === 'krax-cmd') {
     if (d.cmd === 'png') capturePng();
     else if (d.cmd === 'glb') { try { exportGLB(); } catch (e) {} }
+    else if (d.cmd === 'usdz') { try { exportUSDZ(); } catch (e) {} }
     else if (d.cmd === 'view') setView(d.view);
     else if (d.cmd === 'data') {
       renderData();
@@ -2630,6 +2679,37 @@ async function exportGLB() {
   }, { binary: true });
 }
 $('#btnExportGlb').addEventListener('click', exportGLB);
+
+/* ---------- USDZ ihracı (iOS AR) ---------- */
+async function exportUSDZ() {
+  if (!items.length) { $('#err').textContent = 'Önce bir metin girin.'; return; }
+  root.updateMatrixWorld(true);
+  let USDZExporter;
+  try {
+    const m = await import('three/addons/exporters/USDZExporter.js');
+    USDZExporter = m.USDZExporter;
+  } catch (e) {
+    try {
+      const m = await import('./js/USDZExporter.js');
+      USDZExporter = m.USDZExporter;
+    } catch (e2) { $('#err').textContent = 'USDZExporter yüklenemedi.'; return; }
+  }
+  const exporter = new USDZExporter();
+  try {
+    const arraybuffer = await exporter.parse(root);
+    const blob = new Blob([arraybuffer], { type: 'model/vnd.usdz+zip' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safe = (P.text || 'KRAX').replace(/[^A-Z0-9ÇĞİÖŞÜ]+/gi, '-');
+    a.href = url; a.download = `KRAX-3D-${safe}.usdz`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    $('#dimInfo').textContent = 'USDZ indirildi.';
+  } catch (e) {
+    $('#err').textContent = 'USDZ dışa aktarma başarısız: ' + (e && e.message ? e.message : e);
+  }
+}
+$('#btnExportUsdz') && $('#btnExportUsdz').addEventListener('click', exportUSDZ);
 
 /* ---------- katman, küp, veri, png düğmeleri ---------- */
 const lyrEl = $('#lyr');
