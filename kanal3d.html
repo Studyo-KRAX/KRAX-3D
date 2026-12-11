@@ -625,6 +625,7 @@ const P = {
   bedSize: qNum('bedSize', 320),
   keepout: qNum('keepout', 10),
   bedRot: q.get('bedRot') === '1',
+  activePlate: qNum('plateNo', 0),
   explode: qNum('explode', 0) / 100,
   capStyle: ['snap', 'screw', 'rimless', 'halo', 'duz', 'neon'].includes(q.get('cap')) ? q.get('cap') : 'snap',
   profile: q.get('profile') || 'flat',
@@ -1933,8 +1934,16 @@ function renderPlates(layout) {
   clearGroup(bedGrp);
   if (!layout) return;
   const bed = layout.bed, kp = layout.kp;
+  const active = Math.max(0, Math.min(layout.plates - 1, P.activePlate || 0));
+  const showAll = layout.plates <= 1;
+  /* tek tabla incelemesi: aktif tabla merkeze alınır, kamera korunur */
+  if (!showAll) {
+    layout.platePos[active] = { x: 0, z: 0 };
+    layout.parts.forEach(p => { if (p.plate === active) { p.plateX = 0; p.plateZ = 0; } });
+  }
   const bedMat = new THREE.MeshStandardMaterial({ color: 0x1b2431, roughness: 0.85, metalness: 0.15 });
   for (let i = 0; i < layout.plates; i++) {
+    if (!showAll && i !== active) continue;
     const px = layout.platePos[i].x, pz = layout.platePos[i].z;
     const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, 8, bed), bedMat);
     plate.position.set(px, -4, pz);
@@ -1953,7 +1962,14 @@ function renderPlates(layout) {
   }
   const srcGroups = [parts.base, parts.body, parts.cap];
   layout.parts.forEach((p, idx) => {
+    if (!showAll && p.plate !== active) return;
     const wx = p.plateX + p.slotX, wz = p.plateZ + p.slotZ;
+    /* kesim çizgisi: bölünen parçanın tabla üzerindeki sınırı */
+    if (p.nx > 1 || p.ny > 1) {
+      const cut = [[wx - p.w / 2, -wz - p.h / 2], [wx + p.w / 2, -wz - p.h / 2], [wx + p.w / 2, -wz + p.h / 2], [wx - p.w / 2, -wz + p.h / 2]]
+        .map(([x, y]) => new THREE.Vector3(x / (layout.sx || 1), y, 0.9));
+      layoutGrp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(cut), new THREE.LineBasicMaterial({ color: 0xffa020 })));
+    }
     const sxc = layout.sx || 1;
     const shiftX = (wx - p.w / 2 - p.x0) / sxc;
     const shiftY = -p.y0 - p.h / 2 - wz;
@@ -1982,7 +1998,7 @@ function renderPlates(layout) {
         layoutGrp.add(c);
       });
     });
-    if (P.order === 'object') {
+    if (P.order === 'object' || p.nx > 1 || p.ny > 1) {
       const num = makeLabel(String(idx + 1));
       num.position.set(wx / (layout.sx || 1), -wz, 45);
       num.scale.multiplyScalar(0.5);
