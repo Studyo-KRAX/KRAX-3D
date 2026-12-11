@@ -2031,8 +2031,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.5';
-const SW_CACHE = 'krax-3d-v67';
+const APP_VERSION = '2.19.6';
+const SW_CACHE = 'krax-3d-v68';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2066,6 +2066,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.6 — Supabase Atölye bağlantısı eklendi: user_profiles, operator_messages tabloları ve atolye-dosyalar Storage alanı için REST/JS yardımcı fonksiyonları (upsertUserProfile, loadUserProfiles, sendOperatorMessage, listOperatorMessages, uploadAtolyeFile). URL/anahtar yer tutucuları BURAYA_PROJECT_URL_YAPISTIR / BURAYA_ANON_KEY_YAPISTIR.',
   '2.19.5 — Atölye sohbeti Supabase üzerinden çalışıyor: mesajlar ve dosyalar krax_chat tablosuna ve krax-chat-files storage bucket\'ına kaydedilir, polling ile iki cihaz arasında gider. Kullanıcı listesi de buluta senkronize edilir.',
   '2.19.4 — Ayarlar > Supabase kartına Şemayı Kopyala ve Tabloları Kontrol Et düğmeleri eklendi. Tablo yoksa kısa uyarı görünür.',
   '2.19.3 — Standart build: npm run build (dist/), Docker imajı ve nginx ayarı eklendi. Supabase tabloları krax_users ve krax_jobs olarak netleşti; ayarlar ve işler bu tablolara yazılır. Şema dosyası: supabase/schema.sql.',
@@ -6563,6 +6564,9 @@ function saveUserSettings() {
       body: JSON.stringify(body)
     }).catch(() => {});
   }
+  if (typeof upsertUserProfile === 'function' && atolyeSupaConfigured()) {
+    upsertUserProfile().catch(() => {});
+  }
 }
 
 function applyUserSettings() {
@@ -6879,6 +6883,133 @@ function saveSupaSettings() {
   persistState();
   $('supaStatusMsg').textContent = appState.supaUrl ? 'Supabase bilgileri kaydedildi.' : 'URL boş.';
 }
+
+/* --- SUPABASE ATÖLYE BAĞLANTISI (user_profiles, operator_messages, atolye-dosyalar) --- */
+const SUPA_URL_DEFAULT = 'BURAYA_PROJECT_URL_YAPISTIR';
+const SUPA_KEY_DEFAULT = 'BURAYA_ANON_KEY_YAPISTIR';
+
+function atolyeSupaUrl() { return (appState.supaUrl || SUPA_URL_DEFAULT).replace(/\/+$/, ''); }
+function atolyeSupaKey() { return appState.supaKey || SUPA_KEY_DEFAULT; }
+function atolyeSupaConfigured() {
+  const u = atolyeSupaUrl(), k = atolyeSupaKey();
+  return !!(u && k) && u !== SUPA_URL_DEFAULT && k !== SUPA_KEY_DEFAULT;
+}
+
+async function atolyeSupaFetch(path, opts) {
+  opts = opts || {};
+  const url = atolyeSupaUrl(), key = atolyeSupaKey();
+  const headers = Object.assign({ 'apikey': key, 'Authorization': 'Bearer ' + key }, opts.headers || {});
+  try {
+    const res = await fetch(url + path, Object.assign({}, opts, { headers }));
+    return res;
+  } catch (e) { return null; }
+}
+
+async function upsertUserProfile(profile) {
+  if (!atolyeSupaConfigured()) return false;
+  profile = profile || {};
+  const body = {
+    user_id: profile.user_id || (activeUser ? activeUser.id : ''),
+    full_name: profile.full_name || (activeUser ? activeUser.name : ''),
+    role: profile.role || (activeUser ? activeUser.role : 'Operatör'),
+    email: profile.email || '',
+    avatar_url: profile.avatar_url || '',
+    settings: profile.settings || (typeof collectUserSettings === 'function' ? collectUserSettings() : {}),
+    updated_at: new Date().toISOString()
+  };
+  if (!body.user_id) return false;
+  try {
+    const res = await atolyeSupaFetch('/rest/v1/user_profiles?on_conflict=user_id', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(body)
+    });
+    return !!(res && res.ok);
+  } catch (e) { return false; }
+}
+
+async function loadUserProfiles() {
+  if (!atolyeSupaConfigured()) return [];
+  try {
+    const res = await atolyeSupaFetch('/rest/v1/user_profiles?select=*&order=updated_at.desc&limit=500', { method: 'GET' });
+    if (!res || !res.ok) return [];
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) { return []; }
+}
+
+async function uploadAtolyeFile(file, path) {
+  if (!atolyeSupaConfigured() || !file) return null;
+  const url = atolyeSupaUrl(), key = atolyeSupaKey();
+  const safePath = (path || (Date.now() + '_' + (file.name || 'dosya'))).replace(/^\/+/, '');
+  try {
+    const res = await fetch(`${url}/storage/v1/object/atolye-dosyalar/${encodeURIComponent(safePath).replace(/%2F/g, '/')}`, {
+      method: 'POST',
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
+      body: file
+    });
+    if (!res.ok) return null;
+    return `${url}/storage/v1/object/public/atolye-dosyalar/${safePath}`;
+  } catch (e) { return null; }
+}
+
+function atolyeFilePublicUrl(path) {
+  if (!path) return '';
+  return `${atolyeSupaUrl()}/storage/v1/object/public/atolye-dosyalar/${String(path).replace(/^\/+/, '')}`;
+}
+
+async function sendOperatorMessage(msg) {
+  if (!atolyeSupaConfigured()) return false;
+  msg = msg || {};
+  let fileUrl = msg.file_url || null;
+  let fileName = msg.file_name || null;
+  let fileType = msg.file_type || null;
+  if (msg.file && !fileUrl) {
+    try {
+      const f = msg.file instanceof File ? msg.file : (msg.file.blob || null);
+      if (f) {
+        const u = await uploadAtolyeFile(f, (msg.from_user || 'user') + '/' + (msg.id || Date.now()));
+        if (u) fileUrl = u;
+      }
+      if (msg.file.name) fileName = msg.file.name;
+      if (msg.file.type) fileType = msg.file.type;
+    } catch (e) {}
+  }
+  const row = {
+    id: msg.id || ('om_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+    from_user: msg.from_user || (activeUser ? activeUser.id : ''),
+    to_user: msg.to_user || '',
+    at: msg.at ? new Date(msg.at).toISOString() : new Date().toISOString(),
+    text: msg.text || '',
+    file_name: fileName,
+    file_type: fileType,
+    file_url: fileUrl
+  };
+  try {
+    const res = await atolyeSupaFetch('/rest/v1/operator_messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(row)
+    });
+    return !!(res && res.ok);
+  } catch (e) { return false; }
+}
+
+async function listOperatorMessages(fromUser, toUser) {
+  if (!atolyeSupaConfigured()) return [];
+  const parts = [];
+  if (fromUser) parts.push('from_user=eq.' + encodeURIComponent(fromUser));
+  if (toUser) parts.push('to_user=eq.' + encodeURIComponent(toUser));
+  const qs = parts.length ? ('?' + parts.join('&') + '&order=at.asc&limit=500') : '?order=at.asc&limit=500';
+  try {
+    const res = await atolyeSupaFetch('/rest/v1/operator_messages' + qs, { method: 'GET' });
+    if (!res || !res.ok) return [];
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) { return []; }
+}
+
+/* --- SUPABASE ATÖLYE BAĞLANTISI SONU --- */
 const SUPA_SCHEMA_SQL = `-- KRAX 3D Studio — Supabase şeması
 -- Supabase panelinde: SQL Editor -> New query -> yapıştır -> Run.
 -- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
