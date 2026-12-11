@@ -708,6 +708,12 @@ body.light .quote-paper { border: 1px solid var(--border); }
 /* Açık tema: ferah gri-beyaz yüzeyler, 1px net kenarlıklar, ağır gölge yok */
 body.light {
   --bg: #F8FAFC;
+  background: var(--bg);
+}
+html:has(body.light) { background: var(--bg); }
+body.light .stage-box,
+body.light .quote-paper,
+body.light .modal-card { border-radius: 8px; }
   --surface: #FFFFFF;
   --surface2: #F1F5F9;
   --surface3: #E2E8F0;
@@ -2157,8 +2163,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.8';
-const SW_CACHE = 'krax-3d-v80';
+const APP_VERSION = '2.20.9';
+const SW_CACHE = 'krax-3d-v81';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
