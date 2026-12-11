@@ -1028,12 +1028,20 @@ function clearParts() {
 /* şekli mm cinsinden katı yapar; birim -> mm ölçeği ve zemin hizası uygulanır */
 function solid(shape, dx, depthMm, zMm, mat, target) {
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 12, steps: 1 });
+  geo.computeVertexNormals();
   geo.scale(scaleUM, scaleUM, depthMm);
   geo.translate((dx + curOX) * scaleUM, (-y0Units + curOY) * scaleUM, zMm);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.item = curItem;
+  // ince kenar çizgileri: kıvrımlar ve tırnaklar net görünsün
+  try {
+    const edges = new THREE.EdgesGeometry(geo, 18);
+    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.35 }));
+    line.userData.isEdge = true;
+    target.add(line);
+  } catch (e) {}
   target.add(mesh);
   return mesh;
 }
@@ -2023,6 +2031,100 @@ function capturePng() {
   } catch (e) { $('#err').textContent = 'PNG alınamadı.'; return ''; }
 }
 
+/* ---------- KRAX'tan anlık parametre güncellemesi (iframe yenilemeden) ---------- */
+function applyKraxParams(p) {
+  if (!p || typeof p !== 'object') return;
+  const setBool = (src, dst, v) => { P[dst] = (v === true || v === '1' || v === 1); };
+  // düz metin alanları
+  if (p.text !== undefined) P.text = String(p.text).toUpperCase().slice(0, 24);
+  if (p.capMat !== undefined) P.capMaterial = p.capMat;
+  if (p.ledType !== undefined) P.ledType = p.ledType;
+  if (p.cableExit !== undefined) P.cableExit = p.cableExit;
+  if (p.jointType !== undefined) P.jointType = p.jointType;
+  if (p.screw !== undefined) P.screwSize = p.screw;
+  if (p.case !== undefined) P.caseType = p.case;
+  if (p.mount !== undefined) P.mountType = p.mount;
+  if (p.font !== undefined) P.font = p.font;
+  if (p.cap !== undefined) P.capStyle = p.cap;
+  if (p.profile !== undefined) P.profile = p.profile;
+  if (p.pattern !== undefined) P.pattern = p.pattern;
+  if (p.body !== undefined) P.bodyColor = p.body;
+  if (p.faceC !== undefined) P.faceColor = p.faceC;
+  if (p.led !== undefined) P.ledColor = p.led;
+  if (p.order !== undefined) P.order = p.order;
+  if (p.client !== undefined) P.client = p.client;
+  if (p.price !== undefined) P.price = p.price;
+  if (p.qty !== undefined) P.qty = p.qty;
+  // sayısal alanlar
+  const numFields = {
+    width: 'width', height: 'height', depth: 'depth', wall: 'wall', face: 'face',
+    tooth: 'tooth', toothCount: 'toothCount', toothThick: 'toothThick',
+    baseThick: 'baseThick', acrylicThick: 'acrylicThick', clearance: 'clearance',
+    ledSpacing: 'ledSpacing', ledWatt: 'ledWatt', feet: 'feetCount', footH: 'footHeight',
+    bedSize: 'bedSize', keepout: 'keepout', profEff: 'profileEffect', conicAng: 'conicAngle',
+    patDepth: 'patternDepth', patScale: 'patternScale', backMm: 'caseBackMm',
+    supports: 'caseSupports', channel: 'caseChannel'
+  };
+  Object.keys(numFields).forEach(src => {
+    if (p[src] !== undefined) {
+      const n = Number(p[src]);
+      if (Number.isFinite(n)) P[numFields[src]] = n;
+    }
+  });
+  // boolean alanlar
+  if (p.lining !== undefined) setBool('lining', 'lining', p.lining);
+  if (p.drawBridge !== undefined) setBool('drawBridge', 'drawBridge', p.drawBridge);
+  if (p.belt !== undefined) setBool('belt', 'belt', p.belt);
+  if (p.ring !== undefined) setBool('ring', 'wallRing', p.ring);
+  if (p.bed !== undefined) setBool('bed', 'bedOn', p.bed);
+  if (p.pack !== undefined) setBool('pack', 'pack', p.pack);
+  if (p.simple !== undefined) setBool('simple', 'simple', p.simple);
+  if (p.holes !== undefined) setBool('holes', 'holes', p.holes);
+  if (p.plate !== undefined) setBool('plate', 'plate', p.plate);
+  if (p.capOn !== undefined) P.show.cap = (p.capOn === true || p.capOn === '1' || p.capOn === 1);
+  if (p.explode !== undefined) { P.explode = (p.explode === '1' || p.explode === 1) ? 1 : 0; viewState.explode = P.explode; }
+  if (p.shadow !== undefined) viewState.shadowOn = (p.shadow === '1' || p.shadow === 1);
+  if (p.gridOn !== undefined) viewState.gridOn = (p.gridOn === '1' || p.gridOn === 1);
+  if (p.sec !== undefined) viewState.section = (p.sec === '1' || p.sec === 1);
+  if (p.spin !== undefined) viewState.spinOn = (p.spin === '1' || p.spin === 1);
+  if (p.day !== undefined) viewState.dayOn = (p.day === '1' || p.day === 1);
+  if (p.ledOn !== undefined) viewState.ledOn = (p.ledOn === '1' || p.ledOn === 1);
+  if (p.dims !== undefined) P.dimsOn = (p.dims === '1' || p.dims === 1);
+  if (p.bedRot !== undefined) P.bedRot = (p.bedRot === '1' || p.bedRot === 1);
+
+  // materials
+  try {
+    MAT.body.color.set(P.bodyColor);
+    MAT.cap.color.set(P.faceColor);
+    MAT.neon.color.set(P.ledColor); MAT.neon.emissive.set(P.ledColor);
+    MAT.glow.color.set(P.ledColor);
+    LED_MAT.color.set(P.ledColor); LED_MAT.emissive.set(P.ledColor);
+    applyCapMaterial();
+  } catch (e) {}
+
+  // items (text / svg)
+  const newText = (P.text || 'KRAX').trim() || 'KRAX';
+  const fontChanged = (p.font !== undefined) && (p.font !== window._kraxLastFont);
+  if (fontChanged) window._kraxLastFont = p.font;
+  const doBuild = () => {
+    let svgRaw = null;
+    try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (e) { svgRaw = null; }
+    if (svgRaw) {
+      const list = svgItems(svgRaw);
+      if (list.length) items = list;
+      else items = textItems(newText);
+    } else {
+      items = textItems(newText);
+    }
+    build();
+  };
+  if (fontChanged) {
+    loadFont(P.font).then(f => { font = f; doBuild(); }).catch(() => { doBuild(); });
+  } else {
+    doBuild();
+  }
+}
+
 window.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'krax-shot') {
@@ -2030,6 +2132,8 @@ window.addEventListener('message', e => {
       renderer.render(scene, camera);
       e.source && e.source.postMessage({ type: 'krax-shot', data: renderer.domElement.toDataURL('image/jpeg', 0.8) }, '*');
     } catch (err) {}
+  } else if (d.type === 'krax-update') {
+    try { applyKraxParams(d.params || {}); } catch (err) { console.warn('krax-update error', err); }
   } else if (d.type === 'krax-cmd') {
     if (d.cmd === 'png') capturePng();
     else if (d.cmd === 'view') setView(d.view);
@@ -2644,6 +2748,7 @@ loadFont(P.font).then(f => {
     items = textItems(P.text.trim() || 'KRAX');
   }
   build();
+  try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
 }).catch(() => {
   $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
 });

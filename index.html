@@ -104,6 +104,7 @@ html, body {
 .tab-panel.active { display: block; }
 
 /* Kart Sistemi - Kullanım Sırasına Göre */
+.file-input-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; opacity: 0; }
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -868,15 +869,15 @@ body.light .quote-paper { border: 1px solid var(--border); }
           <div class="grid-3" style="margin-top:6px;">
             <label class="icon-btn" style="justify-content:center;cursor:pointer;">
               .TTF/.OTF Font
-              <input type="file" accept=".ttf,.otf,.woff" style="display:none;" onchange="handleFontUpload(event)">
+              <input type="file" accept=".ttf,.otf,.woff" class="file-input-hidden" onchange="handleFontUpload(event)">
             </label>
             <label class="icon-btn" style="justify-content:center;cursor:pointer;">
               .SVG Vektör
-              <input type="file" accept=".svg" style="display:none;" onchange="handleSvgUpload(event)">
+              <input type="file" accept=".svg" class="file-input-hidden" onchange="handleSvgUpload(event)">
             </label>
             <label class="icon-btn" style="justify-content:center;cursor:pointer;">
               .STL / .3MF
-              <input type="file" accept=".stl,.3mf" style="display:none;" onchange="handleModelUpload(event)">
+              <input type="file" accept=".stl,.3mf" class="file-input-hidden" onchange="handleModelUpload(event)">
             </label>
           </div>
           <div id="importedAssetTag" style="font-size:11px;color:var(--cyan);margin-top:6px;display:none;"></div>
@@ -1922,7 +1923,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
       <div class="grid-2" style="margin-top:6px;">
         <label class="btn btn-secondary" style="cursor:pointer;text-align:center;">
           Dosya / Resim Ekle
-          <input type="file" id="inpChatFile" style="display:none;" onchange="onChatFilePicked(this)">
+          <input type="file" id="inpChatFile" class="file-input-hidden" onchange="onChatFilePicked(this)">
         </label>
         <button type="button" class="btn btn-primary" onclick="sendChatMessage()">Gönder</button>
       </div>
@@ -1968,7 +1969,7 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <button type="button" class="btn btn-secondary" onclick="exportJsonBackup()">JSON Yedek İndir</button>
         <label class="btn btn-secondary" style="cursor:pointer;">
           JSON Yükle
-          <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)">
+          <input type="file" accept=".json" class="file-input-hidden" onchange="importJsonBackup(event)">
         </label>
         <button type="button" class="btn btn-primary" onclick="downloadCompanionPwaFiles()">manifest & sw.js</button>
       </div>
@@ -2035,8 +2036,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.8';
-const SW_CACHE = 'krax-3d-v70';
+const APP_VERSION = '2.19.9';
+const SW_CACHE = 'krax-3d-v71';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2611,7 +2612,7 @@ function jumpToStep(btn, id) {
 }
 
 /* Gerçek 3B sahne: kanal3d.html aynı kutu içinde açılır */
-function glSceneUrl() {
+function glSceneParams() {
   const d = getDesign();
   // Mevcut 3B kamera açısı/zoom korunsun: sessionStorage'daki son kamera konumunu parametre olarak geç.
   let _cy = '', _cp = '', _cz = '';
@@ -2631,7 +2632,7 @@ function glSceneUrl() {
       }
     }
   } catch (e) {}
-  const p = new URLSearchParams({
+  const params = {
     text: d.text,
     width: String(Math.round(d.widthCm * 10)),
     height: String(Math.round(d.heightCm * 10)),
@@ -2691,10 +2692,15 @@ function glSceneUrl() {
     plate: appState.flags.plate ? '1' : '0',
     dims: appState.flags.dims ? '1' : '0',
     embed: '1'
-  });
-  if (_cy) p.set('camYaw', _cy);
-  if (_cp) p.set('camPitch', _cp);
-  if (_cz) p.set('camZoom', _cz);
+  };
+  if (_cy) params.camYaw = _cy;
+  if (_cp) params.camPitch = _cp;
+  if (_cz) params.camZoom = _cz;
+  return params;
+}
+
+function glSceneUrl() {
+  const p = new URLSearchParams(glSceneParams());
   return 'kanal3d.html?' + p.toString();
 }
 
@@ -2764,6 +2770,7 @@ $('glFrame').addEventListener('load', () => {
 
 window.addEventListener('message', e => {
   const d = e.data || {};
+  if (d.type === 'krax-ready') { _glReady = true; clearTimeout(_glGuard); }
   if (d.type === 'krax-shot' && typeof d.data === 'string' && d.data.startsWith('data:image')) {
     glShot = d.data;
     if (typeof renderQuote === 'function') { try { renderQuote(); } catch (err) {} }
@@ -3070,7 +3077,11 @@ function scheduleGlReload() {
   clearTimeout(_glReloadTimer);
   _glReloadTimer = setTimeout(() => {
     const fr = $('glFrame');
-    if (fr) fr.src = glSceneUrl();
+    if (!fr) return;
+    if (_glReady && fr.contentWindow) {
+      try { fr.contentWindow.postMessage({ type: 'krax-update', params: glSceneParams() }, '*'); return; } catch (e) {}
+    }
+    fr.src = glSceneUrl();
   }, 220);
 }
 
