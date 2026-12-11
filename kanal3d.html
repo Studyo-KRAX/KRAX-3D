@@ -1338,7 +1338,35 @@ function addDrainHole(shape, outer) {
   const r = Math.max(0.5, 1.5 / Math.max(0.1, scaleUM));
   const pts = [];
   for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2; pts.push(new THREE.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a))); }
-  try { shape.holes.push(new THREE.Path(pts.reverse())); } catch (e) {}
+  try { shape.holes.push(new THREE.Path(pts)); } catch (e) {}
+  fixHoleWinding(shape, outer);
+  return shape;
+}
+
+function signedAreaPts(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p.x * q.y - q.x * p.y; }
+  return a;
+}
+function fixHoleWinding(shape, outerPts) {
+  if (!shape || !shape.holes || !shape.holes.length) return shape;
+  let oa = null;
+  try { if (outerPts && outerPts.length >= 3) oa = signedAreaPts(outerPts); } catch (e) {}
+  if (oa === null) {
+    try { const op = shape.getPoints ? shape.getPoints(16) : null; if (op && op.length >= 3) oa = signedAreaPts(op); } catch (e) {}
+  }
+  for (let i = 0; i < shape.holes.length; i++) {
+    const h = shape.holes[i];
+    try {
+      const pts = (h.getPoints) ? h.getPoints(32) : null;
+      if (!pts || pts.length < 3) continue;
+      const ha = signedAreaPts(pts);
+      if (oa !== null && oa * ha > 0) {
+        const rev = pts.slice().reverse();
+        shape.holes[i] = new THREE.Path(rev);
+      }
+    } catch (e) {}
+  }
   return shape;
 }
 
@@ -1391,7 +1419,7 @@ function build() {
         const r=Math.max(2, Math.min(maxX-minX, maxY-minY)*0.12);
         const pts=[];
         for (let i=0;i<=32;i++){const a=(i/32)*Math.PI*2;pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-        const hole=new THREE.Path(pts.reverse());
+        const hole=new THREE.Path(pts);
         it.shape.holes.push(hole);
       }
     } else {
@@ -1400,6 +1428,7 @@ function build() {
 
     /* gövde: dış duvar + delik duvarları (profil uygulanır) */
     const outer = clean(it.shape.getPoints(16));
+    fixHoleWinding(it.shape, outer);
 
     /* taban: arka plaka (arkası açık kasalarda yok, geçmeli tipte içeri gömülü) */
     if (baseT > 0) {
@@ -1411,8 +1440,9 @@ function build() {
           const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
           const r=1.5/Math.max(0.1,scaleUM);
           const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-          try { sh.holes.push(new THREE.Path(pts.reverse())); } catch(e){}
+          try { sh.holes.push(new THREE.Path(pts)); } catch(e){}
         }
+        fixHoleWinding(sh, outer);
         solid(sh, it.dx, baseT, 0, MAT.base, parts.base);
       } else {
         if (P.outdoor) {
@@ -1421,8 +1451,9 @@ function build() {
           const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
           const r=1.5/Math.max(0.1,scaleUM);
           const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-          try { it.shape.holes.push(new THREE.Path(pts.reverse())); } catch(e){}
+          try { it.shape.holes.push(new THREE.Path(pts)); } catch(e){}
         }
+        fixHoleWinding(it.shape, outer);
         solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
       }
     }
@@ -1467,7 +1498,7 @@ function build() {
         const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
         const r=1.5/Math.max(0.1,scaleUM);
         const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-        try { capShape.holes.push(new THREE.Path(pts.reverse())); } catch(e){}
+        try { capShape.holes.push(new THREE.Path(pts)); } catch(e){}
       }
       // gizli ısı tahliye kanalları (üstte 3 slot)
       {
@@ -1488,6 +1519,7 @@ function build() {
         }
       }
     }
+    fixHoleWinding(capShape, outer);
     solid(capShape, it.dx, capT, P.depth - capT, capMat, parts.cap);
     /* arkası açık: kapağın çevresinde koyu iç kenar */
     if (ciB.openFace && outer.length >= 3) {
@@ -2653,14 +2685,9 @@ async function exportGLB() {
   root.updateMatrixWorld(true);
   let GLTFExporter;
   try {
-    const m = await import('three/addons/exporters/GLTFExporter.js');
+    const m = await import('./js/GLTFExporter.js');
     GLTFExporter = m.GLTFExporter;
-  } catch (e) {
-    try {
-      const m = await import('./js/GLTFExporter.js');
-      GLTFExporter = m.GLTFExporter;
-    } catch (e2) { $('#err').textContent = 'GLTFExporter yüklenemedi.'; return; }
-  }
+  } catch (e) { $('#err').textContent = 'GLTFExporter yüklenemedi.'; return; }
   const exporter = new GLTFExporter();
   exporter.parse(root, (result) => {
     let blob;
@@ -2686,17 +2713,28 @@ async function exportUSDZ() {
   root.updateMatrixWorld(true);
   let USDZExporter;
   try {
-    const m = await import('three/addons/exporters/USDZExporter.js');
+    const m = await import('./js/exporters/USDZExporter.js');
     USDZExporter = m.USDZExporter;
-  } catch (e) {
-    try {
-      const m = await import('./js/exporters/USDZExporter.js');
-      USDZExporter = m.USDZExporter;
-    } catch (e2) { $('#err').textContent = 'USDZExporter yüklenemedi.'; return; }
-  }
+  } catch (e) { $('#err').textContent = 'USDZExporter yüklenemedi.'; return; }
+  // USDZ yalnızca MeshStandardMaterial destekler: geçici dönüştür
+  const restore = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const wasArray = Array.isArray(o.material);
+    const mats = wasArray ? o.material.slice() : [o.material];
+    const newMats = mats.map(mat => {
+      if (!mat || mat.isMeshStandardMaterial) return mat;
+      const nm = new THREE.MeshStandardMaterial({ color: mat.color ? mat.color.getHex() : 0xffffff, roughness: 0.5, metalness: 0 });
+      if (mat.emissive) { nm.emissive = mat.emissive.clone(); nm.emissiveIntensity = mat.emissiveIntensity || 1; }
+      if (mat.opacity !== undefined && mat.opacity < 1) { nm.transparent = true; nm.opacity = mat.opacity; }
+      restore.push([o, wasArray, mats.slice()]);
+      return nm;
+    });
+    o.material = wasArray ? newMats : newMats[0];
+  });
   const exporter = new USDZExporter();
   try {
-    const arraybuffer = await exporter.parse(root);
+    const arraybuffer = await exporter.parseAsync(root, { quickLookCompatible: true });
     const blob = new Blob([arraybuffer], { type: 'model/vnd.usdz+zip' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2707,6 +2745,14 @@ async function exportUSDZ() {
     $('#dimInfo').textContent = 'USDZ indirildi.';
   } catch (e) {
     $('#err').textContent = 'USDZ dışa aktarma başarısız: ' + (e && e.message ? e.message : e);
+  } finally {
+    // malzemeleri geri yükle
+    const seen = new Set();
+    restore.forEach(([o, wasArray, mats]) => {
+      if (seen.has(o)) return;
+      seen.add(o);
+      o.material = wasArray ? mats : mats[0];
+    });
   }
 }
 $('#btnExportUsdz') && $('#btnExportUsdz').addEventListener('click', exportUSDZ);
