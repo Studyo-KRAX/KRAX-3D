@@ -683,6 +683,21 @@ body.light .card { box-shadow: 0 4px 14px rgba(15,23,42,0.08); }
 body.light .card-title { color: #0f172a; }
 body.light .bottom-nav { background: rgba(255,255,255,0.97); }
 body.light .quote-paper { border: 1px solid var(--border); }
+
+/* --- v2.19.0: tema paleti, PIN alanı, sohbet --- */
+.palette { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.palette button { width: 34px; height: 30px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+.palette button.sel { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip.sel { background: var(--cyan); color: #04202a; border-color: var(--cyan); }
+.pin-input { letter-spacing: 6px; font-weight: 800; -webkit-text-security: disc; text-shadow: none; }
+.pin-input.show { -webkit-text-security: none; letter-spacing: 2px; }
+.chat-msg { border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; font-size: 12px; background: var(--surface2); max-width: 92%; }
+.chat-msg.mine { align-self: flex-end; border-color: var(--cyan); }
+.chat-msg .meta { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+.chat-msg .file { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.chat-msg img.thumb { max-width: 160px; max-height: 120px; border-radius: 8px; display: block; margin-top: 4px; }
+.user-row { display: grid; grid-template-columns: 1.2fr 1fr .8fr auto; gap: 6px; align-items: end; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -695,16 +710,11 @@ body.light .quote-paper { border: 1px solid var(--border); }
   </a>
   <span class="brand-sub" id="activeJobSub" hidden></span>
   <div class="top-actions">
-    <button type="button" class="icon-btn" onclick="openVitrinPreview()" title="Müşteri Vitrini">Vitrin</button>
     <button type="button" class="role-badge" id="roleBadgeBtn" onclick="toggleRoleAuth()">Yönetici</button>
   </div>
 </header>
 
-<!-- MÜŞTERİ VİTRİN MODU ÜST BANDI -->
-<div id="vitrinBanner" style="display:none;background:linear-gradient(90deg,#00e5ff,#b400ff);color:#060a12;padding:10px 14px;font-weight:800;font-size:12px;justify-content:space-between;align-items:center;">
-  <span>MÜŞTERİ VİTRİN & ONAY EKRANI (Salt Okunur Önizleme)</span>
-  <button type="button" onclick="closeVitrinPreview()" style="background:#0b0f17;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;">Atölyeye Dön</button>
-</div>
+
 
 <main class="main-wrap">
 
@@ -1722,7 +1732,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <button type="button" class="btn btn-secondary" onclick="shareCustomerScene()" style="border-color:var(--green);color:var(--text);">Müşteriyle Basit 3B Görünüm Paylaş</button>
         <button type="button" class="btn btn-secondary" onclick="downloadMountSvg()">1:1 Montaj Şablonu (.SVG)</button>
         <button type="button" class="btn btn-secondary" onclick="exportMountPdf()">1:1 Montaj PDF (Döşemeli)</button>
-        <button type="button" class="btn btn-secondary" onclick="openVitrinPreview()">Vitrini Şimdi Aç</button>
       </div>
       <div id="shareInfo" class="card-hint" style="margin-top:6px;">Telefonda paylaş düğmeleri cihazın kendi paylaş menüsünü açar (WhatsApp, Telegram, Dosyalara Kaydet).</div>
     </div>
@@ -1786,35 +1795,141 @@ body.light .quote-paper { border: 1px solid var(--border); }
        BÖLÜM-AYARLAR
   ======================================================================== -->
   <section id="tab-ayarlar" class="tab-panel">
-    <!-- KART 2: PIN Güvenliği & Rol Yetkilendirmesi -->
+    <!-- KART 0: Bildirimler & Ses -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">2</span> Rol Yetkilendirme & Yönetici PIN</div>
-        <span class="card-hint">Varsayılan PIN: 1453</span>
+        <div class="card-title"><span class="step-num">🔔</span> Bildirimler & Ses</div>
+        <span class="card-hint">Yeni mesaj uyarısı</span>
+      </div>
+      <div class="switch-grid">
+        <label class="switch-row"><span>Bildirim sesi</span><input type="checkbox" id="setNotifSound" checked onchange="saveNotifyPrefs()"><i class="switch-ui"></i></label>
+        <label class="switch-row"><span>Bildirimler ve ikon baloncuğu</span><input type="checkbox" id="setNotifOn" checked onchange="saveNotifyPrefs()"><i class="switch-ui"></i></label>
+      </div>
+      <div class="card-hint" id="notifPermHint" style="margin-top:6px;">Yeni mesaj gelince ses çalar ve ana ekran ikonunda kırmızı sayı baloncuğu görünür.</div>
+      <button type="button" class="icon-btn" style="margin-top:8px;" onclick="requestNotifPermission()">Bildirim iznini ver</button>
+    </div>
+
+    <!-- KART 1: Görünüm & Tema -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">1</span> Açık Tema & Renkler</div>
+        <span class="card-hint">Görünüm</span>
       </div>
       <div class="grid-2">
         <div class="field">
-          <label>Aktif Çalışma Rolü</label>
-          <select id="inpRoleSelect" onchange="onRoleSelectChanged(this.value)">
-            <option value="Yönetici">Yönetici (Tam Yetki)</option>
-            <option value="Operatör">Operatör (Maliyet & Silme Kilitli)</option>
-          </select>
+          <label>Tema</label>
+          <div class="chip-row" id="themeModeRow">
+            <button type="button" class="chip" data-mode="dark" onclick="setThemeMode('dark')">Koyu</button>
+            <button type="button" class="chip" data-mode="light" onclick="setThemeMode('light')">Açık</button>
+          </div>
         </div>
         <div class="field">
-          <label>Yeni 4 Haneli PIN</label>
-          <div class="slider-row">
-            <input type="password" id="inpNewPin" inputmode="numeric" maxlength="4" placeholder="1453">
-            <button type="button" class="icon-btn" onclick="changeAdminPin()">Değiştir</button>
+          <label>Vurgu Rengi</label>
+          <div class="palette" id="accentPalette">
+            <button type="button" data-accent="#00e5ff" style="background:#00e5ff" title="Turkuaz"></button>
+            <button type="button" data-accent="#2F6FED" style="background:#2F6FED" title="Mavi"></button>
+            <button type="button" data-accent="#00e676" style="background:#00e676" title="Yeşil"></button>
+            <button type="button" data-accent="#b400ff" style="background:#b400ff" title="Mor"></button>
+            <button type="button" data-accent="#ffab00" style="background:#ffab00" title="Amber"></button>
+            <button type="button" data-accent="#ff5252" style="background:#ff5252" title="Kırmızı"></button>
           </div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:8px;">
+        <label>Arka Plan Rengi</label>
+        <div class="palette" id="bgPalette">
+          <button type="button" data-bg="#0b0f17" style="background:#0b0f17" title="Gece"></button>
+          <button type="button" data-bg="#101828" style="background:#101828" title="Lacivert"></button>
+          <button type="button" data-bg="#121b14" style="background:#121b14" title="Koyu yeşil"></button>
+          <button type="button" data-bg="#1a1420" style="background:#1a1420" title="Mor gece"></button>
+          <button type="button" data-bg="#F7F8FA" style="background:#F7F8FA" title="Açık"></button>
+          <button type="button" data-bg="#EEF2F7" style="background:#EEF2F7" title="Gri açık"></button>
+          <input type="color" id="inpBgColor" value="#0b0f17" oninput="setBgColor(this.value)" style="width:34px;height:30px;padding:0;border-radius:8px;border:1px solid var(--border);background:transparent;">
         </div>
       </div>
     </div>
 
-    <!-- KART 3: Supabase Bulut Veritabanı -->
+    <!-- KART 2: Kullanıcı Girişleri -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">3</span> Supabase Bulut Senkronizasyonu</div>
-        <span class="card-hint">Ücretsiz Katman</span>
+        <div class="card-title"><span class="step-num">2</span> Yönetici & Operatör Girişleri</div>
+        <span class="role-badge" id="activeUserBadge">Yönetici</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Kullanıcı</label>
+          <select id="inpLoginUser" onchange="renderLoginHint()"></select>
+        </div>
+        <div class="field">
+          <label>Şifre / PIN</label>
+          <div class="slider-row">
+            <input type="password" id="inpLoginPin" class="pin-input" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="PIN">
+            <button type="button" class="icon-btn" onclick="togglePinVisibility('inpLoginPin',this)">Göster</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary" onclick="doLogin()">Giriş Yap</button>
+        <button type="button" class="btn btn-secondary" onclick="startPasswordReset()">Şifremi Unuttum</button>
+      </div>
+      <div id="loginMsg" class="card-hint" style="margin-top:6px;">Varsayılan yönetici PIN: 1453</div>
+
+      <div id="resetBox" style="display:none;margin-top:10px;border-top:1px dashed var(--border);padding-top:10px;">
+        <div class="field">
+          <label>E-postaya gelen geçici kod</label>
+          <div class="slider-row">
+            <input type="text" id="inpResetCode" inputmode="numeric" maxlength="6" placeholder="6 haneli kod">
+            <button type="button" class="icon-btn" onclick="verifyResetCode()">Doğrula</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:6px;">
+          <label>Yeni şifre / PIN</label>
+          <div class="slider-row">
+            <input type="password" id="inpResetNewPin" class="pin-input" inputmode="numeric" maxlength="8" placeholder="Yeni PIN">
+            <button type="button" class="icon-btn" onclick="saveNewPassword()">Kaydet</button>
+          </div>
+        </div>
+        <div id="resetMsg" class="card-hint" style="margin-top:6px;"></div>
+      </div>
+
+      <div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-size:12px;font-weight:800;">Kayıtlı Kullanıcılar</div>
+          <button type="button" class="icon-btn" onclick="addOperator()">+ Operatör Ekle</button>
+        </div>
+        <div id="userList" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- KART 3: Atölye Sohbeti -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">💬</span> Atölye Sohbeti</div>
+        <span class="card-hint" id="chatUnread">Okunmamış: 0</span>
+      </div>
+      <div class="field">
+        <label>Kime</label>
+        <select id="inpChatTo" onchange="renderChat()"></select>
+      </div>
+      <div id="chatList" style="margin-top:8px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      <div class="field" style="margin-top:8px;">
+        <textarea id="inpChatText" rows="2" placeholder="Mesaj yazın..." style="resize:vertical;"></textarea>
+      </div>
+      <div class="grid-2" style="margin-top:6px;">
+        <label class="btn btn-secondary" style="cursor:pointer;text-align:center;">
+          Dosya / Resim Ekle
+          <input type="file" id="inpChatFile" style="display:none;" onchange="onChatFilePicked(this)">
+        </label>
+        <button type="button" class="btn btn-primary" onclick="sendChatMessage()">Gönder</button>
+      </div>
+      <div id="chatFileHint" class="card-hint" style="margin-top:6px;">Resim, PDF, belge; her dosya türü gönderilebilir. Gelen dosyalar uygulama içinden indirilir.</div>
+    </div>
+
+    <!-- KART 4: Supabase Bulut Veritabanı -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">4</span> Supabase Bulut Senkronizasyonu</div>
+        <span class="card-hint">Kullanıcı ayarları</span>
       </div>
       <div class="field">
         <label>Supabase Project URL</label>
@@ -1830,12 +1945,13 @@ body.light .quote-paper { border: 1px solid var(--border); }
         <button type="button" class="btn btn-secondary" onclick="pullJobsFromSupabase()">Buluttan Çek</button>
       </div>
       <div id="supaStatusMsg" style="font-size:11px;color:var(--muted);margin-top:6px;">Yerel depolama aktif.</div>
+      <div class="card-hint" style="margin-top:6px;">Her kullanıcının kendi ayarları buluta yazılır; cihaz değişince aynı hesapla geri gelir.</div>
     </div>
 
-    <!-- KART 4: Yedekleme & Harici PWA Dosyaları -->
+    <!-- KART 5: Yedekleme -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">4</span> Yedekleme & GitHub PWA Paketleri</div>
+        <div class="card-title"><span class="step-num">5</span> Yedekleme & GitHub PWA Paketleri</div>
         <span class="card-hint">iOS & Android PWA</span>
       </div>
       <div class="grid-3">
@@ -1848,15 +1964,17 @@ body.light .quote-paper { border: 1px solid var(--border); }
       </div>
     </div>
 
-    <!-- KART 5: Sürüm & Notlar (v2) -->
+    <!-- KART 6: Önbelleği Yenile -->
     <div class="card">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">5</span> Sürüm & Notlar</div>
-        <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()">Açık Tema</button>
+        <div class="card-title"><span class="step-num">⟳</span> Uygulama Güncelleme</div>
+        <span class="card-hint">Ayarlar korunur</span>
       </div>
-      <div id="versionLabel" style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:6px;">Sürüm 2.0.0</div>
-      <div id="changelogList"></div>
+      <button type="button" class="btn btn-primary" onclick="refreshAppCache()" style="width:100%;">Önbelleği Yenile ve Güncelle</button>
+      <div class="card-hint" style="margin-top:6px;">Önbellek silinir, uygulama yeniden açılır. Kullanıcı hesapları, ayarlar ve işler silinmez.</div>
+      <div id="cacheInfo" style="font-size:10.5px;color:var(--muted);margin-top:4px;"></div>
     </div>
+
   </section>
 
 </main>
@@ -1907,8 +2025,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.18.1';
-const SW_CACHE = 'krax-3d-v61';
+const APP_VERSION = '2.19.0';
+const SW_CACHE = 'krax-3d-v62';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -1942,6 +2060,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.0 — Ayarlar yenilendi: tema ve renk kartelası, arka plan rengi, yönetici/operatör hesapları, şifre sıfırlama kodu, atölye sohbeti (dosya gönderme, bildirim sesi, ikon rozeti) ve önbellek yenileme düğmesi geldi. Sürüm notları kartı ile Vitrin kaldırıldı. Uygulama simgesi yeni logo oldu.',
   '2.18.0 — Teklif sekmesi yenilendi: yazdırma yalnız teklif kâğıdını çıkarıyor. Teklif PDF çıktısı ve montaj çıktıları cihazın paylaş menüsüyle (WhatsApp, Telegram, Dosyalara Kaydet) paylaşılıyor. Müşteriye basit 3B onay ekranı linki eklendi; müşteri orada “Teklifi Onayla” veya “Değişiklik / Revizyon İste” deyip cevabını paylaşıyor. İş takibi kartı Ayarlar sekmesinden Teklif sekmesine taşındı, yönetici onay düğmeleri kaldırıldı.',
   '2.17.0 — Üretim sekmesindeki 3B görünüm artık parçaları tablaya seriyor: oto yerleşim açıkken harfler yatık ve ızgara düzeninde tablaya oturuyor, yasak bölge çerçevesi ve tabla ölçüsü görünüyor. Birleştirme tipi (kırlangıç/pim) parça kenarında işaretleniyor; baskı sırası “nesne nesne” seçilince parçalara sıra numarası yazılıyor.',
   '2.16.0 — Maliyet sekmesi elden geçti: başlıkta yalnız “Ases” yazıyor, canlı döviz kuru (ECB) otomatik geliyor, filament listesi piyasa fiyatlarıyla genişledi ve fiyatlar elle değiştirilebiliyor, yazıcı parkı ile çoklu yazıcı ve her yazıcıya ek işçilik/amortisman girilebiliyor.',
@@ -2112,7 +2231,7 @@ function switchTab(tabId, btn) {
     if (fr && box && box.classList.contains('gl')) fr.src = glSceneUrl();
   }
   if (tabId === 'tab-teklif') renderQuote();
-  if (tabId === 'tab-ayarlar') { renderJobs(); renderVersionCard(); }
+  if (tabId === 'tab-ayarlar') { renderJobs(); renderSettingsTab(); }
 }
 
 function toggleRoleAuth() {
@@ -2132,9 +2251,13 @@ function onRoleSelectChanged(val) {
 function setRole(role) {
   appState.role = role;
   const badge = $('roleBadgeBtn');
-  badge.textContent = role;
-  badge.className = 'role-badge' + (role === 'Operatör' ? ' op' : '');
-  $('inpRoleSelect').value = role;
+  if (badge) {
+    badge.textContent = activeUser ? activeUser.name : role;
+    badge.className = 'role-badge' + (role === 'Operatör' ? ' op' : '');
+  }
+  const sel = $('inpRoleSelect');
+  if (sel) sel.value = role;
+  document.body.classList.toggle('op-mode', role === 'Operatör');
   persistState();
 }
 
@@ -5787,12 +5910,14 @@ function copyVitrinShareLink() {
 
 function openVitrinPreview() {
   document.body.classList.add('vitrin-mode');
+  if (!$('vitrinBanner')) return;
   $('vitrinBanner').style.display = 'flex';
   $('bottomNav').style.display = 'none';
   switchTab('tab-teklif');
 }
 function closeVitrinPreview() {
   document.body.classList.remove('vitrin-mode');
+  if (!$('vitrinBanner')) { switchTab('tab-tasarim'); return; }
   $('vitrinBanner').style.display = 'none';
   $('bottomNav').style.display = 'grid';
   switchTab('tab-tasarim');
@@ -5927,6 +6052,9 @@ function persistState() {
       scenario: appState.scenario,
       priceDate: appState.priceDate,
       theme: appState.theme,
+      appearance: appState.appearance || null,
+      notify: appState.notify || null,
+      activeUser: activeUser || null,
       proOn: appState.proOn,
       productPhoto: appState.productPhoto,
       snap: getSnapshot()
@@ -6027,6 +6155,476 @@ function toggleTheme(forceLight) {
   if (typeof persistState === 'function') persistState();
 }
 
+/* ============================================================================
+   KULLANICILAR, TEMA, SOHBET, BİLDİRİM, ÖNBELLEK
+   ============================================================================ */
+const USERS_KEY = 'krax-users-v1';
+let KRAX_USERS = [];
+let activeUser = { id: 'admin', name: 'Yönetici', role: 'Yönetici' };
+const ACTIVE_KEY = 'krax-active-user-v1';
+
+function loadUsers() {
+  try {
+    const a = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    if (Array.isArray(a)) KRAX_USERS = a;
+  } catch (e) {}
+  if (!KRAX_USERS.length) {
+    KRAX_USERS = [{ id: 'admin', name: 'Yönetici', role: 'Yönetici', pin: appState.pin || '1453', email: '' }];
+    saveUsers();
+  }
+  if (!KRAX_USERS.some(u => u.id === 'admin')) {
+    KRAX_USERS.unshift({ id: 'admin', name: 'Yönetici', role: 'Yönetici', pin: appState.pin || '1453', email: '' });
+  }
+  try {
+    const a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
+    if (a && KRAX_USERS.some(u => u.id === a.id)) activeUser = a;
+  } catch (e) {}
+  if (!activeUser) activeUser = KRAX_USERS[0];
+}
+
+function saveUsers() {
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  saveUserSettings();
+}
+
+function setActiveUser(u) {
+  activeUser = { id: u.id, name: u.name, role: u.role };
+  try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(activeUser)); } catch (e) {}
+  appState.role = u.role;
+  const badge = $('roleBadgeBtn');
+  if (badge) { badge.textContent = u.name; badge.className = 'role-badge' + (u.role === 'Operatör' ? ' op' : ''); }
+  const ab = $('activeUserBadge');
+  if (ab) { ab.textContent = u.name + ' · ' + u.role; ab.className = 'role-badge' + (u.role === 'Operatör' ? ' op' : ''); }
+  if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('op-mode', u.role === 'Operatör');
+  persistState();
+  renderUserList();
+  renderChatTargets();
+  applyUserSettings();
+}
+
+function renderUserList() {
+  const box = $('userList');
+  if (!box) return;
+  box.innerHTML = KRAX_USERS.map((u, i) => `
+    <div class="user-row">
+      <div class="field"><label>Ad</label><input type="text" value="${esc(u.name)}" oninput="updateUser(${i},'name',this.value)"></div>
+      <div class="field"><label>E-posta</label><input type="email" value="${esc(u.email || '')}" placeholder="ornek@firma.com" oninput="updateUser(${i},'email',this.value)"></div>
+      <div class="field"><label>Şifre / PIN</label><input type="password" class="pin-input" maxlength="8" value="${esc(u.pin)}" oninput="updateUser(${i},'pin',this.value)"></div>
+      <button type="button" class="icon-btn" ${u.id === 'admin' ? 'disabled' : `onclick="removeUser('${u.id}')"`} style="margin-bottom:2px;">${u.id === 'admin' ? 'Yönetici' : 'Sil'}</button>
+    </div>`).join('');
+  renderLoginOptions();
+}
+
+function updateUser(i, key, val) {
+  if (!KRAX_USERS[i]) return;
+  KRAX_USERS[i][key] = key === 'pin' ? String(val).trim() : val;
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  if (activeUser && activeUser.id === KRAX_USERS[i].id && key === 'name') setActiveUser(KRAX_USERS[i]);
+  clearTimeout(updateUser._t);
+  updateUser._t = setTimeout(() => { saveUserSettings(); renderLoginOptions(); }, 400);
+}
+
+function addOperator() {
+  const id = 'op' + Date.now().toString(36);
+  KRAX_USERS.push({ id, name: 'Operatör ' + (KRAX_USERS.length), role: 'Operatör', pin: '0000', email: '' });
+  saveUsers();
+  renderUserList();
+  alert('Yeni operatör eklendi. Adını, e-postasını ve PIN kodunu girin.');
+}
+
+function removeUser(id) {
+  if (id === 'admin') return;
+  if (!confirm('Bu kullanıcı silinsin mi?')) return;
+  KRAX_USERS = KRAX_USERS.filter(u => u.id !== id);
+  saveUsers();
+  renderUserList();
+}
+
+function renderLoginOptions() {
+  const sel = $('inpLoginUser');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = KRAX_USERS.map(u => `<option value="${u.id}">${esc(u.name)} · ${u.role}</option>`).join('');
+  sel.value = KRAX_USERS.some(u => u.id === cur) ? cur : (activeUser ? activeUser.id : 'admin');
+  renderLoginHint();
+}
+
+function renderLoginHint() {
+  const sel = $('inpLoginUser');
+  const msg = $('loginMsg');
+  if (!sel || !msg) return;
+  const u = KRAX_USERS.find(x => x.id === sel.value);
+  msg.textContent = u ? `${u.name} için şifre girin.${u.email ? ' Kayıtlı e-posta: ' + u.email : ' E-posta kayıtlı değil.'}` : '';
+}
+
+function togglePinVisibility(id, btn) {
+  const el = $(id);
+  if (!el) return;
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  el.classList.toggle('show', show);
+  if (btn) btn.textContent = show ? 'Gizle' : 'Göster';
+}
+
+function doLogin() {
+  const sel = $('inpLoginUser'), pinEl = $('inpLoginPin'), msg = $('loginMsg');
+  if (!sel || !pinEl) return;
+  const u = KRAX_USERS.find(x => x.id === sel.value);
+  if (!u) return;
+  if (String(pinEl.value).trim() !== String(u.pin)) {
+    if (msg) { msg.textContent = 'Hatalı şifre. Tekrar deneyin veya “Şifremi Unuttum” deyin.'; msg.style.color = 'var(--red)'; }
+    return;
+  }
+  pinEl.value = '';
+  setActiveUser(u);
+  if (msg) { msg.textContent = `Giriş yapıldı: ${u.name}`; msg.style.color = 'var(--green)'; }
+  playBeep(660, 0.08);
+}
+
+/* --- Şifremi unuttum: geçici kod --- */
+function startPasswordReset() {
+  const sel = $('inpLoginUser');
+  if (!sel) return;
+  const u = KRAX_USERS.find(x => x.id === sel.value);
+  if (!u) return;
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  u.reset = { code, exp: Date.now() + 15 * 60 * 1000 };
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  const box = $('resetBox');
+  if (box) box.style.display = 'block';
+  const msg = $('resetMsg');
+  if (msg) msg.textContent = u.email
+    ? `Geçici kod oluşturuldu: ${code} (15 dk). ${u.email} adresine iletin veya yöneticiden alın, sonra aşağıya girin.`
+    : `Bu kullanıcıda kayıtlı e-posta yok. Geçici kod: ${code} (15 dk).`;
+  shareText(`KRAX geçici şifre kodu: ${code}\nKullanıcı: ${u.name}\n15 dakika geçerlidir.`, 'KRAX geçici kod', u.email ? 'mailto:' + u.email : undefined);
+}
+
+function verifyResetCode() {
+  const sel = $('inpLoginUser');
+  if (!sel) return;
+  const u = KRAX_USERS.find(x => x.id === sel.value);
+  const code = ($('inpResetCode').value || '').trim();
+  const msg = $('resetMsg');
+  if (!u || !u.reset) { if (msg) msg.textContent = 'Önce “Şifremi Unuttum” deyin.'; return; }
+  if (Date.now() > u.reset.exp) { if (msg) msg.textContent = 'Kodun süresi doldu. Yeni kod isteyin.'; return; }
+  if (code !== u.reset.code) { if (msg) msg.textContent = 'Kod hatalı.'; return; }
+  u.resetVerified = true;
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  if (msg) { msg.textContent = 'Kod doğru. Yeni şifrenizi yazıp kaydedin.'; msg.style.color = 'var(--green)'; }
+}
+
+function saveNewPassword() {
+  const sel = $('inpLoginUser');
+  if (!sel) return;
+  const u = KRAX_USERS.find(x => x.id === sel.value);
+  const np = ($('inpResetNewPin').value || '').trim();
+  const msg = $('resetMsg');
+  if (!u || !u.resetVerified) { if (msg) msg.textContent = 'Önce kodu doğrulayın.'; return; }
+  if (np.length < 4) { if (msg) msg.textContent = 'Şifre en az 4 karakter olmalı.'; return; }
+  u.pin = np;
+  delete u.reset;
+  delete u.resetVerified;
+  if (u.id === 'admin') appState.pin = np;
+  saveUsers();
+  if (msg) { msg.textContent = 'Şifre güncellendi. Yeni şifreyle giriş yapabilirsiniz.'; msg.style.color = 'var(--green)'; }
+  renderUserList();
+}
+
+/* --- TEMA VE RENKLER --- */
+const APPEARANCE_KEY = 'krax-appearance-v1';
+const ACCENT_DIMS = { '#00e5ff': 'rgba(0,229,255,.14)', '#2F6FED': 'rgba(47,111,237,.16)', '#00e676': 'rgba(0,230,118,.16)', '#b400ff': 'rgba(180,0,255,.16)', '#ffab00': 'rgba(255,171,0,.18)', '#ff5252': 'rgba(255,82,82,.16)' };
+
+function loadAppearance() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem(APPEARANCE_KEY) || 'null'); } catch (e) {}
+  appState.appearance = Object.assign({ mode: appState.theme === 'light' ? 'light' : 'dark', accent: '#00e5ff', bg: '' }, a || {});
+}
+
+function applyAppearance() {
+  const a = appState.appearance || { mode: 'dark', accent: '#00e5ff', bg: '' };
+  const light = a.mode === 'light';
+  document.body.classList.toggle('light', light);
+  const accent = a.accent || '#00e5ff';
+  document.documentElement.style.setProperty('--cyan', light && accent === '#00e5ff' ? '#2F6FED' : accent);
+  document.documentElement.style.setProperty('--cyan-dim', ACCENT_DIMS[accent] || 'rgba(0,229,255,.14)');
+  if (a.bg && a.bg !== 'auto') {
+    document.documentElement.style.setProperty('--bg', a.bg);
+    document.body.style.background = a.bg;
+  } else {
+    document.documentElement.style.removeProperty('--bg');
+    document.body.style.background = '';
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', a.bg && a.bg !== 'auto' ? a.bg : (light ? '#f4f6f9' : '#0b0f17'));
+  const themeBtn = $('themeBtn');
+  if (themeBtn) themeBtn.textContent = light ? 'Koyu Tema' : 'Açık Tema';
+  document.querySelectorAll('#themeModeRow .chip').forEach(c => c.classList.toggle('sel', c.dataset.mode === (light ? 'light' : 'dark')));
+  document.querySelectorAll('#accentPalette button').forEach(b => b.classList.toggle('sel', b.dataset.accent.toLowerCase() === accent.toLowerCase()));
+  document.querySelectorAll('#bgPalette button').forEach(b => b.classList.toggle('sel', (a.bg || '#0b0f17').toLowerCase() === b.dataset.bg.toLowerCase()));
+  const c = $('inpBgColor');
+  if (c && a.bg && a.bg !== 'auto') c.value = a.bg;
+}
+
+function saveAppearance() {
+  try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appState.appearance)); } catch (e) {}
+  appState.theme = appState.appearance.mode === 'light' ? 'light' : 'dark';
+  persistState();
+  saveUserSettings();
+}
+
+function setThemeMode(mode) {
+  appState.appearance = appState.appearance || {};
+  appState.appearance.mode = mode === 'light' ? 'light' : 'dark';
+  applyAppearance();
+  saveAppearance();
+}
+
+function setAccent(hex) {
+  appState.appearance = appState.appearance || {};
+  appState.appearance.accent = hex;
+  applyAppearance();
+  saveAppearance();
+}
+
+function setBgColor(hex) {
+  appState.appearance = appState.appearance || {};
+  appState.appearance.bg = hex;
+  applyAppearance();
+  saveAppearance();
+}
+
+/* --- KULLANICI AYARLARI: yerel + Supabase --- */
+function userSettingsKey(id) { return 'krax-user-settings-' + id; }
+
+function collectUserSettings() {
+  return {
+    user: activeUser,
+    appearance: appState.appearance || {},
+    notify: appState.notify || { sound: true, on: true },
+    pin: (KRAX_USERS.find(u => u.id === activeUser.id) || {}).pin || '',
+    email: (KRAX_USERS.find(u => u.id === activeUser.id) || {}).email || '',
+    updated: new Date().toISOString()
+  };
+}
+
+function saveUserSettings() {
+  if (!activeUser) return;
+  try { localStorage.setItem(userSettingsKey(activeUser.id), JSON.stringify(collectUserSettings())); } catch (e) {}
+  if (typeof supaConfigured === 'function' && supaConfigured()) {
+    const body = { id: activeUser.id, name: activeUser.name, role: activeUser.role, settings: collectUserSettings() };
+    fetch(`${appState.supaUrl}/rest/v1/profiles`, {
+      method: 'POST',
+      headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify(body)
+    }).catch(() => {});
+  }
+}
+
+function applyUserSettings() {
+  if (!activeUser) return;
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(userSettingsKey(activeUser.id)) || 'null'); } catch (e) {}
+  if (s && s.appearance) appState.appearance = Object.assign({}, appState.appearance, s.appearance);
+  if (s && s.notify) appState.notify = Object.assign({}, appState.notify, s.notify);
+  applyAppearance();
+  syncNotifyUI();
+}
+
+/* --- BİLDİRİM & SES --- */
+function playBeep(freq, dur) {
+  const n = appState.notify || { sound: true };
+  if (!n.sound) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!playBeep.ctx) playBeep.ctx = new Ctx();
+    const ctx = playBeep.ctx;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq || 880;
+    g.gain.value = 0.06;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    setTimeout(() => { g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15); o.stop(ctx.currentTime + 0.18); }, (dur || 0.1) * 1000);
+  } catch (e) {}
+}
+
+function updateAppBadge(n) {
+  const prefs = appState.notify || { on: true };
+  try {
+    if (!prefs.on) { if (navigator.clearAppBadge) navigator.clearAppBadge(); return; }
+    if (navigator.setAppBadge) { n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge(); }
+  } catch (e) {}
+}
+
+function requestNotifPermission() {
+  if (!('Notification' in window)) { alert('Bu tarayıcı bildirim desteklemiyor.'); return; }
+  Notification.requestPermission().then(p => {
+    const hint = $('notifPermHint');
+    if (hint) hint.textContent = p === 'granted' ? 'Bildirim izni verildi.' : 'Bildirim izni verilmedi. Ayarlardan izin verebilirsiniz.';
+  });
+}
+
+function saveNotifyPrefs() {
+  appState.notify = {
+    sound: $('setNotifSound') ? $('setNotifSound').checked : true,
+    on: $('setNotifOn') ? $('setNotifOn').checked : true
+  };
+  if (!appState.notify.on) updateAppBadge(0);
+  persistState();
+  saveUserSettings();
+}
+
+function syncNotifyUI() {
+  const n = appState.notify || { sound: true, on: true };
+  if ($('setNotifSound')) $('setNotifSound').checked = !!n.sound;
+  if ($('setNotifOn')) $('setNotifOn').checked = !!n.on;
+}
+
+/* --- ATÖLYE SOHBETİ --- */
+const CHAT_KEY = 'krax-chat-v1';
+let chatMessages = [];
+let chatSeen = {};
+let pendingChatFile = null;
+
+function loadChat() {
+  try { chatMessages = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]') || []; } catch (e) { chatMessages = []; }
+  try { chatSeen = JSON.parse(localStorage.getItem('krax-chat-seen-v1') || '{}') || {}; } catch (e) { chatSeen = {}; }
+}
+
+function saveChat() {
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(chatMessages.slice(-300))); } catch (e) { alert('Depolama dolu. Eski mesajları silin.'); }
+}
+
+function renderChatTargets() {
+  const sel = $('inpChatTo');
+  if (!sel) return;
+  const cur = sel.value;
+  const others = KRAX_USERS.filter(u => u.id !== activeUser.id);
+  sel.innerHTML = others.length ? others.map(u => `<option value="${u.id}">${esc(u.name)} · ${u.role}</option>`).join('') : '<option value="">Başka kullanıcı yok</option>';
+  if (others.some(u => u.id === cur)) sel.value = cur;
+  renderChat();
+}
+
+function renderChat() {
+  const box = $('chatList');
+  if (!box) return;
+  const other = $('inpChatTo') ? $('inpChatTo').value : '';
+  const list = chatMessages.filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
+  box.innerHTML = list.length ? list.map((m, i) => chatBubble(m, i)).join('') : '<div class="card-hint">Henüz mesaj yok.</div>';
+  box.scrollTop = box.scrollHeight;
+  chatSeen[activeUser.id] = Date.now();
+  try { localStorage.setItem('krax-chat-seen-v1', JSON.stringify(chatSeen)); } catch (e) {}
+  updateChatUnread();
+}
+
+function chatBubble(m, i) {
+  const mine = m.from === activeUser.id;
+  const fromName = (KRAX_USERS.find(u => u.id === m.from) || {}).name || m.from;
+  const t = new Date(m.at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const file = m.file ? `<div class="file">${/^image\//.test(m.file.type || '') ? `<img class="thumb" src="${m.file.data}" alt="">` : ''}<a href="${m.file.data}" download="${esc(m.file.name)}" style="color:var(--cyan);font-weight:700;">İndir · ${esc(m.file.name)}</a></div>` : '';
+  return `<div class="chat-msg ${mine ? 'mine' : ''}"><div class="meta">${esc(mine ? 'Ben' : fromName)} · ${t}</div>${m.text ? esc(m.text) : ''}${file}</div>`;
+}
+
+function onChatFilePicked(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  if (f.size > 4 * 1024 * 1024) { alert('Dosya çok büyük (en çok 4 MB).'); inp.value = ''; return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    if (/^image\//.test(f.type)) {
+      const img = new Image();
+      img.onload = () => {
+        const max = 900;
+        const sc = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        pendingChatFile = { name: f.name.replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82) };
+        if ($('chatFileHint')) $('chatFileHint').textContent = 'Seçili dosya: ' + pendingChatFile.name;
+      };
+      img.src = rd.result;
+    } else {
+      pendingChatFile = { name: f.name, type: f.type || 'application/octet-stream', data: rd.result };
+      if ($('chatFileHint')) $('chatFileHint').textContent = 'Seçili dosya: ' + f.name;
+    }
+  };
+  rd.readAsDataURL(f);
+}
+
+function sendChatMessage() {
+  const to = $('inpChatTo') ? $('inpChatTo').value : '';
+  const text = ($('inpChatText') ? $('inpChatText').value : '').trim();
+  if (!to) { alert('Önce alıcı seçin.'); return; }
+  if (!text && !pendingChatFile) { alert('Mesaj veya dosya ekleyin.'); return; }
+  const msg = { id: 'm' + Date.now().toString(36), from: activeUser.id, to, at: Date.now(), text, file: pendingChatFile || null };
+  chatMessages.push(msg);
+  saveChat();
+  if ($('inpChatText')) $('inpChatText').value = '';
+  if ($('inpChatFile')) $('inpChatFile').value = '';
+  pendingChatFile = null;
+  if ($('chatFileHint')) $('chatFileHint').textContent = 'Resim, PDF, belge; her dosya türü gönderilebilir.';
+  renderChat();
+  if (typeof supaConfigured === 'function' && supaConfigured()) {
+    fetch(`${appState.supaUrl}/rest/v1/projects`, { method: 'GET' }).catch(() => {});
+  }
+}
+
+function updateChatUnread() {
+  const since = chatSeen[activeUser.id] || 0;
+  const n = chatMessages.filter(m => m.to === activeUser.id && m.at > since).length;
+  const el = $('chatUnread');
+  if (el) el.textContent = 'Okunmamış: ' + n;
+  updateAppBadge(n);
+  return n;
+}
+
+let chatLastCount = 0;
+function startChatWatcher() {
+  chatLastCount = chatMessages.length;
+  setInterval(() => {
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]') || []; } catch (e) { arr = chatMessages; }
+    if (arr.length !== chatMessages.length) {
+      const before = chatMessages.length;
+      chatMessages = arr;
+      const incoming = arr.slice(before).some(m => m.to === activeUser.id);
+      if (incoming) { playBeep(920, 0.12); setTimeout(() => playBeep(1180, 0.1), 140); }
+      if ($('chatList') && document.body.dataset.tab === 'tab-ayarlar') renderChat();
+      else updateChatUnread();
+    }
+  }, 5000);
+}
+
+/* --- ÖNBELLEK YENİLEME --- */
+async function refreshAppCache() {
+  const info = $('cacheInfo');
+  if (info) info.textContent = 'Önbellek temizleniyor…';
+  try {
+    localStorage.setItem('krax-last-update', new Date().toISOString());
+    const keys = await caches.keys();
+    await Promise.all(keys.map(k => caches.delete(k)));
+    if (navigator.serviceWorker) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+  } catch (e) {}
+  if (info) info.textContent = 'Yeniden yükleniyor…';
+  setTimeout(() => location.reload(), 400);
+}
+
+function renderSettingsTab() {
+  loadUsers();
+  renderUserList();
+  syncNotifyUI();
+  applyAppearance();
+  renderChatTargets();
+  updateChatUnread();
+  if ($('inpSupaUrl')) $('inpSupaUrl').value = appState.supaUrl || '';
+  if ($('inpSupaKey')) $('inpSupaKey').value = appState.supaKey || '';
+  const ci = $('cacheInfo');
+  if (ci) ci.textContent = `Sürüm ${APP_VERSION} · önbellek ${SW_CACHE}`;
+}
+
 /* --- SÜRÜM NOTLARI --- */
 function renderVersionCard() {
   const box = $('changelogList');
@@ -6037,6 +6635,10 @@ function renderVersionCard() {
 }
 
 /* --- SUPABASE (birleştiren senkronizasyon) --- */
+function supaConfigured() {
+  return !!(appState.supaUrl && appState.supaKey);
+}
+
 function saveSupaSettings() {
   appState.supaUrl = $('inpSupaUrl').value.trim().replace(/\/$/, '');
   appState.supaKey = $('inpSupaKey').value.trim();
@@ -6124,6 +6726,16 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
   initNewControls();
+  loadAppearance();
+  loadUsers();
+  loadChat();
+  setActiveUser(activeUser);
+  syncNotifyUI();
+  applyAppearance();
+  renderSettingsTab();
+  startChatWatcher();
+  document.querySelectorAll('#accentPalette button').forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accent)));
+  document.querySelectorAll('#bgPalette button').forEach(b => b.addEventListener('click', () => setBgColor(b.dataset.bg)));
   loadFilPrices();
   renderFilamentOptions();
   if ($('inpFilPrice')) $('inpFilPrice').value = FILAMENTS[$('inpFilament').value].price;
