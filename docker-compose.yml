@@ -1,0 +1,8 @@
+services:
+  krax-3d:
+    build: .
+    image: krax-3d:latest
+    container_name: krax-3d
+    ports:
+      - "8080:80"
+    restart: unless-stopped

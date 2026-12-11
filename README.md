@@ -1,50 +1,71 @@
 # KRAX 3D Studio
 
-Profesyonel 3B tabela & harf üretim stüdyosu. Tek dosya PWA, telefon öncelikli, Türkçe arayüz.
+Profesyonel 3B tabela & harf üretim stüdyosu. Tek sayfa PWA, telefon öncelikli, Türkçe arayüz.
+Tüm uygulama `public/` klasöründedir. Paketleyici yok; build yalnız kopyalar.
 
-## Kurulum
-
-Statik dosyaları herhangi bir HTTP sunucu ile servis edin:
+## Hızlı çalıştırma
 
 ```bash
-cd public
-python3 -m http.server 3000
+npm run build     # public/ + harf.html  ->  dist/
+npm start         # dist/ (yoksa public/) klasörünü 3000 portunda sunar
 ```
 
-Ardından http://localhost:3000 adresini açın.
+Tarayıcı: http://localhost:3000
+
+## Docker ile çalıştırma
+
+```bash
+docker compose up -d --build      # http://localhost:8080
+```
+
+veya
+
+```bash
+docker build -t krax-3d .
+docker run --rm -p 8080:80 krax-3d
+```
+
+İmaj iki aşamalı: `node:20-alpine` içinde `npm run build`, ardından `nginx:alpine` ile `dist/`
+klasörü sunulur (`docker/nginx.conf`). Kendi sunucunuzda tek komutla yayına alabilirsiniz.
+
+## Yayın yerleri
+
+| Yer | Adres | Kaynak |
+| --- | --- | --- |
+| GitHub Pages | https://studyo-krax.github.io/KRAX-3D/ | depo kökü (ana dal) |
+| Vercel | https://krax-3d.vercel.app/ | depo kökü, `ana` dalı, otomatik |
+| Kendi sunucu | `docker compose up -d` | `dist/` |
+
+Vercel ayarları `vercel.json` içinde: `node tools/build.mjs` -> `dist/`.
+
+## Supabase
+
+Uygulama, Ayarlar sekmesinde girilen Supabase adresi ve anon anahtarıyla çalışır.
+Tabloları oluşturmak için `supabase/schema.sql` dosyasını Supabase panelinde
+**SQL Editor** içinde bir kez çalıştırın. Oluşan tablolar:
+
+- `public.krax_users` — atölye kullanıcıları ve kişisel ayarlar (tema, bildirim, hesap)
+- `public.krax_jobs` — işler / teklifler
 
 ## Modüler yapı
 
-- `js/cost.js` — Maliyet motoru (saf fonksiyonlar, 21 kalem)
+- `js/cost.js` — Maliyet motoru (saf fonksiyonlar)
 - `js/materials.js` — Malzeme kütüphanesi yardımcıları
-- `js/viewer.js` — 3B viewport (yol haritası)
-- `js/slicer.js` — Dilimleme motoru (yol haritası)
-- `js/letter-studio.js` — SVG→3B harf parametreleri (yol haritası)
-- `js/store.js` — Merkezi state (yol haritası)
-- `config/cost-config.json` — Tüm varsayılan oranlar
-- `config/materials.json` — Malzeme/donanım listesi
+- `js/viewer.js` — 3B viewport
+- `js/slicer.js` — Dilimleme motoru
+- `js/store.js` — Merkezi state
+- `config/cost-config.json` — Varsayılan oranlar
+- `config/materials.json` — Malzeme listesi
+- `public/index.html` — uygulama (tek dosya)
+- `public/kanal3d.html` — 3B sahne (Three.js)
 
-## Özellikler (mevcut)
-
-- 21 kalemli maliyet motoru: filament, fire, purge, elektrik, amortisman, bakım, sabit gider, emek, kargo, tavlama, LED (şerit/güç kaynağı/modül), montaj (donanım+işçilik), ön/arka plaka, tasarım payı, genel gider, kâr marjı.
-- Kâr marjı formülü: Satış = Maliyet / (1 − Marj) (markup değil).
-- KDV sadece satış satırında.
-- 3B harf önizleme (kanal3d.html, opentype.js + ExtrudeGeometry, gerçek STL ihracı).
-- PWA: service worker, manifest, çevrimdışı cache.
-
-## Yol haritası
-
-1. Maliyet motorunu tamamla — tamamlandı (cost.js + cost-config.json)
-2. Arayüzü yenile — açık tema, 3 sütun CAD düzeni
-3. 3B dilimleyici (Polyslice, STL/OBJ/3MF içe aktarma, G-code/STL/DXF/GLB dışa aktarma)
-4. Harf stüdyosu (SVG→3B, stil galerisi, montaj, LED kanal)
-5. Malzeme/BOM kütüphanesi
-6. Stabilite: merkezi state, error boundary, otomatik kayıt, geri al/yinele, komut paleti
-
-## Doğrulama
+## Test
 
 ```bash
-node test-cost.js
+npm test
 ```
 
-Beklenen: 21 satır, tüm kontroller geçer.
+## Sürüm
+
+`public/index.html` içindeki `APP_VERSION` ve `SW_CACHE` her yayında artırılır.
+Servis çalışanı önbelleği `krax-3d-vNN` biçimindedir.

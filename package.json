@@ -1,0 +1,21 @@
+{
+  "name": "krax-3d-studio",
+  "version": "2.19.3",
+  "private": true,
+  "description": "KRAX 3D Studio — tabela harfi üretim stüdyosu (statik PWA)",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "dev": "node tools/serve.mjs",
+    "test": "node test-cost.js",
+    "docker:build": "docker build -t krax-3d .",
+    "docker:run": "docker run --rm -p 8080:80 krax-3d"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

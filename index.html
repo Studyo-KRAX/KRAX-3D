@@ -2025,8 +2025,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.2';
-const SW_CACHE = 'krax-3d-v64';
+const APP_VERSION = '2.19.3';
+const SW_CACHE = 'krax-3d-v65';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2060,6 +2060,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.3 — Standart build: npm run build (dist/), Docker imajı ve nginx ayarı eklendi. Supabase tabloları krax_users ve krax_jobs olarak netleşti; ayarlar ve işler bu tablolara yazılır. Şema dosyası: supabase/schema.sql.',
   '2.19.2 — Plaka yerleşimi gerçek harf ölçüsünden hesaplanır: tablaya sığmayan harf kesilip parçalara ayrılır, her parça ayrı plakaya ortalanır.',
   '2.19.1 — Üretim tablasında harfler artık gerçek ölçüde: tablaya sığmayan harf kendiliğinden parçalara bölünür ve her parça ayrı plaka olarak yan yana çizilir (2B ve 3B). Parçalar plakada ortalanır.',
   '2.19.0 — Ayarlar yenilendi: tema ve renk kartelası, arka plan rengi, yönetici/operatör hesapları, şifre sıfırlama kodu, atölye sohbeti (dosya gönderme, bildirim sesi, ikon rozeti) ve önbellek yenileme düğmesi geldi. Sürüm notları kartı ile Vitrin kaldırıldı. Uygulama simgesi yeni logo oldu.',
@@ -6479,10 +6480,10 @@ function saveUserSettings() {
   if (!activeUser) return;
   try { localStorage.setItem(userSettingsKey(activeUser.id), JSON.stringify(collectUserSettings())); } catch (e) {}
   if (typeof supaConfigured === 'function' && supaConfigured()) {
-    const body = { id: activeUser.id, name: activeUser.name, role: activeUser.role, settings: collectUserSettings() };
-    fetch(`${appState.supaUrl}/rest/v1/profiles`, {
+    const body = { user_id: activeUser.id, full_name: activeUser.name, role: activeUser.role, settings: collectUserSettings(), updated_at: new Date().toISOString() };
+    fetch(`${appState.supaUrl}/rest/v1/krax_users?on_conflict=user_id`, {
       method: 'POST',
-      headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(body)
     }).catch(() => {});
   }
@@ -6633,7 +6634,7 @@ function sendChatMessage() {
   if ($('chatFileHint')) $('chatFileHint').textContent = 'Resim, PDF, belge; her dosya türü gönderilebilir.';
   renderChat();
   if (typeof supaConfigured === 'function' && supaConfigured()) {
-    fetch(`${appState.supaUrl}/rest/v1/projects`, { method: 'GET' }).catch(() => {});
+          fetch(`${appState.supaUrl}/rest/v1/krax_users?select=user_id&limit=1`, { headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey } }).catch(() => {});
   }
 }
 
@@ -6717,7 +6718,7 @@ async function pushJobsToSupabase() {
   if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
   saveCurrentJob();
   try {
-    const res = await fetch(`${appState.supaUrl}/rest/v1/jobs?on_conflict=id`, {
+    const res = await fetch(`${appState.supaUrl}/rest/v1/krax_jobs?on_conflict=job_id`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -6725,7 +6726,7 @@ async function pushJobsToSupabase() {
         'Authorization': 'Bearer ' + appState.supaKey,
         'Prefer': 'resolution=merge-duplicates,return=minimal'
       },
-      body: JSON.stringify(appState.jobs.map(j => ({ id: j.id, title: j.title, client: j.client, status: j.status, payload: j.snap })))
+      body: JSON.stringify(appState.jobs.map(j => ({ job_id: j.id, title: j.title, client: j.client, status: j.status, payload: j.snap, updated_at: new Date().toISOString() })))
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     $('supaStatusMsg').textContent = 'Buluta gönderildi (birleştirildi): ' + new Date().toLocaleTimeString('tr-TR');
@@ -6734,7 +6735,7 @@ async function pushJobsToSupabase() {
 async function pullJobsFromSupabase() {
   if (!appState.supaUrl || !appState.supaKey) { alert('Supabase URL ve Anon Key girin.'); return; }
   try {
-    const res = await fetch(`${appState.supaUrl}/rest/v1/jobs?select=*`, {
+    const res = await fetch(`${appState.supaUrl}/rest/v1/krax_jobs?select=*`, {
       headers: { 'apikey': appState.supaKey, 'Authorization': 'Bearer ' + appState.supaKey }
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -6743,9 +6744,9 @@ async function pullJobsFromSupabase() {
       // Yerel işler silinmez: aynı id varsa güncellenir, yoksa eklenir
       const map = new Map(appState.jobs.map(j => [j.id, j]));
       rows.forEach(r => {
-        const old = map.get(r.id) || {};
-        map.set(r.id, {
-          id: r.id,
+        const old = map.get(r.job_id) || {};
+        map.set(r.job_id, {
+          id: r.job_id,
           title: r.title || old.title || 'Bulut İşi',
           client: r.client != null ? r.client : (old.client || ''),
           status: r.status || old.status || 'Taslak',
