@@ -2102,8 +2102,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.2';
-const SW_CACHE = 'krax-3d-v74';
+const APP_VERSION = '2.20.3';
+const SW_CACHE = 'krax-3d-v75';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -7234,7 +7234,8 @@ create table if not exists public.krax_jobs (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.krax_chat (
+drop table if exists public.krax_chat cascade;
+create table public.krax_chat (
   id         text primary key,
   from_user  text not null,
   to_user    text not null,
@@ -7242,8 +7243,7 @@ create table if not exists public.krax_chat (
   text       text not null default '',
   file_name  text,
   file_type  text,
-  file_url   text,
-  created_at timestamptz not null default now()
+  file_url   text
 );
 
 alter table public.krax_users enable row level security;
