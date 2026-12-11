@@ -1312,7 +1312,6 @@ function build() {
   packMode = !!(P.bedOn && P.pack);
   let plateLayout = null;
   const sxPack = Math.max(0.05, Math.min(20, sx));
-  if (packMode) plateLayout = planPlates(sxPack);
 
   for (let _i = 0; _i < items.length; _i++) {
     const it = items[_i];
@@ -1459,6 +1458,22 @@ function build() {
   MAT.body.needsUpdate = true;
 
   /* --- ekstra: kuşak, ayak, vida, montaj, kasa --- */
+  /* parça kutuları gerçek mesh geometrisinden ölçülür */
+  let itemBoxes = null;
+  if (packMode) {
+    root.rotation.x = 0;
+    root.updateMatrixWorld(true);
+    itemBoxes = items.map((_, i) => {
+      const b = new THREE.Box3();
+      [parts.base, parts.body, parts.cap].forEach(g => g.children.forEach(m => {
+        if (m.userData.item !== i) return;
+        b.expandByObject(m);
+      }));
+      return b.isEmpty() ? null : b;
+    });
+    plateLayout = planPlates(sxPack, itemBoxes);
+  }
+
   /* ekstralar mm cinsinden kurulur; kökün x ölçeğini geri al */
   const kxInv = 1 / Math.max(0.05, Math.min(20, sx));
   const cxBody = (modelW / 2) / Math.max(0.05, Math.min(20, sx));
@@ -1684,12 +1699,14 @@ function clearGroup(grp) {
 }
 
 /* --- gerçek ölçüde parçalara bölme ve tablalara yerleştirme --- */
-function planPlates(sx) {
+function planPlates(sx, boxes) {
   const bed = Math.max(80, Math.min(600, P.bedSize));
   const kp = Math.max(0, Math.min(40, P.keepout));
   const usable = Math.max(40, bed - kp * 2);
   const gap = 6;
-  const info = items.map(it => {
+  const info = items.map((it, i) => {
+    const b = boxes && boxes[i];
+    if (b) return { mnX: b.min.x, mxX: b.max.x, mnY: b.min.y, mxY: b.max.y };
     const pts = it.shape.getPoints(6);
     let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
     pts.forEach(p => { mnX = Math.min(mnX, p.x); mxX = Math.max(mxX, p.x); mnY = Math.min(mnY, p.y); mxY = Math.max(mxY, p.y); });
@@ -1709,6 +1726,8 @@ function planPlates(sx) {
       for (let ix = 0; ix < nx; ix++) {
         parts.push({
           item: i, ix, iy, nx, ny, w: pw, h: ph,
+          x0: o.mnX + pw * ix,
+          y0: o.mnY + ph * iy,
           cx: o.mnX + pw * (ix + 0.5),
           cy: o.mnY + ph * (iy + 0.5)
         });
@@ -1780,8 +1799,9 @@ function renderPlates(layout) {
   const srcGroups = [parts.base, parts.body, parts.cap];
   layout.parts.forEach((p, idx) => {
     const wx = p.plateX + p.slotX, wz = p.plateZ + p.slotZ;
-    const shiftX = (wx - p.cx) / (layout.sx || 1);
-    const shiftY = -wz - p.cy;
+    const sxc = layout.sx || 1;
+    const shiftX = (wx - p.w / 2 - p.x0) / sxc;
+    const shiftY = -p.y0 - p.h / 2 - wz;
     const x0 = wx - p.w / 2, x1 = wx + p.w / 2;
     const z0 = wz - p.h / 2, z1 = wz + p.h / 2;
     const planes = [
@@ -1803,6 +1823,7 @@ function renderPlates(layout) {
         c.castShadow = true;
         c.receiveShadow = true;
         c.userData.strip = true;
+        c.userData.partIdx = idx;
         layoutGrp.add(c);
       });
     });

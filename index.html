@@ -2025,8 +2025,8 @@ body.light .quote-paper { border: 1px solid var(--border); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.19.1';
-const SW_CACHE = 'krax-3d-v63';
+const APP_VERSION = '2.19.2';
+const SW_CACHE = 'krax-3d-v64';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2060,6 +2060,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.19.2 — Plaka yerleşimi gerçek harf ölçüsünden hesaplanır: tablaya sığmayan harf kesilip parçalara ayrılır, her parça ayrı plakaya ortalanır.',
   '2.19.1 — Üretim tablasında harfler artık gerçek ölçüde: tablaya sığmayan harf kendiliğinden parçalara bölünür ve her parça ayrı plaka olarak yan yana çizilir (2B ve 3B). Parçalar plakada ortalanır.',
   '2.19.0 — Ayarlar yenilendi: tema ve renk kartelası, arka plan rengi, yönetici/operatör hesapları, şifre sıfırlama kodu, atölye sohbeti (dosya gönderme, bildirim sesi, ikon rozeti) ve önbellek yenileme düğmesi geldi. Sürüm notları kartı ile Vitrin kaldırıldı. Uygulama simgesi yeni logo oldu.',
   '2.18.0 — Teklif sekmesi yenilendi: yazdırma yalnız teklif kâğıdını çıkarıyor. Teklif PDF çıktısı ve montaj çıktıları cihazın paylaş menüsüyle (WhatsApp, Telegram, Dosyalara Kaydet) paylaşılıyor. Müşteriye basit 3B onay ekranı linki eklendi; müşteri orada “Teklifi Onayla” veya “Değişiklik / Revizyon İste” deyip cevabını paylaşıyor. İş takibi kartı Ayarlar sekmesinden Teklif sekmesine taşındı, yönetici onay düğmeleri kaldırıldı.',
