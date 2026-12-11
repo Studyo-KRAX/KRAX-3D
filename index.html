@@ -708,12 +708,6 @@ body.light .quote-paper { border: 1px solid var(--border); }
 /* Açık tema: ferah gri-beyaz yüzeyler, 1px net kenarlıklar, ağır gölge yok */
 body.light {
   --bg: #F8FAFC;
-  background: var(--bg);
-}
-html:has(body.light) { background: var(--bg); }
-body.light .stage-box,
-body.light .quote-paper,
-body.light .modal-card { border-radius: 8px; }
   --surface: #FFFFFF;
   --surface2: #F1F5F9;
   --surface3: #E2E8F0;
@@ -721,8 +715,13 @@ body.light .modal-card { border-radius: 8px; }
   --text: #0F172A;
   --muted: #64748B;
   --radius: 8px;
+  background: var(--bg);
   font-variant-numeric: tabular-nums;
 }
+html:has(body.light) { background: var(--bg); }
+body.light .stage-box,
+body.light .quote-paper,
+body.light .modal-card { border-radius: 8px; }
 body.light .topbar,
 body.light .bottom-nav {
   background: #FFFFFF;
@@ -2163,8 +2162,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.9';
-const SW_CACHE = 'krax-3d-v81';
+const APP_VERSION = '2.20.10';
+const SW_CACHE = 'krax-3d-v82';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2871,7 +2870,7 @@ function maybeBoot3d() {
       const e = $('glFail');
       if (e) { e.style.display = 'block'; e.textContent = '3B sahne açılamadı, 2B önizleme kullanılıyor.'; }
     }
-  }, 9000);
+  }, 20000);
 }
 
 function triggerArView(type) {
@@ -7337,8 +7336,54 @@ create index if not exists krax_jobs_updated_idx on public.krax_jobs (updated_at
 create index if not exists krax_chat_to_idx on public.krax_chat (to_user, at desc);
 create index if not exists krax_chat_pair_idx on public.krax_chat (from_user, to_user, at);
 
+-- Atölye kullanıcı profilleri
+create table if not exists public.user_profiles (
+  user_id     text primary key,
+  full_name   text not null default '',
+  role        text not null default 'Operatör',
+  email       text,
+  avatar_url  text,
+  settings    jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+-- Operatör mesajlaşma
+create table if not exists public.operator_messages (
+  id          text primary key,
+  from_user   text not null,
+  to_user     text not null,
+  at          timestamptz not null default now(),
+  text        text not null default '',
+  file_name   text,
+  file_type   text,
+  file_url    text,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.user_profiles enable row level security;
+alter table public.operator_messages enable row level security;
+
+drop policy if exists user_profiles_all on public.user_profiles;
+create policy user_profiles_all on public.user_profiles
+  for all to anon, authenticated using (true) with check (true);
+
+drop policy if exists operator_messages_all on public.operator_messages;
+create policy operator_messages_all on public.operator_messages
+  for all to anon, authenticated using (true) with check (true);
+
+grant select, insert, update, delete on public.user_profiles to anon, authenticated;
+grant select, insert, update, delete on public.operator_messages to anon, authenticated;
+
+create index if not exists user_profiles_updated_idx on public.user_profiles (updated_at desc);
+create index if not exists operator_messages_to_idx on public.operator_messages (to_user, at desc);
+create index if not exists operator_messages_pair_idx on public.operator_messages (from_user, to_user, at);
+
 insert into storage.buckets (id, name, public)
 values ('krax-chat-files', 'krax-chat-files', true)
+on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values ('atolye-dosyalar', 'atolye-dosyalar', true)
 on conflict (id) do nothing;
 
 drop policy if exists krax_chat_files_all on storage.objects;
@@ -7383,7 +7428,7 @@ async function checkSupabaseTables() {
   show('Tablolar kontrol ediliyor...', 'var(--muted)');
   const missing = [];
   let tableError = '';
-  for (const t of ['krax_users', 'krax_jobs', 'krax_chat']) {
+  for (const t of ['krax_users', 'krax_jobs', 'krax_chat', 'user_profiles', 'operator_messages']) {
     try {
       const res = await fetch(`${url}/rest/v1/${t}?select=*&limit=1`, {
         headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }

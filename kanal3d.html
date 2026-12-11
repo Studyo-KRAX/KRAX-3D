@@ -2746,6 +2746,7 @@ async function exportUSDZ() {
     const a = document.createElement('a');
     const safe = (P.text || 'KRAX').replace(/[^A-Z0-9ÇĞİÖŞÜ]+/gi, '-');
     a.href = url; a.download = `KRAX-3D-${safe}.usdz`;
+    a.rel = 'ar'; a.setAttribute('rel', 'ar');
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
     $('#dimInfo').textContent = 'USDZ indirildi.';
@@ -2899,6 +2900,7 @@ loadFont(P.font).then(f => {
   try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
 }).catch(() => {
   $('#loading').textContent = 'Yazı tipi yüklenemedi. İnterneti kontrol edin.';
+  try { parent.postMessage({ type: 'krax-ready' }, '*'); } catch (e) {}
 });
 
 resize();
