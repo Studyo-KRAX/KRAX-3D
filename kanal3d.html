@@ -2690,7 +2690,7 @@ async function exportUSDZ() {
     USDZExporter = m.USDZExporter;
   } catch (e) {
     try {
-      const m = await import('./js/USDZExporter.js');
+      const m = await import('./js/exporters/USDZExporter.js');
       USDZExporter = m.USDZExporter;
     } catch (e2) { $('#err').textContent = 'USDZExporter yüklenemedi.'; return; }
   }
