@@ -666,7 +666,8 @@ const viewState = {
   gridOn: q.get('gridOn') !== '0',
   spinOn: q.get('spin') === '1',
   dayOn: q.get('day') === '1',
-  lightUi: q.get('light') === '1'
+  lightUi: q.get('light') === '1',
+  xray: q.get('xray') === '1'
 };
 
 /* gövde profilleri (index.html ile aynı) */
@@ -939,6 +940,22 @@ function applyCapMaterial() {
   MAT.cap.metalness = m.metalness;
   MAT.cap.roughness = m.roughness;
   MAT.cap.needsUpdate = true;
+}
+
+/* X-Ray: kapak yarı saydam olur, altındaki LED ve geçme tırnakları görünür */
+function applyXray() {
+  const x = !!viewState.xray;
+  MAT.cap.transparent = true;
+  MAT.cap.opacity = x ? 0.22 : 0.85;
+  MAT.cap.depthWrite = !x;
+  MAT.cap.needsUpdate = true;
+  MAT.capDark.transparent = x;
+  MAT.capDark.opacity = x ? 0.16 : 1;
+  MAT.capDark.depthWrite = !x;
+  MAT.capDark.needsUpdate = true;
+  MAT.tooth.emissive = new THREE.Color(x ? 0x552200 : 0x000000);
+  MAT.tooth.emissiveIntensity = x ? 0.7 : 0;
+  MAT.tooth.needsUpdate = true;
 }
 
 /* ---------- poligon yardımcıları ---------- */
@@ -1767,6 +1784,7 @@ function applyVisibility() {
   for (const b of document.querySelectorAll('[data-part]')) {
     b.classList.toggle('on', !!P.show[b.dataset.part]);
   }
+  applyXray();
 }
 
 function applyLayFlat() {
@@ -1795,7 +1813,8 @@ function applyCoverOpen() {
 function applyClipping() {
   const planes = [];
   if (viewState.section) {
-    planes.push(new THREE.Plane(new THREE.Vector3(0, 0, 1), -(P.depth * 0.35)));
+    /* harfi ortadan kesen dikey düzlem: et kalınlığı ve tırnak kesiti görünür */
+    planes.push(new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0));
   }
   if (viewState.layer < 0.999) {
     const zcut = -P.depth * 0.5 + P.depth * viewState.layer;
@@ -1804,9 +1823,15 @@ function applyClipping() {
   scene.traverse(o => {
     if (o.isMesh && o.material && !o.userData.strip) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach(m => { m.clippingPlanes = planes.length ? planes : null; m.needsUpdate = true; });
+      mats.forEach(m => {
+        m.clippingPlanes = planes.length ? planes : null;
+        if (m.userData) m.userData.origSide = m.userData.origSide || m.side;
+        m.side = viewState.section ? THREE.DoubleSide : (m.userData.origSide !== undefined ? m.userData.origSide : THREE.FrontSide);
+        m.needsUpdate = true;
+      });
     }
   });
+  applyXray();
   /* tablo ve ölçüler kesilmez */
   for (const grp of [plateGrp, dimsGrp]) {
     if (!grp) continue;
@@ -2048,7 +2073,7 @@ function buildStage() {
     const bg = new THREE.Group();
     bg.position.set(bx, 0, bz);
     bg.rotation.y = P.bedRot ? Math.PI / 2 : 0;
-    const lightStage = !!viewState.dayOn || !!viewState.lightUi;
+    const lightStage = !!viewState.dayOn;
     const bed = new THREE.Mesh(
       new THREE.BoxGeometry(s, 8, s),
       new THREE.MeshStandardMaterial({ color: lightStage ? 0xe2e8f0 : 0x1b2431, roughness: 0.85, metalness: lightStage ? 0.02 : 0.15 })
@@ -2065,7 +2090,7 @@ function buildStage() {
     plateGrp.add(bg);
   }
   if (P.plate) {
-    const lightStage = !!viewState.dayOn || !!viewState.lightUi;
+    const lightStage = !!viewState.dayOn;
     const plate = new THREE.Mesh(
       new THREE.BoxGeometry(w + 280, 14, d + 280),
       new THREE.MeshStandardMaterial({ color: lightStage ? 0xf1f5f9 : 0x24354a, roughness: 0.9, metalness: lightStage ? 0.02 : 0.1 })
@@ -2237,6 +2262,7 @@ function applyKraxParams(p) {
     else { viewState.explodeMm = 0; }
   }
   if (p.light !== undefined) viewState.lightUi = (p.light === '1' || p.light === 1);
+  if (p.xray !== undefined) viewState.xray = (p.xray === '1' || p.xray === 1);
   if (p.shadow !== undefined) viewState.shadowOn = (p.shadow === '1' || p.shadow === 1);
   if (p.gridOn !== undefined) viewState.gridOn = (p.gridOn === '1' || p.gridOn === 1);
   if (p.sec !== undefined) viewState.section = (p.sec === '1' || p.sec === 1);
@@ -2324,7 +2350,7 @@ window.addEventListener('message', e => {
         fitCamera(true);
         const { c } = modelCenter();
         const dist = Math.max(camera.position.distanceTo(controls.target), 200);
-        camera.position.copy(c).addScaledVector(new THREE.Vector3(0.62, 0.5, 0.92).normalize(), dist);
+        camera.position.copy(c).addScaledVector(new THREE.Vector3(Math.sin(-0.70) * Math.cos(0.52), Math.sin(0.52), Math.cos(-0.70) * Math.cos(0.52)).normalize(), dist);
         controls.target.copy(c);
         controls.update();
         saveCam();
@@ -2334,6 +2360,12 @@ window.addEventListener('message', e => {
       viewState.lightUi = Number(d.value) === 1;
       applyDay();
       try { buildStage(); } catch (e) {}
+    }
+    else if (d.cmd === 'cap-state') {
+      P.show.cap = Number(d.cap) === 1;
+      viewState.xray = Number(d.xray) === 1;
+      applyVisibility();
+      applyXray();
     }
     else if (d.cmd === 'data') {
       renderData();
@@ -2362,17 +2394,24 @@ function applySpin() {
   controls.autoRotateSpeed = 2;
 }
 function applyDay() {
-  /* Açık tema: #F8FAFC zeminli ferah mühendislik stüdyosu */
-  const light = !!viewState.dayOn || !!viewState.lightUi;
+  /* Gündüz: #F8FAFC ferah stüdyo · Gece: koyu sahne + parlak LED */
+  const light = !!viewState.dayOn;
   if (light) {
     scene.background = new THREE.Color(0xf8fafc);
     if (scene.fog) scene.fog.color.set(0xf8fafc);
     if (hemi) hemi.intensity = 0.6;
   } else {
-    scene.background = new THREE.Color(0x0a1018);
-    if (scene.fog) scene.fog.color.set(0x0a1018);
-    if (hemi) hemi.intensity = 0.35;
+    scene.background = new THREE.Color(0x070b12);
+    if (scene.fog) scene.fog.color.set(0x070b12);
+    if (hemi) hemi.intensity = 0.25;
   }
+  /* Gece modu: LED'ler gerçekçi parlasın */
+  const night = !light;
+  MAT.neon.emissiveIntensity = night ? 3.4 : 2.4;
+  MAT.neon.needsUpdate = true;
+  LED_MAT.emissiveIntensity = night ? 2.8 : Math.max(0.45, 0.45 + Math.min(3, P.ledWatt || 1.2) * 0.35);
+  LED_MAT.needsUpdate = true;
+  try { updateLights(); } catch (e) {}
 }
 
 /* ---------- ışık ve kamera ---------- */
@@ -2391,7 +2430,8 @@ function updateLights() {
   const lit = P.capStyle === 'halo' && P.show.cap;
   glowLights.forEach((l, i) => {
     l.color.set(P.ledColor);
-    l.intensity = (viewState.ledOn && lit) ? h * h * 2.4 * (Math.max(0.24, P.ledWatt || 1.2) / 1.2) : 0;
+    const nightBoost = viewState.dayOn ? 1 : 1.9;
+    l.intensity = (viewState.ledOn && lit) ? h * h * 2.4 * (Math.max(0.24, P.ledWatt || 1.2) / 1.2) * nightBoost : 0;
     l.position.set((i ? 0.3 : -0.3) * w, h * 0.55, -d * 2.4 - 80);
   });
 
@@ -2927,6 +2967,24 @@ for (const f of document.querySelectorAll('#vcube .f')) {
   w.addEventListener('pointercancel', end);
   w.addEventListener('click', e => { if (moved > 6) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+
+/* Çift tıkla odaklan: OrbitControls hedefi tıklanan noktaya taşınır */
+renderer.domElement.addEventListener('dblclick', e => {
+  try {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObject(root, true).filter(h => h.object.visible);
+    if (!hits.length) return;
+    controls.target.copy(hits[0].point);
+    controls.update();
+    saveCam();
+  } catch (err) {}
+});
 
 /* ---------- döngü ---------- */
 function loop() {
