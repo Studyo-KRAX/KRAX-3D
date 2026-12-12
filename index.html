@@ -2283,8 +2283,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.0';
-const SW_CACHE = 'krax-3d-v97';
+const APP_VERSION = '2.21.1';
+const SW_CACHE = 'krax-3d-v98';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -6922,19 +6922,31 @@ async function pullUsersFromSupabase() {
     if (!res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows) || !rows.length) return;
-    const byId = new Map(KRAX_USERS.map(u => [u.id, u]));
     let changed = false;
     for (const row of rows) {
-      const s = row.settings || {};
-      const u = { id: row.user_id, name: row.full_name || row.user_id, role: row.role || 'Operatör', pin: (s.pin != null ? String(s.pin) : ''), email: s.email || '' };
-      if (byId.has(u.id)) {
-        const existing = byId.get(u.id);
-        if (existing.name !== u.name || existing.role !== u.role || existing.pin !== u.pin || existing.email !== u.email) {
-          existing.name = u.name; existing.role = u.role; existing.pin = u.pin; existing.email = u.email;
-          changed = true;
-        }
+      if (!row || (!row.email && !row.full_name)) continue;
+      const mail = String(row.email || '').toLowerCase();
+      const existing = KRAX_USERS.find(u =>
+        (row.id && u.cloudId === row.id) ||
+        (mail && u.email && String(u.email).toLowerCase() === mail)
+      );
+      if (existing) {
+        let dirty = false;
+        if (row.id && existing.cloudId !== row.id) { existing.cloudId = row.id; dirty = true; }
+        if (row.full_name && existing.name !== row.full_name) { existing.name = row.full_name; dirty = true; }
+        if (row.role && existing.role !== row.role) { existing.role = row.role; dirty = true; }
+        if (row.email && existing.email !== row.email) { existing.email = row.email; dirty = true; }
+        if (dirty) changed = true;
       } else {
-        KRAX_USERS.push(u); changed = true;
+        KRAX_USERS.push({
+          id: row.id || ('u_' + Date.now().toString(36)),
+          cloudId: row.id || '',
+          name: row.full_name || row.email,
+          role: row.role || 'Operatör',
+          pin: '',
+          email: row.email || ''
+        });
+        changed = true;
       }
     }
     if (!KRAX_USERS.some(u => u.id === 'admin')) {
@@ -6956,13 +6968,35 @@ function pushUsersToSupabase() {
   _pushUsersTimer = setTimeout(async () => {
     if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
     const url = supaUrl(), key = supaKey();
+    const h = { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key };
+    let saved = false;
     try {
-      const body = KRAX_USERS.map(u => ({ user_id: u.id, full_name: u.name, role: u.role, settings: { pin: u.pin, email: u.email }, updated_at: new Date().toISOString() }));
-      await fetch(`${url}/rest/v1/krax_users`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(body)
-      });
+      for (const u of KRAX_USERS) {
+        if (!u || !u.email) continue; /* e-postasız yerel yönetici buluta yazılmaz */
+        const mail = String(u.email).trim();
+        /* kimlik: önce bulut id'si, yoksa e-posta ile var olan satır aranır */
+        const sel = await fetch(`${url}/rest/v1/krax_users?select=id&email=eq.${encodeURIComponent(mail)}`, { headers: h });
+        const found = sel.ok ? await sel.json().catch(() => []) : [];
+        if (Array.isArray(found) && found.length) {
+          u.cloudId = found[0].id;
+          await fetch(`${url}/rest/v1/krax_users?id=eq.${encodeURIComponent(found[0].id)}`, {
+            method: 'PATCH', headers: h,
+            body: JSON.stringify({ full_name: u.name, role: u.role })
+          });
+          saved = true;
+        } else {
+          const res = await fetch(`${url}/rest/v1/krax_users`, {
+            method: 'POST',
+            headers: Object.assign({ 'Prefer': 'return=representation' }, h),
+            body: JSON.stringify({ email: mail, full_name: u.name, role: u.role })
+          });
+          if (res.ok) {
+            const arr = await res.json().catch(() => []);
+            if (Array.isArray(arr) && arr[0] && arr[0].id) { u.cloudId = arr[0].id; saved = true; }
+          }
+        }
+      }
+      if (saved) { try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {} }
     } catch (e) {}
   }, 600);
 }
@@ -6970,9 +7004,13 @@ function pushUsersToSupabase() {
 function removeUserSupa(id) {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
   const url = supaUrl(), key = supaKey();
-  fetch(`${url}/rest/v1/krax_users?user_id=eq.${encodeURIComponent(id)}`, {
-    method: 'DELETE', headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
-  }).catch(() => {});
+  const u = KRAX_USERS.find(x => x.id === id) || {};
+  const h = { 'apikey': key, 'Authorization': 'Bearer ' + key };
+  if (u.cloudId) {
+    fetch(`${url}/rest/v1/krax_users?id=eq.${encodeURIComponent(u.cloudId)}`, { method: 'DELETE', headers: h }).catch(() => {});
+  } else if (u.email) {
+    fetch(`${url}/rest/v1/krax_users?email=eq.${encodeURIComponent(String(u.email).trim())}`, { method: 'DELETE', headers: h }).catch(() => {});
+  }
 }
 
 function setActiveUser(u) {
@@ -7260,14 +7298,8 @@ function collectUserSettings() {
 function saveUserSettings() {
   if (!activeUser) return;
   try { localStorage.setItem(userSettingsKey(activeUser.id), JSON.stringify(collectUserSettings())); } catch (e) {}
-  if (typeof supaConfigured === 'function' && supaConfigured()) {
-    const body = { user_id: activeUser.id, full_name: activeUser.name, role: activeUser.role, settings: collectUserSettings(), updated_at: new Date().toISOString() };
-    fetch(`${supaUrl()}/rest/v1/krax_users?on_conflict=user_id`, {
-      method: 'POST',
-      headers: { 'apikey': supaKey(), 'Authorization': 'Bearer ' + supaKey(), 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(body)
-    }).catch(() => {});
-  }
+  /* Ek ayarlar (tema, PIN, bildirim) localStorage'da ve user_profiles tablosunda tutulur.
+     krax_users tablosunda yalnız id / email / full_name / role kolonları vardır. */
   if (typeof upsertUserProfile === 'function' && atolyeSupaConfigured()) {
     upsertUserProfile().catch(() => {});
   }
