@@ -839,6 +839,151 @@ body.light .kpi .k-val { color: var(--text); }
 body.light .role-badge { border-radius: 6px; }
 /* 3B ön izleme 1/3 oranı ve kamera/kısayol yerleşimleri değiştirilmemiştir. */
 /* Yazdırma stillerine dokunulmaz: @media print blokları yukarıda korunmuştur. */
+
+/* ===== v101 — KRAX Glass & 3D Kapsül Teması (yalnız görsel CSS katmanı) ===== */
+body:not(.light) {
+  --kx-glass: rgba(20, 27, 40, 0.72);
+  --kx-edge: rgba(255, 255, 255, 0.09);
+  --kx-amber-a: #f59e0b;
+  --kx-amber-b: #d97706;
+  --kx-tech: #38bdf8;
+}
+/* Buzlu cam kapsül kartlar: ince kenar, iç gölge, yumuşak derinlik */
+body:not(.light) .card,
+body:not(.light) .modal-card,
+body:not(.light) .kpi,
+body:not(.light) .chat-msg {
+  background: var(--kx-glass);
+  border: 1px solid var(--kx-edge);
+  border-radius: 18px;
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.28);
+}
+body:not(.light) .kpi,
+body:not(.light) .chat-msg {
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+body:not(.light) .card::before { background: linear-gradient(180deg, var(--kx-amber-a), var(--kx-amber-b)); opacity: 0.7; border-radius: 3px; }
+body:not(.light) .stage-box {
+  border-radius: 16px;
+  border: 1px solid var(--kx-edge);
+  box-shadow: inset 0 0 44px rgba(0,0,0,0.55);
+}
+body:not(.light) .stage-dock .card {
+  box-shadow: 0 14px 34px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.09);
+}
+/* Ana aksiyon butonları: endüstriyel turuncu/kehribar */
+body:not(.light) .btn-primary {
+  background: linear-gradient(135deg, var(--kx-amber-a), var(--kx-amber-b));
+  color: #1a1206;
+  box-shadow: 0 6px 18px rgba(217,119,6,0.3), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+body:not(.light) .btn-purple {
+  background: linear-gradient(135deg, var(--kx-amber-a), var(--kx-amber-b));
+  color: #1a1206;
+  box-shadow: 0 6px 18px rgba(217,119,6,0.3), inset 0 1px 0 rgba(255,255,255,0.35);
+}
+body:not(.light) .btn-secondary,
+body:not(.light) .icon-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--kx-edge);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+/* Dokunma geri bildirimi (iPhone ekranı) */
+body:not(.light) .btn:active,
+body:not(.light) .btn-primary:active,
+body:not(.light) .btn-secondary:active,
+body:not(.light) .icon-btn:active,
+body:not(.light) .nav-item:active,
+body:not(.light) .chip:active,
+body:not(.light) .role-badge:active,
+body:not(.light) .collapse-btn:active { transform: scale(0.98); }
+/* Teknik veri etiketleri: camgöbeği */
+body:not(.light) .kpi .k-sub,
+body:not(.light) .case-val,
+body:not(.light) .stage-dims,
+body:not(.light) .kx-tech { color: var(--kx-tech); }
+body:not(.light) .step-num {
+  background: rgba(56,189,248,0.14);
+  color: var(--kx-tech);
+  border: 1px solid rgba(56,189,248,0.3);
+}
+/* Yüzen cam alt menü (floating glass dock) + iPhone alt çubuğu payı */
+body:not(.light) .bottom-nav {
+  left: 10px; right: 10px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--kx-edge);
+  border-radius: 24px;
+  background: rgba(20, 27, 40, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: 0 14px 36px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.09);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px) * 0.35);
+  gap: 2px;
+}
+body:not(.light) .nav-item { border-radius: 16px; padding: 5px 2px 4px; transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease; }
+body:not(.light) .nav-item.active {
+  color: var(--kx-amber-a);
+  background: linear-gradient(180deg, rgba(245,158,11,0.2), rgba(217,119,6,0.06));
+  box-shadow: inset 0 0 0 1px rgba(245,158,11,0.26);
+}
+body:not(.light) .nav-item.active svg { filter: drop-shadow(0 2px 6px rgba(245,158,11,0.5)); }
+body:not(.light) .main-wrap { padding-bottom: calc(96px + var(--safe-bottom)); }
+
+/* Üst operatör başlığı ve sürüm rozeti (mikro kapsül) */
+.topbar { flex-wrap: wrap; }
+.kx-identity {
+  order: 9; flex: 1 1 100%;
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  margin-top: 5px; padding: 4px 6px 4px 8px;
+  border-radius: 999px;
+  background: rgba(20, 27, 40, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 6px 18px rgba(0,0,0,0.28);
+}
+body.light .kx-identity { background: #FFFFFF; border-color: #E2E8F0; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+.kx-op-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.8); flex: 0 0 auto; }
+.kx-op-avatar {
+  width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 8px; font-weight: 900; color: #1a1206;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+.kx-op-name { font-size: 10.5px; font-weight: 800; letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-op-role {
+  flex: 0 0 auto; font-size: 8.5px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+  color: #f59e0b; background: rgba(245,158,11,0.13); border: 1px solid rgba(245,158,11,0.3);
+  padding: 1px 5px; border-radius: 999px;
+}
+.kx-ver-badge {
+  flex: 0 0 auto; margin-left: auto;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.2px; white-space: nowrap;
+  color: #38bdf8; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.32);
+  padding: 2px 7px; border-radius: 999px;
+}
+
+/* Atölye Kullanım Sırası kartı */
+.kx-flow-step { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); }
+.kx-flow-step:first-of-type { padding-top: 2px; }
+.kx-flow-step:last-child { border-bottom: 0; padding-bottom: 0; }
+.kx-flow-n {
+  flex: 0 0 auto; width: 23px; height: 23px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 900; color: #1a1206;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 3px 10px rgba(217,119,6,0.3);
+}
+.kx-flow-body { min-width: 0; }
+.kx-flow-t { font-size: 11.5px; font-weight: 800; letter-spacing: 0.2px; }
+.kx-flow-t em { font-style: normal; color: #38bdf8; }
+.kx-flow-d { font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.42; }
+body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
 </style>
 </head>
 <body>
@@ -852,6 +997,13 @@ body.light .role-badge { border-radius: 6px; }
   <span class="brand-sub" id="activeJobSub" hidden></span>
   <div class="top-actions">
     <button type="button" class="role-badge" id="roleBadgeBtn" onclick="toggleRoleAuth()">Yönetici</button>
+  </div>
+  <div class="kx-identity" title="Aktif operatör ve sürüm">
+    <span class="kx-op-dot" aria-hidden="true"></span>
+    <span class="kx-op-avatar" aria-hidden="true">AK</span>
+    <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
+    <span class="kx-op-role">Operatör</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.20.29</span>
   </div>
 </header>
 
@@ -2084,6 +2236,49 @@ body.light .role-badge { border-radius: 6px; }
        BÖLÜM-AYARLAR
   ======================================================================== -->
   <section id="tab-ayarlar" class="tab-panel">
+    <!-- KART: Atölye Kullanım Sırası (Hızlı İş Akışı Rehberi) -->
+    <div class="card kx-flow" id="kxFlowCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">5</span> Atölye Kullanım Sırası</div>
+        <span class="card-hint">Hızlı iş akışı</span>
+      </div>
+      <div class="kx-flow-step">
+        <span class="kx-flow-n">1</span>
+        <div class="kx-flow-body">
+          <div class="kx-flow-t">Tasarım</div>
+          <div class="kx-flow-d">Metin/SVG gir, kasa mimarisini, ölçüyü (mm) ve çoklu gövde renklerini belirle.</div>
+        </div>
+      </div>
+      <div class="kx-flow-step">
+        <span class="kx-flow-n">2</span>
+        <div class="kx-flow-body">
+          <div class="kx-flow-t">3B Kontrol</div>
+          <div class="kx-flow-d">Katman önizleme ve 350 mm patlatma çubuğu ile iç duvar/kanal toleranslarını denetle.</div>
+        </div>
+      </div>
+      <div class="kx-flow-step">
+        <span class="kx-flow-n">3</span>
+        <div class="kx-flow-body">
+          <div class="kx-flow-t">Üretim</div>
+          <div class="kx-flow-d">Tabla ölçüsüne (mm) göre parça bölme ve yerleşimi canlı 3B sahnede doğrula.</div>
+        </div>
+      </div>
+      <div class="kx-flow-step">
+        <span class="kx-flow-n">4</span>
+        <div class="kx-flow-body">
+          <div class="kx-flow-t">Maliyet &amp; Teklif</div>
+          <div class="kx-flow-d">Filament (gr), enerji (kWh), ASES hibrit/alüminyum bant ve fire payını hesaplayıp PDF/teklif oluştur.</div>
+        </div>
+      </div>
+      <div class="kx-flow-step">
+        <span class="kx-flow-n">5</span>
+        <div class="kx-flow-body">
+          <div class="kx-flow-t">Baskı &amp; Montaj</div>
+          <div class="kx-flow-d">Parçaları dışa aktar, dilimleyicide bas ve kanal toleranslarına göre LED/kapak montajını tamamla.</div>
+        </div>
+      </div>
+    </div>
+
     <!-- KART 0: Bildirimler & Ses -->
     <div class="card">
       <div class="card-head">
@@ -2322,8 +2517,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.28';
-const SW_CACHE = 'krax-3d-v100';
+const APP_VERSION = '2.20.29';
+const SW_CACHE = 'krax-3d-v101';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
