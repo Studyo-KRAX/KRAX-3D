@@ -2025,6 +2025,7 @@ body.light .role-badge { border-radius: 6px; }
             <button type="button" class="icon-btn" onclick="saveNewPassword()">Kaydet</button>
           </div>
         </div>
+        <div class="card-hint" style="margin-top:6px;">Kayıtlı e-postanız varsa sıfırlama bağlantısı Supabase üzerinden e-postanıza gider. Bağlantı gelmezse yedek kodu kullanın.</div>
         <div id="resetMsg" class="card-hint" style="margin-top:6px;"></div>
       </div>
 
@@ -2047,6 +2048,7 @@ body.light .role-badge { border-radius: 6px; }
         <label>Kime</label>
         <select id="inpChatTo" onchange="renderChat()"></select>
       </div>
+      <div class="card-hint" style="margin-top:4px;">📢 Herkes seçilirse mesaj tüm atölye ve ofis çalışanlarına duyuru olarak gider.</div>
       <div id="chatList" style="margin-top:8px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
       <div class="field" style="margin-top:8px;">
         <textarea id="inpChatText" rows="2" placeholder="Mesaj yazın..." style="resize:vertical;"></textarea>
@@ -2061,8 +2063,8 @@ body.light .role-badge { border-radius: 6px; }
       <div id="chatFileHint" class="card-hint" style="margin-top:6px;">Resim, PDF, belge; her dosya türü gönderilebilir. Gelen dosyalar uygulama içinden indirilir.</div>
     </div>
 
-    <!-- KART 4: Supabase Bulut Veritabanı -->
-    <div class="card">
+    <!-- KART 4: Supabase Bulut Veritabanı (yalnız yönetici) -->
+    <div class="card" data-admin-only>
       <div class="card-head">
         <div class="card-title"><span class="step-num">4</span> Supabase Bulut Senkronizasyonu</div>
         <span class="card-hint">Kullanıcı ayarları</span>
@@ -2080,7 +2082,7 @@ body.light .role-badge { border-radius: 6px; }
         <button type="button" class="btn btn-primary" onclick="pushJobsToSupabase()">Buluta Gönder</button>
         <button type="button" class="btn btn-secondary" onclick="pullJobsFromSupabase()">Buluttan Çek</button>
       </div>
-      <div id="supaStatusMsg" style="font-size:11px;color:var(--muted);margin-top:6px;">Yerel depolama aktif.</div>
+      <div id="supaStatusMsg" style="font-size:11px;color:var(--muted);margin-top:6px;">Bulut senkronizasyonu aktif.</div>
       <div class="grid-2" style="margin-top:8px;">
         <button type="button" class="btn btn-secondary" onclick="copySupabaseSchema()">Şemayı Kopyala</button>
         <button type="button" class="btn btn-secondary" onclick="checkSupabaseTables()">Tabloları Kontrol Et</button>
@@ -2090,8 +2092,8 @@ body.light .role-badge { border-radius: 6px; }
       <div class="card-hint" style="margin-top:4px;">İlk kurulum: Şemayı Kopyala → Supabase panelinde SQL Editor → New query → yapıştır → Run. Sonra Tabloları Kontrol Et.</div>
     </div>
 
-    <!-- KART 5: Yedekleme -->
-    <div class="card">
+    <!-- KART 5: Yedekleme (yalnız yönetici) -->
+    <div class="card" data-admin-only>
       <div class="card-head">
         <div class="card-title"><span class="step-num">5</span> Yedekleme & GitHub PWA Paketleri</div>
         <span class="card-hint">iOS & Android PWA</span>
@@ -2167,8 +2169,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.20';
-const SW_CACHE = 'krax-3d-v92';
+const APP_VERSION = '2.20.21';
+const SW_CACHE = 'krax-3d-v93';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -6715,19 +6717,38 @@ function setActiveUser(u) {
   renderUserList();
   renderChatTargets();
   applyUserSettings();
+  if (typeof applyAdminLocks === 'function') applyAdminLocks();
 }
 
 function renderUserList() {
   const box = $('userList');
   if (!box) return;
+  const admin = !!(activeUser && activeUser.role === 'Yönetici');
   box.innerHTML = KRAX_USERS.map((u, i) => `
     <div class="user-row">
       <div class="field"><label>Ad</label><input type="text" value="${esc(u.name)}" oninput="updateUser(${i},'name',this.value)"></div>
       <div class="field"><label>E-posta</label><input type="email" value="${esc(u.email || '')}" placeholder="ornek@firma.com" oninput="updateUser(${i},'email',this.value)"></div>
       <div class="field"><label>Şifre / PIN</label><input type="password" class="pin-input" maxlength="8" value="${esc(u.pin)}" oninput="updateUser(${i},'pin',this.value)"></div>
       <button type="button" class="icon-btn" ${u.id === 'admin' ? 'disabled' : `onclick="removeUser('${u.id}')"`} style="margin-bottom:2px;">${u.id === 'admin' ? 'Yönetici' : 'Sil'}</button>
+      ${admin ? `<button type="button" class="icon-btn" data-admin-only onclick="adminResetPin('${u.id}')" style="margin-bottom:2px;">Şifre Sıfırla</button>` : ''}
     </div>`).join('');
   renderLoginOptions();
+}
+
+function adminResetPin(id) {
+  if (!activeUser || activeUser.role !== 'Yönetici') { alert('Bu işlem yalnız yönetici girişinde açılır.'); return; }
+  const u = KRAX_USERS.find(x => x.id === id);
+  if (!u) return;
+  const rnd = String(Math.floor(1000 + Math.random() * 9000));
+  const np = prompt(`${u.name} için yeni şifre / PIN (en az 4 karakter):`, rnd);
+  if (np === null) return;
+  const val = String(np).trim();
+  if (val.length < 4) { alert('Şifre en az 4 karakter olmalı.'); return; }
+  u.pin = val;
+  if (u.id === 'admin') appState.pin = val;
+  saveUsers();
+  renderUserList();
+  alert(`${u.name} şifresi güncellendi: ${val}\nYeni şifreyi kullanıcıya iletin.`);
 }
 
 function updateUser(i, key, val) {
@@ -6793,26 +6814,65 @@ function doLogin() {
   }
   pinEl.value = '';
   setActiveUser(u);
+  applyAdminLocks();
   if (msg) { msg.textContent = `Giriş yapıldı: ${u.name}`; msg.style.color = 'var(--green)'; }
   playBeep(660, 0.08);
 }
 
-/* --- Şifremi unuttum: geçici kod --- */
-function startPasswordReset() {
+/* --- YÖNETİCİYE ÖZEL ALANLAR --- */
+function applyAdminLocks() {
+  const admin = !!(activeUser && activeUser.role === 'Yönetici');
+  document.querySelectorAll('[data-admin-only]').forEach(el => { el.style.display = admin ? '' : 'none'; });
+  document.body.classList.toggle('admin-mode', admin);
+}
+
+/* --- SUPABASE AUTH: E-posta ile şifre sıfırlama --- */
+async function supaAuthResetPassword(email) {
+  if (!email) return false;
+  const url = supaUrl(), key = supaKey();
+  try {
+    const redirectTo = location.origin + location.pathname;
+    const res = await fetch(`${url}/auth/v1/recover`, {
+      method: 'POST',
+      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, options: { email_redirect_to: redirectTo } })
+    });
+    return !!res.ok;
+  } catch (e) { return false; }
+}
+
+/* --- Şifremi unuttum: Supabase e-postası + yedek kod --- */
+async function startPasswordReset() {
   const sel = $('inpLoginUser');
   if (!sel) return;
   const u = KRAX_USERS.find(x => x.id === sel.value);
   if (!u) return;
-  const code = String(Math.floor(100000 + Math.random() * 900000));
-  u.reset = { code, exp: Date.now() + 15 * 60 * 1000 };
-  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
   const box = $('resetBox');
   if (box) box.style.display = 'block';
   const msg = $('resetMsg');
-  if (msg) msg.textContent = u.email
-    ? `Geçici kod oluşturuldu: ${code} (15 dk). ${u.email} adresine iletin veya yöneticiden alın, sonra aşağıya girin.`
-    : `Bu kullanıcıda kayıtlı e-posta yok. Geçici kod: ${code} (15 dk).`;
-  shareText(`KRAX geçici şifre kodu: ${code}\nKullanıcı: ${u.name}\n15 dakika geçerlidir.`, 'KRAX geçici kod', u.email ? 'mailto:' + u.email : undefined);
+  let mailSent = false;
+  if (u.email) {
+    if (msg) { msg.style.color = 'var(--muted)'; msg.textContent = 'Sıfırlama e-postası gönderiliyor…'; }
+    mailSent = await supaAuthResetPassword(u.email);
+    if (msg) {
+      msg.style.color = mailSent ? 'var(--green)' : 'var(--red)';
+      msg.textContent = mailSent
+        ? `${u.email} adresine şifre sıfırlama bağlantısı gönderildi. Gelen kutusu ve spam klasörünü kontrol edin.`
+        : 'E-posta gönderilemedi. Aşağıdaki yedek kodu yöneticiden alın.';
+    }
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  u.reset = { code, exp: Date.now() + 15 * 60 * 1000 };
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  if (!mailSent) {
+    if (msg) {
+      msg.style.color = 'var(--muted)';
+      msg.textContent = u.email
+        ? `E-posta gitmedi. Yedek kod: ${code} (15 dk). ${u.email} adresine iletin veya yöneticiden alın.`
+        : `Bu kullanıcıda kayıtlı e-posta yok. Yedek kod: ${code} (15 dk). Yöneticiden alın.`;
+    }
+    shareText(`KRAX geçici şifre kodu: ${code}\nKullanıcı: ${u.name}\n15 dakika geçerlidir.`, 'KRAX geçici kod', u.email ? 'mailto:' + u.email : undefined);
+  }
 }
 
 function verifyResetCode() {
@@ -7075,7 +7135,7 @@ async function pullChatFromSupabase() {
   const url = supaUrl(), key = supaKey();
   const uid = activeUser.id;
   try {
-    const res = await fetch(`${url}/rest/v1/krax_chat?select=*&or=(from_user.eq.${encodeURIComponent(uid)},to_user.eq.${encodeURIComponent(uid)})&order=at.asc&limit=500`, {
+    const res = await fetch(`${url}/rest/v1/krax_chat?select=*&or=(from_user.eq.${encodeURIComponent(uid)},to_user.eq.${encodeURIComponent(uid)},to_user.eq.__all__)&order=at.asc&limit=500`, {
       headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
     });
     if (!res.ok) return;
@@ -7087,7 +7147,7 @@ async function pullChatFromSupabase() {
       if (chatMessages.some(m => m.id === r.id)) continue;
       const m = { id: r.id, from: r.from_user, to: r.to_user, at: new Date(r.at).getTime(), text: r.text || '', file: r.file_url ? { name: r.file_name, type: r.file_type, data: r.file_url } : null };
       chatMessages.push(m);
-      if (m.to === uid && !beforeIds.has(m.id)) addedIncoming = true;
+      if ((m.to === uid || m.to === '__all__') && m.from !== uid && !beforeIds.has(m.id)) addedIncoming = true;
     }
     chatMessages.sort((a, b) => a.at - b.at);
     if (chatMessages.length > 300) chatMessages = chatMessages.slice(-300);
@@ -7103,8 +7163,11 @@ function renderChatTargets() {
   if (!sel) return;
   const cur = sel.value;
   const others = KRAX_USERS.filter(u => u.id !== activeUser.id);
-  sel.innerHTML = others.length ? others.map(u => `<option value="${u.id}">${esc(u.name)} · ${u.role}</option>`).join('') : '<option value="">Başka kullanıcı yok</option>';
-  if (others.some(u => u.id === cur)) sel.value = cur;
+  const opts = ['<option value="__all__">📢 Herkes (Ortak Duyuru)</option>']
+    .concat(others.map(u => `<option value="${u.id}">${esc(u.name)} · ${u.role}</option>`));
+  sel.innerHTML = opts.join('');
+  if (cur === '__all__' || others.some(u => u.id === cur)) sel.value = cur;
+  else sel.value = '__all__';
   renderChat();
 }
 
@@ -7112,7 +7175,9 @@ function renderChat() {
   const box = $('chatList');
   if (!box) return;
   const other = $('inpChatTo') ? $('inpChatTo').value : '';
-  const list = chatMessages.filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
+  const list = other === '__all__'
+    ? chatMessages.filter(m => m.to === '__all__')
+    : chatMessages.filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
   box.innerHTML = list.length ? list.map((m, i) => chatBubble(m, i)).join('') : '<div class="card-hint">Henüz mesaj yok.</div>';
   box.scrollTop = box.scrollHeight;
   chatSeen[activeUser.id] = Date.now();
@@ -7123,9 +7188,11 @@ function renderChat() {
 function chatBubble(m, i) {
   const mine = m.from === activeUser.id;
   const fromName = (KRAX_USERS.find(u => u.id === m.from) || {}).name || m.from;
+  const isBroadcast = m.to === '__all__';
   const t = new Date(m.at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const who = isBroadcast ? (mine ? 'Ben · Duyuru' : fromName + ' · Duyuru') : (mine ? 'Ben' : fromName);
   const file = m.file ? `<div class="file">${/^image\//.test(m.file.type || '') ? `<img class="thumb" src="${m.file.data}" alt="">` : ''}<a href="${m.file.data}" download="${esc(m.file.name)}" style="color:var(--cyan);font-weight:700;">İndir · ${esc(m.file.name)}</a></div>` : '';
-  return `<div class="chat-msg ${mine ? 'mine' : ''}"><div class="meta">${esc(mine ? 'Ben' : fromName)} · ${t}</div>${m.text ? esc(m.text) : ''}${file}</div>`;
+  return `<div class="chat-msg ${mine ? 'mine' : ''}"${isBroadcast ? ' style="border:1px solid #ff5252;"' : ''}><div class="meta">${isBroadcast ? '📢 ' : ''}${esc(who)} · ${t}</div>${m.text ? esc(m.text) : ''}${file}</div>`;
 }
 
 function onChatFilePicked(inp) {
@@ -7159,6 +7226,7 @@ function sendChatMessage() {
   const text = ($('inpChatText') ? $('inpChatText').value : '').trim();
   if (!to) { alert('Önce alıcı seçin.'); return; }
   if (!text && !pendingChatFile) { alert('Mesaj veya dosya ekleyin.'); return; }
+  if (to === '__all__' && !confirm('Bu duyuru tüm atölye ve ofis çalışanlarına gidecek. Gönderilsin mi?')) return;
   const msg = { id: 'm' + Date.now().toString(36), from: activeUser.id, to, at: Date.now(), text, file: pendingChatFile || null };
   chatMessages.push(msg);
   saveChat();
@@ -7174,7 +7242,7 @@ function sendChatMessage() {
 
 function updateChatUnread() {
   const since = chatSeen[activeUser.id] || 0;
-  const n = chatMessages.filter(m => m.to === activeUser.id && m.at > since).length;
+  const n = chatMessages.filter(m => (m.to === activeUser.id || m.to === '__all__') && m.from !== activeUser.id && m.at > since).length;
   const el = $('chatUnread');
   if (el) el.textContent = 'Okunmamış: ' + n;
   updateAppBadge(n);
@@ -7191,7 +7259,7 @@ function startChatWatcher() {
     if (arr.length !== chatMessages.length) {
       const before = chatMessages.length;
       chatMessages = arr;
-      const incoming = arr.slice(before).some(m => m.to === activeUser.id);
+      const incoming = arr.slice(before).some(m => (m.to === activeUser.id || m.to === '__all__') && m.from !== activeUser.id);
       if (incoming) { playBeep(920, 0.12); setTimeout(() => playBeep(1180, 0.1), 140); }
       if ($('chatList') && document.body.dataset.tab === 'tab-ayarlar') renderChat();
       else updateChatUnread();
@@ -7227,8 +7295,10 @@ function renderSettingsTab() {
   applyAppearance();
   renderChatTargets();
   updateChatUnread();
+  applyAdminLocks();
   if ($('inpSupaUrl')) $('inpSupaUrl').value = appState.supaUrl || SUPA_URL_DEFAULT;
   if ($('inpSupaKey')) $('inpSupaKey').value = appState.supaKey || SUPA_KEY_DEFAULT;
+  startCloudSync();
   const ci = $('cacheInfo');
   if (ci) ci.textContent = `Sürüm ${APP_VERSION} · önbellek ${SW_CACHE}`;
 }
@@ -7248,6 +7318,21 @@ function supaKey() { return appState.supaKey || SUPA_KEY_DEFAULT; }
 function supaConfigured() {
   const u = supaUrl(), k = supaKey();
   return !!(u && k);
+}
+
+/* --- Varsayılan anahtarlarla bulut senkronizasyonunu kendiliğinden başlat --- */
+let _cloudSyncAt = 0;
+function startCloudSync() {
+  if (!appState.supaUrl) appState.supaUrl = SUPA_URL_DEFAULT;
+  if (!appState.supaKey) appState.supaKey = SUPA_KEY_DEFAULT;
+  const msg = $('supaStatusMsg');
+  if (msg) { msg.textContent = 'Bulut senkronizasyonu aktif.'; msg.style.color = 'var(--ok, #22c55e)'; }
+  if (!supaConfigured()) return;
+  if (Date.now() - _cloudSyncAt < 30000) return;
+  _cloudSyncAt = Date.now();
+  try { pullUsersFromSupabase(); } catch (e) {}
+  try { pullChatFromSupabase(); } catch (e) {}
+  try { if (typeof saveUserSettings === 'function') saveUserSettings(); } catch (e) {}
 }
 
 function saveSupaSettings() {
@@ -7644,6 +7729,8 @@ window.addEventListener('DOMContentLoaded', () => {
   syncNotifyUI();
   applyAppearance();
   renderSettingsTab();
+  applyAdminLocks();
+  startCloudSync();
   startChatWatcher();
   document.querySelectorAll('#accentPalette button').forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accent)));
   document.querySelectorAll('#bgPalette button').forEach(b => b.addEventListener('click', () => setBgColor(b.dataset.bg)));
