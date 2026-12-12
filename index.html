@@ -2283,8 +2283,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.1';
-const SW_CACHE = 'krax-3d-v98';
+const APP_VERSION = '2.21.2';
+const SW_CACHE = 'krax-3d-v99';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -6902,7 +6902,7 @@ function loadUsers() {
   } catch (e) {}
   if (!activeUser) activeUser = KRAX_USERS[0];
   if (typeof supaConfigured === 'function' && supaConfigured()) {
-    pullUsersFromSupabase();
+    pullUsersFromSupabase().then(() => { if (typeof pullUserPinsFromProfiles === 'function') pullUserPinsFromProfiles(); });
   }
 }
 
@@ -6911,6 +6911,71 @@ function saveUsers() {
   saveUserSettings();
   if (typeof supaConfigured === 'function' && supaConfigured()) {
     pushUsersToSupabase();
+  }
+}
+
+/* --- PIN SENKRONU (krax_users'ta PIN kolonu yok; user_profiles.settings.pin kullanılır) --- */
+function userProfileKey(u) {
+  if (!u) return '';
+  if (u.cloudId) return String(u.cloudId);
+  if (u.email && String(u.email).trim()) return 'mail:' + String(u.email).trim().toLowerCase();
+  return u.id || '';
+}
+
+async function pullUserPinsFromProfiles() {
+  if (typeof atolyeSupaConfigured !== 'function' || !atolyeSupaConfigured()) return;
+  let rows = [];
+  try { rows = await loadUserProfiles(); } catch (e) { return; }
+  if (!Array.isArray(rows) || !rows.length) return;
+  let changed = false;
+  for (const row of rows) {
+    if (!row) continue;
+    const s = row.settings || {};
+    const pin = s.pin != null ? String(s.pin).trim() : '';
+    if (!pin) continue;
+    const key = String(row.user_id || '');
+    const mail = String(row.email || s.email || '').trim().toLowerCase();
+    const u = KRAX_USERS.find(x =>
+      (x.cloudId && String(x.cloudId) === key) ||
+      (mail && x.email && String(x.email).trim().toLowerCase() === mail) ||
+      (key.indexOf('mail:') === 0 && x.email && ('mail:' + String(x.email).trim().toLowerCase()) === key) ||
+      (key && !mail && x.id === key)
+    );
+    if (!u) continue;
+    if (String(u.pin || '') !== pin) { u.pin = pin; changed = true; }
+    if (u.id === 'admin' && String(appState.pin || '') !== pin) appState.pin = pin;
+  }
+  if (!changed) return;
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  if (typeof renderUserList === 'function') renderUserList();
+  if (typeof renderLoginOptions === 'function') renderLoginOptions();
+}
+
+async function pushUserPinsToProfiles() {
+  if (typeof atolyeSupaConfigured !== 'function' || !atolyeSupaConfigured()) return;
+  for (const u of KRAX_USERS) {
+    if (!u || !u.pin) continue;
+    const key = userProfileKey(u);
+    if (!key) continue;
+    try {
+      /* mevcut ayarları koru, yalnız PIN alanını güncelle */
+      const get = await atolyeSupaFetch('/rest/v1/user_profiles?select=settings&user_id=eq.' + encodeURIComponent(key), { method: 'GET' });
+      const rows = (get && get.ok) ? await get.json().catch(() => []) : [];
+      const settings = Object.assign({}, (Array.isArray(rows) && rows[0] && rows[0].settings) || {}, { pin: String(u.pin) });
+      const body = {
+        user_id: key,
+        full_name: u.name || '',
+        role: u.role || 'Operatör',
+        email: u.email || '',
+        settings: settings,
+        updated_at: new Date().toISOString()
+      };
+      await atolyeSupaFetch('/rest/v1/user_profiles?on_conflict=user_id', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(body)
+      });
+    } catch (e) {}
   }
 }
 
@@ -6948,8 +7013,7 @@ async function pullUsersFromSupabase() {
         });
         changed = true;
       }
-    }
-    if (!KRAX_USERS.some(u => u.id === 'admin')) {
+    }    if (!KRAX_USERS.some(u => u.id === 'admin')) {
       KRAX_USERS.unshift({ id: 'admin', name: 'Yönetici', role: 'Yönetici', pin: appState.pin || '1453', email: '' });
       changed = true;
     }
@@ -6997,6 +7061,7 @@ function pushUsersToSupabase() {
         }
       }
       if (saved) { try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {} }
+      if (typeof pushUserPinsToProfiles === 'function') await pushUserPinsToProfiles();
     } catch (e) {}
   }, 600);
 }
@@ -7066,7 +7131,7 @@ function updateUser(i, key, val) {
   try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
   if (activeUser && activeUser.id === KRAX_USERS[i].id && key === 'name') setActiveUser(KRAX_USERS[i]);
   clearTimeout(updateUser._t);
-  updateUser._t = setTimeout(() => { saveUserSettings(); renderLoginOptions(); }, 400);
+  updateUser._t = setTimeout(() => { saveUserSettings(); renderLoginOptions(); if (typeof supaConfigured === 'function' && supaConfigured()) pushUsersToSupabase(); }, 400);
 }
 
 function addOperator() {
@@ -7673,7 +7738,7 @@ async function upsertUserProfile(profile) {
   if (!atolyeSupaConfigured()) return false;
   profile = profile || {};
   const body = {
-    user_id: profile.user_id || (activeUser ? activeUser.id : ''),
+    user_id: profile.user_id || (activeUser ? (typeof userProfileKey === 'function' ? userProfileKey(activeUser) : activeUser.id) : ''),
     full_name: profile.full_name || (activeUser ? activeUser.name : ''),
     role: profile.role || (activeUser ? activeUser.role : 'Operatör'),
     email: profile.email || '',
