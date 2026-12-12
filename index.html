@@ -1457,9 +1457,8 @@ body.light .role-badge { border-radius: 6px; }
         <div class="card-title"><span class="step-num">2</span> Gerçek Üretim Dosyaları (STL / ZIP .3MF / SVG / DXF)</div>
         <span class="card-hint">İçi Oyuk Kanal + Kapak</span>
       </div>
-      <div class="pro-bar" id="proBar">
-        <span class="pro-state" id="proState">PRO kapalı: tam ZIP ve 3MF kilitli.</span>
-        <button type="button" class="pro-toggle" id="btnProToggle" onclick="togglePro()" aria-pressed="false">PRO'yu Aç</button>
+      <div class="pro-bar on" id="proBar">
+        <span class="pro-state" id="proState">Tüm üretim dosyaları açık: indir veya telefonun paylaşım menüsüyle gönder.</span>
       </div>
       <div class="field">
         <label>STL / 3MF Dışa Aktarma Parçası</label>
@@ -1479,7 +1478,7 @@ body.light .role-badge { border-radius: 6px; }
       <div id="exportInfoBox" class="alert-box ok" style="display:none;"></div>
     </div>
 
-    <div class="group-title">Montaj & PRO</div>
+    <div class="group-title">Montaj</div>
     <div class="card" id="assemblyCard">
       <div class="card-head">
         <div class="card-title"><span class="step-num">3</span> Montaj & Donanım</div>
@@ -2169,8 +2168,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.21';
-const SW_CACHE = 'krax-3d-v93';
+const APP_VERSION = '2.20.22';
+const SW_CACHE = 'krax-3d-v94';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2309,7 +2308,6 @@ const appState = {
   svgLogo: null,
   svgLogoImg: null,
   model: null,
-  proOn: false,
   productPhoto: '',
   calc: {}
 };
@@ -4691,32 +4689,12 @@ function toggleCardCollapse(id, btn) {
   card.classList.toggle('collapsed');
   if (btn) btn.textContent = card.classList.contains('collapsed') ? 'Genişlet' : 'Daralt';
 }
-function isPro() { return !!appState.proOn; }
-function togglePro() {
-  appState.proOn = !appState.proOn;
-  persistState();
-  updateProLock();
-  const box = $('exportInfoBox');
-  if (box) {
-    box.style.display = 'block';
-    box.className = 'alert-box ' + (appState.proOn ? 'ok' : 'warn');
-    box.textContent = appState.proOn
-      ? 'PRO açık: Gerçek ZIP .3MF, Tam Export ve montaj PDF kullanılabilir.'
-      : 'PRO kapalı: temel exportlar açık, tam ZIP ve 3MF kilitli.';
-  }
-}
 function updateProLock() {
-  const on = isPro();
+  // Üretim dosyalarında kilit yok: tüm indirme ve paylaş butonları her zaman açık.
   const bar = $('proBar');
-  if (bar) bar.classList.toggle('on', on);
+  if (bar) bar.classList.add('on');
   const st = $('proState');
-  if (st) st.textContent = on ? 'PRO açık: tam ZIP, 3MF ve montaj PDF etkin.' : 'PRO kapalı: tam ZIP ve 3MF kilitli.';
-  const btn = $('btnProToggle');
-  if (btn) {
-    btn.textContent = on ? "PRO'yu Kapat" : "PRO'yu Aç";
-    btn.classList.toggle('on', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
+  if (st) st.textContent = 'Tüm üretim dosyaları açık: indir veya telefonun paylaşım menüsüyle gönder.';
 }
 function updateAssemblyCard() {
   const info = $('assemblyInfo');
@@ -5448,6 +5426,10 @@ function printQuote() {
   }, 150);
 }
 
+function exportResultLabel(res) {
+  return res === 'shared' ? 'Paylaşım menüsü açıldı.' : res === 'aborted' ? 'Paylaşım iptal edildi.' : 'Dosya indirildi.';
+}
+
 function downloadBlob(data, filename, mime) {
   const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
   const u = URL.createObjectURL(blob);
@@ -5456,7 +5438,7 @@ function downloadBlob(data, filename, mime) {
   setTimeout(() => URL.revokeObjectURL(u), 1500);
 }
 
-function exportHollowStl() {
+async function exportHollowStl() {
   const d = getDesign();
   const tris = generateHollowChannelTriangles();
   const out = [`solid KRAX_HOLLOW_${d.text}`];
@@ -5466,11 +5448,11 @@ function exportHollowStl() {
     out.push(`    endloop`, `  endfacet`);
   }
   out.push(`endsolid KRAX_HOLLOW_${d.text}`);
-  downloadBlob(out.join('\n'), `KRAX-${d.text}-IcOyukKanal.stl`, 'application/sla');
+  const res = await shareFile(out.join('\n'), `KRAX-${d.text}-IcOyukKanal.stl`, 'application/sla', 'KRAX İçi Oyuk Kanal STL', 'İçi oyuk LED kanal gövdesi');
   const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `İçi Oyuk LED Kanal STL İndirildi: ${tris.length} üçgen, kapalı hacim (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm). Kasa: ${(CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).name}. Basamak ve kasa ekleri dahil, su sızdırmaz.`;
+  info.textContent = `${exportResultLabel(res)} İçi oyuk LED kanal STL: ${tris.length} üçgen, kapalı hacim (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm). Kasa: ${(CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).name}. Basamak ve kasa ekleri dahil, su sızdırmaz.`;
 }
 
 function crc32(buf) {
@@ -5528,8 +5510,7 @@ function buildZipBlob(files) {
   return new Blob(parts, { type: 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml' });
 }
 
-function exportRealZip3mf() {
-  if (!isPro()) { alert("Gerçek ZIP .3MF PRO modunda açıktır. Bu karttaki 'PRO'yu Aç' düğmesini kullanın."); return; }
+async function exportRealZip3mf() {
   const d = getDesign();
   const tris = generateHollowChannelTriangles();
   const vMap = new Map(), verts = [], triXml = [];
@@ -5552,11 +5533,11 @@ function exportRealZip3mf() {
     { name: '_rels/.rels', content: rels },
     { name: '3D/3dmodel.model', content: modelXml }
   ]);
-  downloadBlob(zipBlob, `KRAX-${d.text}-OrcaBambu.3mf`, 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml');
+  const res = await shareFile(zipBlob, `KRAX-${d.text}-OrcaBambu.3mf`, 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml', 'KRAX 3MF', 'Orca/Bambu Studio için 3MF paketi');
   const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `Gerçek ZIP Arşivli .3MF Paketi İndirildi (${verts.length} köşe, ${tris.length} üçgen — Orca/Bambu Studio doğrudan açar).`;
+  info.textContent = `${exportResultLabel(res)} Gerçek ZIP arşivli .3MF paketi (${verts.length} köşe, ${tris.length} üçgen — Orca/Bambu Studio doğrudan açar).`;
 }
 
 /* Metnin gerçek dış hatlarını kesim segmentleri olarak üretir */
@@ -5651,7 +5632,7 @@ function buildCaseCutFeatures(d) {
   return out;
 }
 
-function exportLaserSvg() {
+async function exportLaserSvg() {
   const d = getDesign();
   const w = d.widthCm * 10, h = d.heightCm * 10;
   const segs = buildOutlineSegments(d);
@@ -5671,14 +5652,14 @@ function exportLaserSvg() {
     `<circle cx="${w.toFixed(2)}" cy="${(h / 2).toFixed(2)}" r="4" stroke="#00aa00" stroke-width="0.4"/>`
   ].join('');
   const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}"><g fill="none" stroke="#ff0000" stroke-width="0.2"><path d="${path}"/>${extra}</g><rect x="0" y="0" width="${w}" height="${h}" fill="none" stroke="#0000ff" stroke-width="0.1"/></svg>`;
-  downloadBlob(svg, `KRAX-${d.text}-Lazer.svg`, 'image/svg+xml');
+  const res = await shareFile(svg, `KRAX-${d.text}-Lazer.svg`, 'image/svg+xml', 'KRAX Lazer Kesim SVG', 'Lazer kesim çizimleri');
   const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `Lazer SVG indirildi: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.delik.length} duvar deliği, ${feat.neon.length} neon kanal çizgisi, ${feat.destek.length / 4} destek tırnağı. 1:1 mm ölçek.`;
+  info.textContent = `${exportResultLabel(res)} Lazer SVG: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.delik.length} duvar deliği, ${feat.neon.length} neon kanal çizgisi, ${feat.destek.length / 4} destek tırnağı. 1:1 mm ölçek.`;
 }
 
-function exportCncDxf() {
+async function exportCncDxf() {
   const d = getDesign();
   const w = d.widthCm * 10, h = d.heightCm * 10;
   const segs = buildOutlineSegments(d);
@@ -5712,18 +5693,17 @@ function exportCncDxf() {
   lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
     '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
   lines.push('0', 'ENDSEC', '0', 'EOF');
-  downloadBlob(lines.join('\n'), `KRAX-${d.text}-CNC.dxf`, 'application/dxf');
+  const res = await shareFile(lines.join('\n'), `KRAX-${d.text}-CNC.dxf`, 'application/dxf', 'KRAX CNC Kesim DXF', 'CNC kesim çizimleri');
   const info = $('exportInfoBox');
   if (info) {
     info.style.display = 'block';
     info.className = 'alert-box ok';
-    info.textContent = `CNC DXF indirildi: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.destek.length / 4} destek tırnağı (DESTEK), ${feat.delik.length} duvar deliği (DELIK), ${feat.neon.length} neon kanal çizgisi (NEON), ${feat.pleksi.length} geçmeli pleksi hattı (PLEKSI). Birim milimetre ($INSUNITS=4).`;
+    info.textContent = `${exportResultLabel(res)} CNC DXF: ${segs.length} kesim çizgisi • kasa: ${ct.name} • ${feat.destek.length / 4} destek tırnağı (DESTEK), ${feat.delik.length} duvar deliği (DELIK), ${feat.neon.length} neon kanal çizgisi (NEON), ${feat.pleksi.length} geçmeli pleksi hattı (PLEKSI). Birim milimetre ($INSUNITS=4).`;
   }
 }
 
 /* Tam export: tüm üretim dosyalarını klasör yapılı tek ZIP'te toplar */
-function exportFullZip() {
-  if (!isPro()) { alert("Tam export ZIP PRO modunda açıktır. Bu karttaki 'PRO'yu Aç' düğmesini kullanın."); return; }
+async function exportFullZip() {
   const d = getDesign();
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const files = [];
@@ -5823,12 +5803,12 @@ function exportFullZip() {
   files.push({ name: 'README.txt', content: `KRAX 3D Studio tam export\nMetin: ${d.text}\nBoyut: ${d.widthCm} x ${d.heightCm} cm, Derinlik: ${d.depthMm} mm\nKasa: ${ct.name}\nSürüm: ${APP_VERSION}\n` });
 
   const zipBlob = buildZipBlob(files);
-  downloadBlob(zipBlob, `KRAX-${d.text}-TamExport.zip`, 'application/zip');
+  const res = await shareFile(zipBlob, `KRAX-${d.text}-TamExport.zip`, 'application/zip', 'KRAX Tam Export ZIP', 'STL, DXF, SVG, PDF, 3MF ve JSON');
   const info = $('exportInfoBox');
   if (info) {
     info.style.display = 'block';
     info.className = 'alert-box ok';
-    info.textContent = `Tam export ZIP indirildi: ${files.length} dosya (STL, DXF, SVG, PDF, 3MF, JSON) klasör yapılı.`;
+    info.textContent = `${exportResultLabel(res)} Tam export ZIP: ${files.length} dosya (STL, DXF, SVG, PDF, 3MF, JSON) klasör yapılı.`;
   }
 }
 
@@ -5967,7 +5947,7 @@ function exportNestSvg() {
     body += '</g>';
   });
   const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${n.sw}mm" height="${totalH}mm" viewBox="0 0 ${n.sw} ${totalH}">${body}</svg>`;
-  downloadBlob(svg, `KRAX-${n.d.text}-LevhaYerlesim.svg`, 'image/svg+xml');
+  shareFile(svg, `KRAX-${n.d.text}-LevhaYerlesim.svg`, 'image/svg+xml', 'KRAX Levha Yerleşim SVG', 'Lazer/CNC levha yerleşimi');
   const info = $('exportInfoBox');
   if (info) {
     info.style.display = 'block';
@@ -6505,7 +6485,6 @@ function persistState() {
       appearance: appState.appearance || null,
       notify: appState.notify || null,
       activeUser: activeUser || null,
-      proOn: appState.proOn,
       productPhoto: appState.productPhoto,
       snap: getSnapshot()
     }));
@@ -6528,7 +6507,6 @@ function restoreState() {
     if (p.activeJobId) appState.activeJobId = p.activeJobId;
     if (p.scenario) { appState.scenario = p.scenario; }
     if (p.priceDate) appState.priceDate = p.priceDate;
-    if (typeof p.proOn === 'boolean') appState.proOn = p.proOn;
     if (typeof p.productPhoto === 'string') appState.productPhoto = p.productPhoto;
     updateProductPhotoHint();
     if (p.theme === 'light' || !raw) toggleTheme(true);
