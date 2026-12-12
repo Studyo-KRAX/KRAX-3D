@@ -2283,8 +2283,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.2';
-const SW_CACHE = 'krax-3d-v99';
+const APP_VERSION = '2.21.3';
+const SW_CACHE = 'krax-3d-v100';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -5054,6 +5054,11 @@ function recalcAll() {
   if (d.drawBridge) netGramSet += Math.round(charCount * 2.4 * (d.wallMm / 10) * fil.density);
   /* Nesne nesne baskıda ek hazırlık/temizlik firei */
   if (d.printOrder === 'object') netGramSet += Math.round(netGramSet * 0.03);
+  /* Üretim tipi: 3D yazıcıda basılan kısım. Hibritte ön/arka kapak, alüminyumda yan gövde 3D'den çıkar. */
+  const prodType = appState.prodType || 'full3d';
+  const PRINT_SHARE = { full3d: 1, hybrid: 0.55, aluBand: 0.35 };
+  const printShare = PRINT_SHARE[prodType] || 1;
+  if (printShare < 1) netGramSet = Math.round(netGramSet * printShare);
   const layerH = Math.max(0.08, numVal('inpLayerHeight', 0.2));
   /* Çok renkli baskıda renk değişimi atığı: baskı ağırlığının yüzdesi */
   const multiColor = $('inpMultiColor') ? $('inpMultiColor').checked : false;
@@ -5139,12 +5144,34 @@ function recalcAll() {
   const JOINT_COST = { dovetail: 0, pin: 3.5, lap: 1.2 };
   const cJoint = (JOINT_COST[d.jointType] || 0) * Math.max(1, charCount);
 
+  /* --- ÜRETİM TİPİNE GÖRE EK MALZEME KALEMLERİ --- */
+  const areaM2 = geo.areaCm2 / 10000;                       /* harflerin kapladığı alan, m² */
+  const perimM = geo.perimeterCm / 100;                     /* harf çevresi, m */
+  const plexiWasteF = 1 + numVal('inpPlexiWaste', 12) / 100;
+  const PLEKSI_M2 = numVal('inpPlexiPrice', 900);
+  const DEKOTA_PRICE = { 3: 320, 5: 480 };                  /* ₺/m², 3 mm / 5 mm Forex */
+  const CUT_PER_M = 55, CUT_PLATE_FEE = 25, ALU_M2 = 520, ALU_BEND_PER_M = 120;
+  let cFrontExtra = 0, cDekota = 0, cCut = 0, cAlu = 0, cAluLabor = 0;
+  if (prodType === 'hybrid') {
+    /* ön pleksi: neon kanal tipinde mevcut pleksi kalemi yoksa burada hesaplanır */
+    if (cPlexi === 0) cFrontExtra = areaM2 * plexiWasteF * PLEKSI_M2;
+    const backMm = ct.backMm > 0 ? ct.backMm : 3;
+    const dekotaM2 = backMm >= 5 ? DEKOTA_PRICE[5] : DEKOTA_PRICE[3];
+    cDekota = areaM2 * plexiWasteF * dekotaM2;
+    cCut = perimM * CUT_PER_M + platesPerSet * CUT_PLATE_FEE;
+  } else if (prodType === 'aluBand') {
+    /* bant eni = harf derinliği; çevre × bant eni = alüminyum yüzey */
+    const bandWidthM = Math.max(0.03, d.depthMm / 1000);
+    cAlu = perimM * bandWidthM * ALU_M2 * 1.08;             /* %8 bant fire */
+    cAluLabor = perimM * ALU_BEND_PER_M;                   /* büküm + işçilik */
+  }
+
   const desi = Math.max(1, Math.ceil(((d.widthCm + 6) * (d.heightCm + 6) * ((d.depthMm / 10) + 4)) / 3000));
   const cShip = desi * desiRate + 45;
   const cFixedShare = (monthlyFixed / 22) * (hoursSet / 10);
   const cNreSet = nre / qty;
 
-  const unitCost = cFil + cElec + cOven + cAmort + cPlexi + cPurge + ledCost + labor + cShip + cFixedShare + cNreSet + cMount + cCapStyle + cJoint;
+  const unitCost = cFil + cElec + cOven + cAmort + cPlexi + cPurge + ledCost + labor + cShip + cFixedShare + cNreSet + cMount + cCapStyle + cJoint + cFrontExtra + cDekota + cCut + cAlu + cAluLabor;
   const totalCost = unitCost * qty;
 
   const mode = $('inpPriceMode').value;
@@ -5191,9 +5218,10 @@ function recalcAll() {
       : `Tek yazıcı · güç ${Math.round(parkWatt)} W · amortisman ${parkAmort.toFixed(0)} ₺/sa. Yeni yazıcı ekleyince iş parçalara bölünür.`;
   }
 
+  const plexiLabel = prodType === 'hybrid' ? 'Pleksi Ön Yüzey Malzemesi (fire dahil)' : 'Pleksi Plaka (fire dahil)';
   const rows = [
     [`Filament + Fire (%${waste})`, cFil * qty],
-    ['Pleksi Plaka (fire dahil)', cPlexi * qty],
+    [plexiLabel, cPlexi * qty],
     ['Renk Değişimi Purge', cPurge * qty],
     ['LED Modül, Trafo & Kablo', ledCost * qty],
     ['İşçilik, Zımpara & Montaj', labor * qty],
@@ -5202,6 +5230,11 @@ function recalcAll() {
     ['Kargo Desi & Paketleme', cShip * qty],
     ['Tasarım / NRE Hazırlık', nre]
   ];
+  if (cFrontExtra) rows.push(['Pleksi Ön Yüzey Malzemesi (fire dahil)', cFrontExtra * qty]);
+  if (cDekota) rows.push(['Dekota (Forex) Arka Kapak Malzemesi', cDekota * qty]);
+  if (cCut) rows.push(['Lazer / CNC Kesim Payı (pleksi + dekota)', cCut * qty]);
+  if (cAlu) rows.push(['Alüminyum Yan Bant Malzemesi (fire dahil)', cAlu * qty]);
+  if (cAluLabor) rows.push(['Alüminyum Büküm & İşçilik', cAluLabor * qty]);
   if (commPct > 0) rows.push([`Satış Komisyonu (%${commPct})`, unitCommission * qty]);
   $('costTableBody').innerHTML = rows.map(([n, val]) =>
     `<tr><td>${esc(n)}</td><td class="num">${fmt(val)}</td><td class="num">%${totalCost + unitCommission * qty > 0 ? ((val / (totalCost + unitCommission * qty)) * 100).toFixed(1) : '0.0'}</td></tr>`
@@ -5231,6 +5264,7 @@ function recalcAll() {
     geo, purgeGrams, cPlexi, cPurge,
     backMode: d.backMode, baseThickMm: d.baseThickMm, acrylicThickMm: d.acrylicThickMm,
     clearanceMm: d.clearanceMm, lining: d.lining, drawBridge: d.drawBridge, pieceColor: d.pieceColor,
+    prodType, printShare, cDekota, cCut, cAlu, cAluLabor,
     partsPerChar, totalPlates, platesPerSet, netGramSet, hoursSet, ledMods, ledWatts, desi,
     unitCost, totalCost, netSaleUnit, unitCommission, grossSaleUnit, totalSaleGross,
     netProfit, marginPct, qty, jobQty: d.qty,
