@@ -648,6 +648,9 @@ const P = {
   font: q.get('font') || 'Montserrat',
   show: { base: true, body: true, cap: true },
   bodyColor: q.get('body') || '#2b323c',
+  bodyMode: q.get('bodyMode') || 'single',
+  bodyColor2: q.get('body2') || q.get('body') || '#2b323c',
+  bodyList: String(q.get('bodyList') || '').split(',').map(s => s.trim()).filter(Boolean),
   faceColor: q.get('faceC') || '#f4f6fa',
   ledColor: q.get('led') || '#ff8a3d'
 };
@@ -809,7 +812,10 @@ controls.maxPolarAngle = Math.PI - 0.02;
 
 /* --- kamera konumu korunur: tasarım değişince açı ve zoom sıfırlanmaz --- */
 const CAM_KEY = 'krax3d-cam';
+/* Tabla dizaynı kamerası stüdyo kamerasını ezmesin */
+let _bedCam = false;
 function saveCam() {
+  if (_bedCam) return;
   try {
     sessionStorage.setItem(CAM_KEY, JSON.stringify({
       p: camera.position.toArray().map(n => +n.toFixed(2)),
@@ -1419,9 +1425,35 @@ function fixHoleWinding(shape, outerPts) {
   return shape;
 }
 
+/* Aktif tabla kadrajı: harfler sahneyi doldurur */
+function frameBedView() {
+  try {
+    const t = new THREE.Vector3(0, 0, 0);
+    const dist = Math.max(200, P.bedSize * 1.5);
+    camera.position.set(0, dist, 0.001);
+    camera.lookAt(t);
+    controls.target.copy(t);
+    controls.update();
+  } catch (e) {}
+}
+
+/* Harf bazlı / çift katman gövde rengi: yan gövde malzemesi */
+const _bodyMats = {};
+function bodyMatFor(i, half) {
+  let col = P.bodyColor;
+  if (P.bodyMode === 'letter' && P.bodyList.length) col = P.bodyList[i % P.bodyList.length];
+  else if (P.bodyMode === 'twin' && half) col = P.bodyColor2;
+  if (!col) col = P.bodyColor;
+  if (P.bodyMode === 'single' || col === P.bodyColor) return MAT.body;
+  const key = 'bm_' + col;
+  if (!_bodyMats[key]) _bodyMats[key] = new THREE.MeshStandardMaterial({ color: col, metalness: 0.45, roughness: 0.45 });
+  return _bodyMats[key];
+}
+
 function build() {
   if (!items.length) return;
   clearParts();
+  MAT.body.color.set(P.bodyColor);
   applyCapMaterial();
   /* LED gücü parlaklığı belirler */
   LED_MAT.emissiveIntensity = 0.45 + Math.max(0.24, Math.min(3, P.ledWatt || 1.2)) * 0.35;
@@ -1510,7 +1542,15 @@ function build() {
       const flat = (P.profile === 'flat' || P.profileEffect <= 0);
       if (flat) {
         const s1 = ringShape(outer, offsetPts(outer, wallU));
-        if (s1) solid(s1, it.dx, bodyH, baseT, MAT.body, parts.body);
+        if (s1) {
+          if (P.bodyMode === 'twin') {
+            const h1 = bodyH / 2;
+            solid(s1, it.dx, h1, baseT, bodyMatFor(_i, 0), parts.body);
+            solid(s1, it.dx, bodyH - h1, baseT + h1, bodyMatFor(_i, 1), parts.body);
+          } else {
+            solid(s1, it.dx, bodyH, baseT, bodyMatFor(_i, 0), parts.body);
+          }
+        }
       } else {
         const N = 12;
         const sliceD = bodyH / N;
@@ -1520,7 +1560,7 @@ function build() {
           const oS = scalePoints(outer, s);
           const iS = offsetPts(oS, wallU);
           const sh = ringShape(oS, iS);
-          if (sh) solid(sh, it.dx, sliceD, baseT + i * sliceD, MAT.body, parts.body);
+          if (sh) solid(sh, it.dx, sliceD, baseT + i * sliceD, bodyMatFor(_i, t < 0.5 ? 0 : 1), parts.body);
         }
       }
     }
@@ -1528,7 +1568,7 @@ function build() {
       const hp = clean(hole.getPoints(16));
       if (hp.length < 3) continue;
       const s2 = ringShape(offsetPts(hp, -wallU), hp);
-      if (s2) solid(s2, it.dx, bodyH, baseT, MAT.body, parts.body);
+      if (s2) solid(s2, it.dx, bodyH, baseT, bodyMatFor(_i, 0), parts.body);
     }
 
     /* kapak: ön plaka + geçmeli tırnak çerçevesi */
@@ -1680,7 +1720,7 @@ function build() {
     root.rotation.x = -Math.PI / 2;
     root.position.set(0, 0, 0);
     renderPlates(plateLayout);
-    if (!_camInit) { try { fitCamera(true); setView('top', false); } catch (e) {} }
+    if (!_camInit) { try { fitCamera(true); setView('top', false); frameBedView(); } catch (e) {} }
 
   } else {
     clearGroup(layoutGrp);
@@ -1721,7 +1761,7 @@ function build() {
   updateLayerLabel();
   /* kullanıcının çevirdiği açı ve zoom korunur: yalnız ilk yüklemede kamera ayarlanır */
   if (!_camInit) {
-    if (packMode) { try { fitCamera(true); setView('top', false); } catch (e) {} }
+    if (packMode) { try { fitCamera(true); setView('top', false); frameBedView(); } catch (e) {} }
     else if (!applyCamParams() && !restoreCam()) { try { fitCamera(true); } catch (e) {} }
   }
   _camInit = true;
@@ -1729,6 +1769,12 @@ function build() {
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
   if (packMode && plateLayout) $('#dimInfo').textContent += ` · ${plateLayout.parts.length} parça · ${plateLayout.plates} plaka`;
+  /* tabla sayısını ana uygulamaya bildir (tabla seçici doğru sayıyı göstersin) */
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'krax-plates', plates: plateLayout ? plateLayout.plates : 1, parts: plateLayout ? plateLayout.parts.length : 1 }, '*');
+    }
+  } catch (e) {}
 
 }
 
@@ -2221,6 +2267,9 @@ function applyKraxParams(p) {
   if (p.profile !== undefined) P.profile = p.profile;
   if (p.pattern !== undefined) P.pattern = p.pattern;
   if (p.body !== undefined) P.bodyColor = p.body;
+  if (p.bodyMode !== undefined) P.bodyMode = p.bodyMode;
+  if (p.body2 !== undefined) P.bodyColor2 = p.body2;
+  if (p.bodyList !== undefined) P.bodyList = String(p.bodyList || '').split(',').map(s => s.trim()).filter(Boolean);
   if (p.faceC !== undefined) P.faceColor = p.faceC;
   if (p.led !== undefined) P.ledColor = p.led;
   if (p.order !== undefined) P.order = p.order;
@@ -2360,6 +2409,23 @@ window.addEventListener('message', e => {
       viewState.lightUi = Number(d.value) === 1;
       applyDay();
       try { buildStage(); } catch (e) {}
+    }
+    else if (d.cmd === 'bed-mode') {
+      /* Tabla Dizaynı: aynı sahnede Orca tablası aç/kapa, sayfa yeniden yüklenmez */
+      const on = (d.value === 1 || d.value === '1' || d.value === true);
+      P.bedOn = on;
+      P.pack = on;
+      _bedCam = on;
+      if (d.bedSize !== undefined) { const n = Number(d.bedSize); if (Number.isFinite(n) && n > 0) P.bedSize = n; }
+      if (d.keepout !== undefined) { const n = Number(d.keepout); if (Number.isFinite(n)) P.keepout = Math.max(0, n); }
+      if (d.bedRot !== undefined) P.bedRot = (d.bedRot === 1 || d.bedRot === '1' || d.bedRot === true);
+      if (d.plateNo !== undefined) { const n = Number(d.plateNo); if (Number.isFinite(n)) P.activePlate = Math.max(0, n); }
+      build();
+      try {
+        fitCamera(true);
+        setView(on ? 'top' : 'iso', false);
+        if (on) frameBedView();
+      } catch (e) {}
     }
     else if (d.cmd === 'cap-state') {
       P.show.cap = Number(d.cap) === 1;
@@ -3057,6 +3123,7 @@ async function loadFont(name) {
 
 loadFont(P.font).then(f => {
   font = f;
+  _bedCam = !!P.bedOn;
   let svgRaw = null;
   try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (err) { svgRaw = null; }
   if (svgRaw) {

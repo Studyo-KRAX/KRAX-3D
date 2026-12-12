@@ -150,6 +150,28 @@ html, body {
 .pro-toggle.on { border-color: rgba(0,229,255,0.5); background: rgba(0,229,255,0.12); color: #fff; }
 .card.collapsed > :not(.card-head) { display: none !important; }
 .collapse-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+/* v2.21.0 — tabla dizaynı katmanı + kompakt akordeon + gövde paleti */
+.stage-plate-bar { position: absolute; left: 8px; bottom: 8px; z-index: 6; display: flex; align-items: center; gap: 4px; background: rgba(8,13,22,.82); border: 1px solid rgba(0,229,255,.35); border-radius: 999px; padding: 3px 6px; font-size: 10.5px; font-weight: 800; color: #e2e8f0; }
+.stage-plate-bar[hidden] { display: none !important; }
+.stage-plate-bar button { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
+body.light .stage-plate-bar { background: rgba(255,255,255,.92); color: #0f172a; border-color: rgba(15,23,42,.2); }
+body.light .stage-plate-bar button { background: rgba(15,23,42,.08); color: #0f172a; border-color: rgba(15,23,42,.2); }
+.card.acc { padding: 10px 12px; }
+.card.acc > .card-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; cursor: pointer; }
+.card.acc > .card-head .acc-ico { margin-left: 6px; color: var(--muted); font-size: 11px; line-height: 1; transition: transform .15s; }
+.card.acc.open > .card-head { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(40, 53, 74, 0.7); }
+.card.acc.open > .card-head .acc-ico { transform: rotate(180deg); }
+.card.acc:not(.open) > .acc-body { display: none !important; }
+.body-palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 4px 0 6px; }
+.body-palette button { height: 26px; border-radius: 7px; border: 2px solid rgba(255,255,255,.22); cursor: pointer; padding: 0; }
+.body-palette button.sel { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0, 229, 255, .28); }
+.body-color-line { display: flex; align-items: center; gap: 8px; }
+.body-color-line input[type=color] { width: 46px; height: 30px; padding: 0; }
+.body-hex { font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.body-letter-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.body-letter-list label { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); background: rgba(255,255,255,.06); border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; }
+.body-letter-list input[type=color] { width: 26px; height: 22px; border: 0; padding: 0; background: transparent; }
+body.light .body-letter-list label { background: rgba(15,23,42,.05); }
 @media (max-width: 768px) and (orientation: portrait) {
   .stage-box { max-height: 260px !important; }
   .preview-card .card-head { margin-bottom: 4px; padding-bottom: 4px; }
@@ -860,6 +882,11 @@ body.light .role-badge { border-radius: 6px; }
               <span class="explode-val" id="explodeVal">50 mm</span>
             </div>
 
+            <div class="stage-plate-bar" id="stagePlateBar" hidden>
+              <button type="button" onclick="stepPlate(-1)" aria-label="Önceki tabla">‹</button>
+              <span id="stagePlateLbl">Tabla 1 / 1</span>
+              <button type="button" onclick="stepPlate(1)" aria-label="Sonraki tabla">›</button>
+            </div>
             <div class="stage-layer-pill" id="layerPill">Katman 300 / 300 · 60.0 mm</div>
             <div class="stage-dims" id="previewDims">G: 120 cm · Y: 30 cm · D: 6 cm</div>
           </div>
@@ -877,6 +904,10 @@ body.light .role-badge { border-radius: 6px; }
             <button type="button" class="tool-btn js-view" data-view="top" onclick="setCamView('top',this)" title="Üst görünüm" aria-label="Üst">
               <svg viewBox="0 0 24 24"><path d="M12 3 21 8l-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
               <span class="tool-lbl">Üst</span>
+            </button>
+            <button type="button" class="tool-btn js-flag" data-flag="table" onclick="toggleFlag('table',this)" title="Tabla Dizaynı: harfleri Orca baskı tablasına diz" aria-label="Tabla Dizaynı">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zM13 12h4v4h-4z"/></svg>
+              <span class="tool-lbl">Tabla Dizaynı</span>
             </button>
             <span class="tool-sep"></span>
             <button type="button" class="tool-btn js-flag active" data-flag="orca" onclick="toggleFlag('orca',this)" title="Katman (dilimleyici) görünümü" aria-label="Katman">
@@ -907,6 +938,7 @@ body.light .role-badge { border-radius: 6px; }
               <svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16"/><path d="M7 9v6M17 9v6"/></svg>
               <span class="tool-lbl">Ölçü</span>
             </button>
+
             <span class="tool-sep"></span>
             <button type="button" class="tool-btn js-reset" onclick="resetSceneView()" title="Kamera, zoom ve patlatmayı başlangıca döndür" aria-label="Sıfırla">
               <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.4 5.7"/><path d="M4 5v6h6"/></svg>
@@ -940,8 +972,10 @@ body.light .role-badge { border-radius: 6px; }
           <button type="button" class="step-pill active" onclick="jumpToStep(this,'cardText')">1 · Metin</button>
           <button type="button" class="step-pill" onclick="jumpToStep(this,'cardStyle')">2 · Stil</button>
           <button type="button" class="step-pill" onclick="jumpToStep(this,'cardSize')">3 · Ölçü &amp; Renk</button>
-          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardProfile')">4 · Gövde</button>
-          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">5 · Kasa &amp; Montaj</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardProfile')">4 · Gövde &amp; Kasa</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardMount')">5 · Kapak &amp; LED</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardOutdoor')">6 · Dış Mekan</button>
+          <button type="button" class="step-pill" onclick="jumpToStep(this,'cardField')">7 · Saha</button>
         </nav>
       </div>
 
@@ -951,7 +985,7 @@ body.light .role-badge { border-radius: 6px; }
         <div class="group-title">Metin & Tipografi</div>
         <div class="card no-print" id="cardText">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">1</span> Metin, Tipografi & Dosya Girişi</div>
+            <div class="card-title"><span class="step-num">1</span> Metin & Font</div>
             <span class="card-hint">22 Font + Özel Yükleme</span>
           </div>
           <div class="grid-2">
@@ -1010,7 +1044,7 @@ body.light .role-badge { border-radius: 6px; }
         <div class="card" id="cardStyle">
           <div class="card-head">
             <div class="card-title">
-              <span class="step-num">2</span> Harf Tasarımı
+              <span class="step-num">2</span> Harf Tasarım Stili
             </div>
             <span class="card-hint">Stil → derinlik, duvar, kapak, LED</span>
           </div>
@@ -1081,7 +1115,7 @@ body.light .role-badge { border-radius: 6px; }
         <div class="group-title">Boyut & Renk</div>
         <div class="card no-print" id="cardSize">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">3</span> Boyut, Et Kalınlığı & Renk</div>
+            <div class="card-title"><span class="step-num">3</span> Ölçü & Çoklu Renkler</div>
             <span class="card-hint">Gerçek Ölçek (cm / mm)</span>
           </div>
           <div class="field">
@@ -1112,11 +1146,16 @@ body.light .role-badge { border-radius: 6px; }
               <input type="number" id="inpFace" inputmode="decimal" min="0.8" max="5" step="0.2" value="1.6" oninput="onDesignChanged()">
             </div>
           </div>
-          <div class="grid-3">
-            <div class="field">
-              <label>Gövde Rengi</label>
-              <input type="color" id="inpBodyColor" value="#1e293b" oninput="onDesignChanged()">
+          <div class="field">
+            <label>Yan Gövde Rengi</label>
+            <div class="body-palette" id="bodyPalette"></div>
+            <div class="body-color-line">
+              <input type="color" id="inpBodyColor" value="#1e293b" oninput="onBodyColorPicked(this.value)">
+              <span class="body-hex" id="bodyColorHex">#1e293b</span>
+              <span style="font-size:10.5px;color:var(--muted);">Özel renk için kutuya dokunun</span>
             </div>
+          </div>
+          <div class="grid-2" style="margin-top:6px;">
             <div class="field">
               <label>Ön Kapak Rengi</label>
               <input type="color" id="inpFaceColor" value="#00e5ff" oninput="onDesignChanged()">
@@ -1126,13 +1165,31 @@ body.light .role-badge { border-radius: 6px; }
               <input type="color" id="inpLedColor" value="#00e5ff" oninput="onDesignChanged()">
             </div>
           </div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div class="field">
+              <label>Çoklu Gövde Rengi</label>
+              <select id="inpBodyMode" onchange="onBodyModeChanged()">
+                <option value="single">Tek Renk (Tüm Harfler)</option>
+                <option value="letter">Harf Bazlı Renk</option>
+                <option value="twin">Çift Renk (Alt / Üst Katman)</option>
+              </select>
+            </div>
+            <div class="field" id="bodyTwinWrap" style="display:none;">
+              <label>Üst Katman Rengi</label>
+              <input type="color" id="inpBodyColor2" value="#334155" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="field" id="bodyLetterWrap" style="display:none;margin-top:6px;">
+            <label>Harf Bazlı Yan Gövde Renkleri</label>
+            <div class="body-letter-list" id="bodyLetterList"></div>
+          </div>
         </div>
 
         <!-- KART 4: Kapak, LED & Montaj Donanımı -->
         <div class="card no-print" id="cardProfile">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">4</span> Gövde Kesiti, Yüzey Deseni & Kapak Donanımı</div>
-            <span class="card-hint">Ön izleme + baskı</span>
+            <div class="card-title"><span class="step-num">4</span> Gövde Kesiti & Kasa Mimarisi</div>
+            <span class="card-hint">Profil + kasa kesiti</span>
           </div>
           <div class="grid-2">
             <div class="field">
@@ -1259,7 +1316,7 @@ body.light .role-badge { border-radius: 6px; }
         <!-- KAPAK, LED & MONTAJ DONANIMI -->
         <div class="card no-print" id="cardMount">
           <div class="card-head">
-            <div class="card-title"><span class="step-num">6</span> Kapak, LED & Montaj Donanımı</div>
+            <div class="card-title"><span class="step-num">5</span> Kapak Tırnak &amp; LED Donanımı</div>
             <span class="card-hint">İç Yapı &amp; Kablo</span>
           </div>
 <div class="grid-2">
@@ -1309,7 +1366,7 @@ body.light .role-badge { border-radius: 6px; }
     </div>
     <div class="card no-print" id="cardField">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">8</span> Saha Fotoğrafı & Ölçü Kalibrasyonu</div>
+        <div class="card-title"><span class="step-num">7</span> Saha Fotoğrafı & AR</div>
         <span class="card-hint">Field Mode</span>
       </div>
       <div class="field">
@@ -1334,7 +1391,7 @@ body.light .role-badge { border-radius: 6px; }
     </div>
     <div class="card no-print" id="cardOutdoor">
       <div class="card-head">
-        <div class="card-title"><span class="step-num">7</span> Dış Mekan Koruma Paketi</div>
+        <div class="card-title"><span class="step-num">6</span> Dış Mekan Koruma</div>
         <span class="card-hint">Outdoor</span>
       </div>
       <div class="field">
@@ -1366,11 +1423,8 @@ body.light .role-badge { border-radius: 6px; }
         <button type="button" class="icon-btn" onclick="autoPackBed()">Oto Diz (+ Plaka)</button>
       </div>
 
-      <!-- Tasarım sekmesindeki 3B ön izleme buraya taşınır -->
-      <div id="prodPreviewSlot"></div>
-
       <div class="alert-box ok" style="margin-top:4px;">
-        <span id="bedPlateSelectorLabel">Aktif Tabla: Plaka 1 / 1</span> · Tabla ve parçalar yukarıdaki 3B görünümde çizilir.
+        <span id="bedPlateSelectorLabel">Aktif Tabla: Plaka 1 / 1</span> · Tabla ve harfler, Tasarım sekmesindeki 3B sahnede “Tabla Dizaynı” düğmesiyle çizilir.
         Kırmızı çerçeve yasak bölge.
       </div>
       <div id="prodPlateBar" style="display:none;gap:6px;flex-wrap:wrap;margin:6px 0 2px;"></div>
@@ -2229,8 +2283,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.24';
-const SW_CACHE = 'krax-3d-v96';
+const APP_VERSION = '2.21.0';
+const SW_CACHE = 'krax-3d-v97';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2264,6 +2318,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.0 — Tek sabit 3B sahne: sekmeler arasında sahne taşınmaz ve yeniden yüklenmez. Üst araç çubuğuna “Tabla Dizaynı” eklendi; harfler aynı sahnede Orca baskı tablasına dizilir, tabla oklarıyla plaka seçilir, kapatınca stüdyo görünümüne döner. Gövde rengi 16 renkli endüstriyel palet + özel renk; harf bazlı ve çift katman (alt/üst) çoklu gövde rengi 3B sahnede görünür. Tasarım kartları üretim sırasına göre yeniden sıralandı ve kompakt akordeona çevrildi (yalnız aktif kart açık). Kamera açısı/zoom, 360° yön küpü, dikey patlatma kaydırıcısı ve Supabase bağlantısı korunur.',
   '2.19.6 — Supabase Atölye bağlantısı eklendi: user_profiles, operator_messages tabloları ve atolye-dosyalar Storage alanı için REST/JS yardımcı fonksiyonları (upsertUserProfile, loadUserProfiles, sendOperatorMessage, listOperatorMessages, uploadAtolyeFile). URL/anahtar yer tutucuları BURAYA_PROJECT_URL_YAPISTIR / BURAYA_ANON_KEY_YAPISTIR.',
   '2.19.5 — Atölye sohbeti Supabase üzerinden çalışıyor: mesajlar ve dosyalar krax_chat tablosuna ve krax-chat-files storage bucket\'ına kaydedilir, polling ile iki cihaz arasında gider. Kullanıcı listesi de buluta senkronize edilir.',
   '2.19.4 — Ayarlar > Supabase kartına Şemayı Kopyala ve Tabloları Kontrol Et düğmeleri eklendi. Tablo yoksa kısa uyarı görünür.',
@@ -2359,7 +2414,7 @@ const appState = {
   scenario: 'base',
   cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: true },
   flags: { spin: false, led: true, explode: false, section: false, orca: true, dims: true,
-           plate: true, grid: true, cap: true, shadow: true, day: true },
+           plate: true, grid: true, cap: true, shadow: true, day: true, table: false },
   explodeMm: 0,
   xray: false,
   jobs: [],
@@ -2454,11 +2509,71 @@ function setProdPlate(i) {
   reloadProdScene();
 }
 function reloadProdScene() {
-  if (document.body.dataset.tab !== 'tab-uretim') return;
+  /* Sahne yeniden yüklenmez: tabla modu açıksa aynı 3B sahneye canlı komut gider */
   renderProdPlateBar();
-  const fr = $('glFrame'), box = $('stageBox');
-  if (box && !box.classList.contains('gl')) { try { maybeBoot3d(); } catch (e) {} }
-  if (fr && box && box.classList.contains('gl')) fr.src = glSceneUrl();
+  if (appState.flags.table) applyTableDesign(true);
+}
+
+/* --- TABLA DİZAYNI: tek 3B sahne üzerinde Orca tablası --- */
+function tableDesignParams() {
+  const customBed = numVal('inpCustomBed', 0);
+  return {
+    bed: 1,
+    pack: ($('inpAutoPack') && $('inpAutoPack').checked) ? 1 : 0,
+    bedSize: customBed > 0 ? customBed : numVal('inpBedSize', 320),
+    keepout: numVal('inpKeepout', 10),
+    bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? 1 : 0,
+    plateNo: prodPlate
+  };
+}
+function applyTableDesign(on) {
+  const box = $('stageBox');
+  updateStagePlateBar();
+  if (!box) return;
+  if (!box.classList.contains('gl')) { if (on) { try { maybeBoot3d(); } catch (e) {} } return; }
+  const p = tableDesignParams();
+  p.value = on ? 1 : 0;
+  p.bed = on ? 1 : 0;
+  p.pack = on ? (p.pack ? 1 : 0) : 0;
+  glCmd('bed-mode', p);
+}
+let _glPlates = 0;
+function stagePlateCount() {
+  if (_glPlates > 0) return _glPlates;
+  try { return prodBedInfo().plates; } catch (e) { return 1; }
+}
+function updateStagePlateBar() {
+  const bar = $('stagePlateBar');
+  if (!bar) return;
+  bar.hidden = !appState.flags.table;
+  if (bar.hidden) return;
+  const plates = stagePlateCount();
+  if (prodPlate >= plates) prodPlate = 0;
+  const lbl = $('stagePlateLbl');
+  if (lbl) lbl.textContent = `Tabla ${prodPlate + 1} / ${plates}`;
+}
+function stepPlate(dir) {
+  const plates = Math.max(1, stagePlateCount());
+  prodPlate = ((prodPlate + (dir || 1)) % plates + plates) % plates;
+  renderProdPlateBar();
+  updateStagePlateBar();
+  if (appState.flags.table) applyTableDesign(true);
+}
+window.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type === 'krax-plates') {
+    const n = Number(d.plates);
+    if (Number.isFinite(n) && n > 0) _glPlates = n;
+    if (prodPlate >= _glPlates) prodPlate = 0;
+    updateStagePlateBar();
+  }
+});
+function toggleTableDesign(btn) {
+  const on = !appState.flags.table;
+  appState.flags.table = on;
+  syncFlagUI('table');
+  applyTableDesign(on);
+  if (btn) btn.classList.toggle('active', on);
 }
 
 function switchTab(tabId, btn) {
@@ -2474,18 +2589,14 @@ function switchTab(tabId, btn) {
     const tBtn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
     if (tBtn) tBtn.classList.add('active');
   }
-  /* 3B ön izleme yalnız Tasarım ve Üretim sekmelerinde sabit görünür */
+  /* Tek sabit 3B sahne: kart sekmeler arasında taşınmaz, sahne yeniden yüklenmez */
   document.body.dataset.tab = tabId;
-  dockPreview(tabId);
   /* Sekme değişince içerik en baştan görünsün */
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   if (tabId === 'tab-tasarim') resizeCadCanvas();
   if (tabId === 'tab-uretim') {
-    resizeCadCanvas(); drawOrcaBed(); renderProdPlateBar();
-    /* üretim sekmesinde aynı 1/3 3B sahne yazıcı tablasını gösterir */
-    const fr = $('glFrame'), box = $('stageBox');
-    if (box && !box.classList.contains('gl')) { try { maybeBoot3d(); } catch (e) {} }
-    if (fr && box && box.classList.contains('gl')) fr.src = glSceneUrl();
+    /* Yalnız tabla ayarları hazırlanır; 3B sahne yeniden yüklenmez */
+    renderProdPlateBar();
   }
   if (tabId === 'tab-maliyet') { try { recalcAll(); } catch (e) {} }
   if (tabId === 'tab-teklif') renderQuote();
@@ -2855,7 +2966,10 @@ function jumpToStep(btn, id) {
   document.querySelectorAll('.step-strip .step-pill').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (el) {
+    if (el.classList.contains('acc') && typeof toggleDesignCard === 'function') toggleDesignCard(id);
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 /* Gerçek 3B sahne: kanal3d.html aynı kutu içinde açılır */
@@ -2908,7 +3022,7 @@ function glSceneParams() {
     joint: d.jointType,
     case: d.caseType,
     mount: d.mountType,
-    bed: (document.body.dataset.tab === 'tab-uretim') ? '1' : '0',
+    bed: appState.flags.table ? '1' : '0',
     bedSize: String(numVal('inpCustomBed', 0) > 0 ? numVal('inpCustomBed', 0) : numVal('inpBedSize', 320)),
     keepout: String(numVal('inpKeepout', 10)),
     bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? '1' : '0',
@@ -2928,6 +3042,9 @@ function glSceneParams() {
     patDepth: String(d.patternDepth),
     patScale: String(d.patternScale),
     body: d.bodyColor,
+    bodyMode: d.bodyMode || 'single',
+    body2: d.bodyColor2 || d.bodyColor,
+    bodyList: (d.letterColors || []).join(','),
     faceC: d.faceColor,
     led: d.ledColor,
     explode: appState.flags.explode ? '1' : '0',
@@ -3275,6 +3392,9 @@ function getDesign() {
     wallMm: clamp(numVal('inpWall', 2.0), 0.6, 8),
     faceMm: clamp(numVal('inpFace', 1.6), 0.6, 6),
     bodyColor: $('inpBodyColor').value,
+    bodyMode: $('inpBodyMode') ? $('inpBodyMode').value : 'single',
+    bodyColor2: $('inpBodyColor2') ? $('inpBodyColor2').value : '#334155',
+    letterColors: typeof bodyLetterColors === 'function' ? bodyLetterColors() : [],
     faceColor: $('inpFaceColor').value,
     ledColor: $('inpLedColor').value,
     caseType: currentCaseType(),
@@ -3407,6 +3527,8 @@ function onDesignChanged() {
   } else {
     wBox.innerHTML = warns.map(w => `<div class="alert-box ${esc(w.cls)}">${esc(w.msg)}</div>`).join('');
   }
+  const _bl = $('bodyLetterList');
+  if (_bl && _bl.dataset.text !== d.text && $('inpBodyMode') && $('inpBodyMode').value === 'letter') renderBodyLetterColors();
   updatePatternHint();
   syncCaseHighlight();
   updateModelDimsCard();
@@ -3601,6 +3723,12 @@ function syncFlagUI(key) {
 
 function setFlag(key, on) {
   const val = !!on;
+  if (key === 'table') {
+    appState.flags.table = val;
+    syncFlagUI('table');
+    applyTableDesign(val);
+    return;
+  }
   if (key === 'day') {
     appState.cam.day = val;
     const box = $('stageBox');
@@ -4574,12 +4702,12 @@ function packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotate) {
 }
 
 function autoPackBed() {
-  bedLayout = null;
   recalcAll();
-  drawOrcaBed();
-  const plates = Math.max(1, ...(bedLayout || [{ plate: 0 }]).map(o => o.plate + 1));
-  const parts = (bedLayout || []).length;
-  alert(`Parçalar ${numVal('inpBedSize', 320)}×${numVal('inpBedSize', 320)} mm tablalara yerleştirildi. Tablaya sığmayan harfler bölündü: toplam ${parts} parça, ${plates} plaka.`);
+  renderProdPlateBar();
+  if (appState.flags.table) applyTableDesign(true);
+  const info = prodBedInfo();
+  const bedSize = info.bedMm;
+  alert(`Parçalar ${bedSize}×${bedSize} mm tablalara yerleştirildi. Tablaya sığmayan harfler bölündü: toplam ${info.layout.length} parça, ${info.plates} plaka.`);
 }
 
 /* --- ASES MALİYET MOTORU --- */
@@ -7835,6 +7963,135 @@ async function pullJobsFromSupabase() {
   } catch (e) { alert('Bulut çekme hatası: ' + e.message); }
 }
 
+/* --- v2.21.0: ENDÜSTRİYEL GÖVDE RENK PALETİ & ÇOKLU RENK --- */
+const BODY_PALETTE = [
+  ['Mat Siyah', '#111317'], ['Beyaz', '#f4f6fa'], ['Antrasit', '#2b323c'], ['Gümüş', '#b9c0c9'],
+  ['Altın', '#c9a227'], ['Kırmızı', '#b91c1c'], ['Mavi', '#1d4ed8'], ['Sarı', '#eab308'],
+  ['Yeşil', '#15803d'], ['Turuncu', '#ea580c'], ['Mor', '#6d28d9'], ['Pembe', '#db2777'],
+  ['Bronz', '#8b5e34'], ['Bakır', '#b06a3b'], ['Krem', '#e7e0cf'], ['Lacivert', '#1e2a4a']
+];
+function renderBodyPalette() {
+  const box = $('bodyPalette');
+  if (!box) return;
+  box.innerHTML = BODY_PALETTE.map(([name, hex]) =>
+    `<button type="button" title="${name}" aria-label="${name}" data-color="${hex}" style="background:${hex};"></button>`
+  ).join('');
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setBodyColor(b.dataset.color)));
+  syncBodyColorUI();
+}
+function setBodyColor(hex) {
+  const inp = $('inpBodyColor');
+  if (!inp || !hex) return;
+  inp.value = hex;
+  syncBodyColorUI();
+  onDesignChanged();
+}
+function syncBodyColorUI() {
+  const inp = $('inpBodyColor');
+  if (!inp) return;
+  const hex = String(inp.value || '').toLowerCase();
+  const lbl = $('bodyColorHex');
+  if (lbl) lbl.textContent = hex;
+  document.querySelectorAll('#bodyPalette button').forEach(b => {
+    b.classList.toggle('sel', String(b.dataset.color).toLowerCase() === hex);
+  });
+}
+function onBodyColorPicked(v) {
+  syncBodyColorUI();
+  onDesignChanged();
+}
+function onBodyModeChanged() {
+  const mode = $('inpBodyMode') ? $('inpBodyMode').value : 'single';
+  const twin = $('bodyTwinWrap'), letter = $('bodyLetterWrap');
+  if (twin) twin.style.display = mode === 'twin' ? '' : 'none';
+  if (letter) letter.style.display = mode === 'letter' ? '' : 'none';
+  renderBodyLetterColors();
+  onDesignChanged();
+}
+function renderBodyLetterColors() {
+  const wrap = $('bodyLetterList');
+  if (!wrap) return;
+  const text = (($('inpText') ? $('inpText').value : 'KRAX') || 'KRAX').toUpperCase();
+  wrap.dataset.text = text;
+  const chars = Array.from(text).slice(0, 24);
+  const cur = bodyLetterColors();
+  wrap.innerHTML = chars.map((ch, i) => {
+    const col = cur[i] || ($('inpBodyColor') ? $('inpBodyColor').value : '#1e293b');
+    return `<label title="${esc(ch)} harfinin gövde rengi"><span>${esc(ch === ' ' ? '␠' : ch)}</span>
+      <input type="color" value="${col}" data-letter="${i}" oninput="onDesignChanged()"></label>`;
+  }).join('');
+}
+function bodyLetterColors() {
+  return [...document.querySelectorAll('#bodyLetterList input[type=color]')].map(i => i.value);
+}
+
+/* --- v2.21.0: KART SIRASI + KOMPAKT AKORDEON (Geist / Bambu stili) --- */
+function initDesignLayout() {
+  const col = $('cardText') ? $('cardText').parentNode : null;
+  if (!col || col.dataset.accReady) return;
+  col.dataset.accReady = '1';
+  const cards = {};
+  ['cardText', 'cardStyle', 'cardSize', 'cardProfile', 'cardCase', 'cardMount', 'cardOutdoor', 'cardField']
+    .forEach(id => { const el = $(id); if (el) cards[id] = el; });
+  /* Kasa mimarisi kartı, gövde kesiti kartının içine taşınır */
+  if (cards.cardCase && cards.cardProfile) {
+    [...cards.cardCase.children].forEach(ch => {
+      if (!ch.classList.contains('card-head')) cards.cardProfile.appendChild(ch);
+    });
+    cards.cardCase.remove();
+  }
+  /* Eski grup başlıkları temizlenir, yeni sıraya göre kurulur */
+  [...col.children].forEach(ch => { if (ch.classList.contains('group-title')) ch.remove(); });
+  const order = ['cardText', 'cardStyle', 'cardSize', 'cardProfile', 'cardMount', 'cardOutdoor', 'cardField'];
+  const groups = {
+    cardText: 'Metin & Tipografi',
+    cardSize: 'Ölçü & Çoklu Renkler',
+    cardProfile: 'Gövde & Kasa',
+    cardOutdoor: 'Koruma & Saha'
+  };
+  order.forEach((id, i) => {
+    const el = cards[id];
+    if (!el) return;
+    if (groups[id]) {
+      const t = document.createElement('div');
+      t.className = 'group-title';
+      t.textContent = groups[id];
+      col.appendChild(t);
+    }
+    col.appendChild(el);
+  });
+  initDesignAccordion(order);
+}
+function initDesignAccordion(order) {
+  order.forEach((id, i) => {
+    const card = $(id);
+    if (!card || card.dataset.acc) return;
+    card.dataset.acc = '1';
+    card.classList.add('acc');
+    card.classList.toggle('open', i === 0);
+    const head = card.querySelector(':scope > .card-head');
+    const body = document.createElement('div');
+    body.className = 'acc-body';
+    [...card.children].forEach(ch => { if (ch !== head) body.appendChild(ch); });
+    card.appendChild(body);
+    if (head) {
+      const ico = document.createElement('span');
+      ico.className = 'acc-ico';
+      ico.textContent = '▾';
+      (head.querySelector('.card-hint') || head).appendChild(ico);
+      head.addEventListener('click', ev => {
+        if (ev.target.closest('button, a, input, select, textarea, label')) return;
+        toggleDesignCard(id);
+      });
+    }
+  });
+}
+function toggleDesignCard(id) {
+  const target = $(id);
+  document.querySelectorAll('#tab-tasarim .card.acc').forEach(c => { if (c !== target) c.classList.remove('open'); });
+  if (target) target.classList.add('open');
+}
+
 /* --- BAŞLATMA --- */
 function syncTopbarHeight() {
   const hd = document.querySelector('.topbar');
@@ -7890,6 +8147,9 @@ window.addEventListener('DOMContentLoaded', () => {
   refreshFx(false);
   syncTopbarHeight();
   resizeCadCanvas();
+  renderBodyPalette();
+  initDesignLayout();
+  onBodyModeChanged();
   onDesignChanged();
   updateNestInfo();
   renderJobs();
