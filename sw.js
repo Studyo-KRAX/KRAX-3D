@@ -1,5 +1,5 @@
 const CACHE_NAME = 'krax-3d-v100';
-const CORE = ['./', './index.html', './kanal3d.html', './manifest.json', './assets/logo.png', './assets/logo-marka.png', './assets/apple-touch-icon.png', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-1024.png'];
+const CORE = ['./', './index.html', './kanal3d.html', './manifest.json', './assets/logo.png', './assets/icon-192.png', './assets/icon-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -14,15 +14,11 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Network-first: yeni sürüm her zaman önce ağdan gelir, çevrimdışıysa önbellek
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
-
-  const isDoc = req.mode === 'navigate' || /\.(html|js|css|json)$/.test(url.pathname);
-  if (isDoc) {
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // HTML/JS/CSS/JSON: ağdan taze içerik, çevrimdışıysa önbellek
+  if (req.mode === 'navigate' || /\.(html|js|css|json)$/.test(new URL(req.url).pathname)) {
     e.respondWith(
       fetch(req)
         .then(res => {

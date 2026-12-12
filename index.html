@@ -98,8 +98,17 @@ html, body {
 /* Ana Konteyner - Telefon & Tablet Uyumlu */
 .main-wrap {
   width: 100%; max-width: 960px; margin: 0 auto;
-  padding: 12px 12px calc(86px + var(--safe-bottom));
+  padding: 12px 12px calc(84px + var(--safe-bottom));
 }
+/* Sabit 3B sahne: tüm sekmelerde üstte görünür, yeniden yüklenmez */
+.stage-dock {
+  position: sticky; top: calc(var(--topbar-h, 48px) + 6px + var(--safe-top)); z-index: 40;
+  margin-bottom: 12px;
+}
+.stage-dock .preview-card { margin: 0; }
+body[data-tab="tab-uretim"] .stage-dock .stage-box { height: 220px; }
+@media (min-width: 768px) { body[data-tab="tab-uretim"] .stage-dock .stage-box { height: 300px; } }
+.prod-stage-slot { display: none; }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 
@@ -268,9 +277,16 @@ input[type="color"] {
   background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
   padding: 7px 6px 6px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
 }
-.case-tile .case-ico { width: 100%; max-width: 62px; height: 42px; display: block; }
+.case-tile .case-ico { width: 100%; max-width: 46px; height: 32px; display: block; }
 .case-tile .case-name { font-size: 10.5px; font-weight: 800; color: var(--text); line-height: 1.15; }
-.case-tile .case-code { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+.case-tile .case-val { font-size: 9.5px; font-weight: 800; color: var(--cyan); line-height: 1.2; }
+.case-tile .case-desc { font-size: 8.5px; color: var(--muted); line-height: 1.2; }
+.case-tile .case-code { font-size: 8.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+/* Dilimleyici üst araç şeridi: mobilde taşmaz */
+.preview-tools { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.preview-tools::-webkit-scrollbar { display: none; }
+.preview-tools > * { flex: 0 0 auto; }
+.preview-tools .svg-upload { display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 .case-tile.active { border-color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
 body.light .case-tile { background: rgba(255,255,255,0.9); border-color: rgba(15,23,42,0.12); }
 
@@ -435,7 +451,7 @@ td.num, th.num { text-align: right; }
 
 /* Alt Navigasyon - 5 Sekme */
 .bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
   background: rgba(13, 18, 28, 0.96);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -843,6 +859,9 @@ body.light .role-badge { border-radius: 6px; }
 
 <main class="main-wrap">
 
+  <!-- SABİT 3B SAHNE: Tasarım ve Üretim sekmelerinde üstte kalır -->
+  <div class="stage-dock" id="stageDock"></div>
+
   <!-- =======================================================================
        SEKME 1: TASARIM & 3D STÜDYO (Kullanım Sırasına Göre 1 -> 4)
        BÖLÜM-TASARIM
@@ -851,16 +870,14 @@ body.light .role-badge { border-radius: 6px; }
     <div class="tablet-split">
 
       <!-- SOL: SABİT DİLİMLEYİCİ ÖN İZLEME (sticky) -->
-      <div class="preview-col">
+      <div class="preview-col" id="previewCol">
         <div class="card preview-card" id="previewCard">
           <div class="card-head">
             <div class="card-title"><span class="step-num">Ö</span> Dilimleyici Ön İzleme</div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="collapse-btn" id="btnGl" onclick="toggleGlScene(this)">3B Sahne</button>
+            <div class="preview-tools">
+              <label class="icon-btn svg-upload">SVG Yükle<input type="file" accept=".svg,image/svg+xml" class="file-input-hidden" onchange="handleSvgUpload(event)"></label>
               <button type="button" class="collapse-btn" onclick="toggleCardCollapse('previewCard',this)">Daralt</button>
               <button type="button" class="icon-btn" onclick="toggleStageFull(this)" id="btnFull">Tam Ekran</button>
-              <button type="button" class="icon-btn" onclick="openGlData()">Veriler</button>
-              <button type="button" class="icon-btn" onclick="captureScenePng()">PNG</button>
             </div>
           </div>
           <div class="stage-box" id="stageBox">
@@ -878,7 +895,7 @@ body.light .role-badge { border-radius: 6px; }
 
             <!-- Patlat: kapak ayrılma mesafesi (mm), dikey dokunmatik kaydırıcı -->
             <div class="explode-ctrl" id="explodeCtrl" hidden>
-              <input type="range" id="explodeSlider" min="5" max="200" step="1" value="50" aria-label="Patlatma mesafesi (mm)" oninput="onExplodeSlider(this.value)">
+              <input type="range" id="explodeSlider" min="0" max="350" step="1" value="50" aria-label="Patlatma mesafesi (mm)" oninput="onExplodeSlider(this.value)">
               <span class="explode-val" id="explodeVal">50 mm</span>
             </div>
 
@@ -940,6 +957,10 @@ body.light .role-badge { border-radius: 6px; }
             </button>
 
             <span class="tool-sep"></span>
+            <button type="button" class="tool-btn js-undo" onclick="undoDesign()" title="Son tasarım değişikliğini geri al" aria-label="Geri Al">
+              <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
+              <span class="tool-lbl">Geri Al</span>
+            </button>
             <button type="button" class="tool-btn js-reset" onclick="resetSceneView()" title="Kamera, zoom ve patlatmayı başlangıca döndür" aria-label="Sıfırla">
               <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.4 5.7"/><path d="M4 5v6h6"/></svg>
               <span class="tool-lbl">Sıfırla</span>
@@ -1172,11 +1193,28 @@ body.light .role-badge { border-radius: 6px; }
                 <option value="single">Tek Renk (Tüm Harfler)</option>
                 <option value="letter">Harf Bazlı Renk</option>
                 <option value="twin">Çift Renk (Alt / Üst Katman)</option>
+                <option value="bands">Yatay Renk Kuşakları (1 - 10 Katman)</option>
               </select>
             </div>
             <div class="field" id="bodyTwinWrap" style="display:none;">
               <label>Üst Katman Rengi</label>
               <input type="color" id="inpBodyColor2" value="#334155" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="field" id="bodyBandsWrap" style="display:none;margin-top:6px;">
+            <label>Yatay Renk Katmanı (1 - 10)</label>
+            <input type="number" id="inpBodyLayers" inputmode="numeric" min="1" max="10" step="1" value="2" oninput="onBandLayersChanged()">
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field" id="bandWrap1"><label>1. Katman (Alt)</label><input type="color" id="inpBand1" value="#c9a227" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap2"><label>2. Katman</label><input type="color" id="inpBand2" value="#f8fafc" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap3"><label>3. Katman</label><input type="color" id="inpBand3" value="#111317" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap4"><label>4. Katman</label><input type="color" id="inpBand4" value="#1e2a4a" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap5"><label>5. Katman</label><input type="color" id="inpBand5" value="#0ea5e9" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap6"><label>6. Katman</label><input type="color" id="inpBand6" value="#a3b565" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap7"><label>7. Katman</label><input type="color" id="inpBand7" value="#c98b7a" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap8"><label>8. Katman</label><input type="color" id="inpBand8" value="#6d28d9" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap9"><label>9. Katman</label><input type="color" id="inpBand9" value="#eab308" oninput="onDesignChanged()"></div>
+              <div class="field" id="bandWrap10"><label>10. Katman (Üst)</label><input type="color" id="inpBand10" value="#2b323c" oninput="onDesignChanged()"></div>
             </div>
           </div>
           <div class="field" id="bodyLetterWrap" style="display:none;margin-top:6px;">
@@ -1410,6 +1448,7 @@ body.light .role-badge { border-radius: 6px; }
        BÖLÜM-URETIM
   ======================================================================== -->
   <section id="tab-uretim" class="tab-panel">
+    <div id="prodStageSlot" class="prod-stage-slot"></div>
     <nav class="step-strip" aria-label="Üretim adımları" style="margin-bottom:10px;">
       <button type="button" class="step-pill active" onclick="jumpToStep(this,'bedCard')">Yatak</button>
       <button type="button" class="step-pill" onclick="jumpToStep(this,'cutCard')">Kesim</button>
@@ -2283,7 +2322,7 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.3';
+const APP_VERSION = '2.20.28';
 const SW_CACHE = 'krax-3d-v100';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
@@ -2589,8 +2628,9 @@ function switchTab(tabId, btn) {
     const tBtn = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
     if (tBtn) tBtn.classList.add('active');
   }
-  /* Tek sabit 3B sahne: kart sekmeler arasında taşınmaz, sahne yeniden yüklenmez */
+  /* Tek sabit 3B sahne: kart sekmeler arasında taşınır, iframe yeniden yüklenmez */
   document.body.dataset.tab = tabId;
+  dockStage();
   /* Sekme değişince içerik en baştan görünsün */
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   if (tabId === 'tab-tasarim') resizeCadCanvas();
@@ -2601,6 +2641,13 @@ function switchTab(tabId, btn) {
   if (tabId === 'tab-maliyet') { try { recalcAll(); } catch (e) {} }
   if (tabId === 'tab-teklif') renderQuote();
   if (tabId === 'tab-ayarlar') { renderJobs(); renderSettingsTab(); }
+}
+
+/* 3B sahneyi tek sabit yuvaya al: sekmeler arasında taşınmaz, iframe yeniden yüklenmez */
+function dockStage() {
+  const card = $('previewCard'), dock = $('stageDock');
+  if (!card || !dock) return;
+  if (card.parentElement !== dock) dock.appendChild(card);
 }
 
 function toggleRoleAuth() {
@@ -2879,7 +2926,10 @@ function renderCaseGrid() {
     const t = CASE_TYPES[id];
     return `<button type="button" class="case-tile${id === active ? ' active' : ''}" data-case="${id}" title="${esc(t.desc)}" onclick="setCaseType('${id}')">` +
       `<svg class="case-ico" viewBox="0 0 36 36" aria-hidden="true">${caseIcon(id)}</svg>` +
-      `<span class="case-name">${esc(t.name)}</span><span class="case-code">${t.code}</span></button>`;
+      `<span class="case-name">${esc(t.name)}</span>` +
+      `<span class="case-val">${t.channelDepth ? `Kanal ${t.channelDepth} mm` : (t.backMm ? `Kapak ${t.backMm} mm` : `Pay ${t.tolerance} mm`)}</span>` +
+      `<span class="case-desc">${esc(t.desc)}</span>` +
+      `<span class="case-code">${t.code}</span></button>`;
   }).join('');
   updateCaseHint();
 }
@@ -3044,6 +3094,14 @@ function glSceneParams() {
     body: d.bodyColor,
     bodyMode: d.bodyMode || 'single',
     body2: d.bodyColor2 || d.bodyColor,
+    bodyLayers: String(d.bodyLayers || 2),
+    bands: (d.bandColors || []).join(','),
+    band1: (d.bandColors || [])[0] || d.bodyColor,
+    band2: (d.bandColors || [])[1] || d.bodyColor,
+    band3: (d.bandColors || [])[2] || d.bodyColor,
+    band4: (d.bandColors || [])[3] || d.bodyColor,
+    layer: String(Math.round(visibleLayerRatio() * 100)),
+    orca: appState.flags.orca ? '1' : '0',
     bodyList: (d.letterColors || []).join(','),
     faceC: d.faceColor,
     led: d.ledColor,
@@ -3394,6 +3452,8 @@ function getDesign() {
     bodyColor: $('inpBodyColor').value,
     bodyMode: $('inpBodyMode') ? $('inpBodyMode').value : 'single',
     bodyColor2: $('inpBodyColor2') ? $('inpBodyColor2').value : '#334155',
+    bodyLayers: clamp(Math.round(numVal('inpBodyLayers', 2)), 1, 10),
+    bandColors: Array.from({ length: 10 }, (_, i) => $('inpBand' + (i + 1)) ? $('inpBand' + (i + 1)).value : '#c9a227'),
     letterColors: typeof bodyLetterColors === 'function' ? bodyLetterColors() : [],
     faceColor: $('inpFaceColor').value,
     ledColor: $('inpLedColor').value,
@@ -3535,6 +3595,7 @@ function onDesignChanged() {
   updateAssemblyCard();
   updateProLock();
   syncExplodeControl();
+  undoTrack();
   scheduleRecalc();
   schedulePersist();
   scheduleGlReload();
@@ -3861,6 +3922,13 @@ function visibleLayerRatio() {
 
 function onLayerSlider(v) {
   draw3DScene();
+  const box = $('stageBox');
+  if (box && box.classList.contains('gl')) {
+    const fr = $('glFrame');
+    if (fr && fr.contentWindow) {
+      fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'layer', value: Math.round(visibleLayerRatio() * 100) }, '*');
+    }
+  }
 }
 
 function drawSlicerPlate(d, cx, cy, sc, groundY) {
@@ -4942,7 +5010,7 @@ function syncExplodeControl() {
   const lab = $('explodeVal');
   const mm = on ? Math.max(5, Math.round(appState.explodeMm || explodeDefaultMm())) : 0;
   if (sl) {
-    sl.max = String(Math.max(200, Math.round(getDesign().depthMm * 3)));
+    sl.max = '350';
     sl.value = String(mm);
   }
   if (lab) lab.textContent = mm + ' mm';
@@ -4960,8 +5028,82 @@ function onExplodeSlider(v) {
     if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: mm }, '*');
   }
 }
-/* Sıfırla: kamera açısı, zoom ve patlatma başlangıç durumuna döner */
+/* Geri Al: tasarım/ölçü alanlarının adım adım geçmişi */
+const _undoStack = [];
+let _undoLast = null, _undoTimer = null, _undoLock = false;
+function designSnapshot() {
+  const root = $('tab-tasarim');
+  const snap = {};
+  if (!root) return snap;
+  root.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+    if (['file', 'button', 'submit', 'reset'].includes(el.type)) return;
+    snap[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? !!el.checked : el.value;
+  });
+  return snap;
+}
+function applyDesignSnapshot(snap) {
+  if (!snap) return;
+  Object.entries(snap).forEach(([id, v]) => {
+    const el = $(id);
+    if (!el) return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!v;
+    else el.value = v;
+  });
+}
+function designDefaults() {
+  const root = $('tab-tasarim');
+  const snap = {};
+  if (!root) return snap;
+  root.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+    if (['file', 'button', 'submit', 'reset'].includes(el.type)) return;
+    if (el.tagName === 'SELECT') {
+      const opt = [...el.options].find(o => o.defaultSelected) || el.options[0];
+      snap[el.id] = opt ? opt.value : el.value;
+    } else if (el.type === 'checkbox' || el.type === 'radio') {
+      snap[el.id] = el.defaultChecked;
+    } else {
+      snap[el.id] = el.defaultValue;
+    }
+  });
+  return snap;
+}
+function undoTrack() {
+  if (_undoLock) return;
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(() => {
+    const s = JSON.stringify(designSnapshot());
+    if (_undoLast === null) { _undoLast = s; return; }
+    if (s === _undoLast) return;
+    _undoStack.push(_undoLast);
+    if (_undoStack.length > 80) _undoStack.shift();
+    _undoLast = s;
+  }, 300);
+}
+function undoDesign() {
+  clearTimeout(_undoTimer);
+  if (!_undoStack.length) return;
+  _undoLock = true;
+  _undoLast = _undoStack.pop();
+  applyDesignSnapshot(JSON.parse(_undoLast));
+  onBodyModeChanged();
+  syncBodyColorUI();
+  onDesignChanged();
+  _undoLock = false;
+}
+/* Tüm tasarım/ölçü ayarlarını ilk varsayılanlara döndür */
+function resetDesignAll() {
+  _undoLock = true;
+  applyDesignSnapshot(designDefaults());
+  onBodyModeChanged();
+  syncBodyColorUI();
+  onDesignChanged();
+  _undoLock = false;
+  _undoStack.length = 0;
+  _undoLast = JSON.stringify(designSnapshot());
+}
+/* Sıfırla: tasarım/ölçü ayarları, kamera açısı, zoom ve patlatma başlangıca döner */
 function resetSceneView() {
+  resetDesignAll();
   /* ideal 45° izometrik başlangıç açısı */
   appState.cam.yaw = -0.70;
   appState.cam.pitch = 0.52;
@@ -5037,6 +5179,10 @@ function recalcAll() {
   /* Kapak hacmi: gerçek ön yüz kalınlığında dolu plaka; desenli yüzde desen derinliğinin yarısı ortalama kalınlık */
   const capVol = geo.areaCm2 * ((d.faceMm + relief / 2) / 10);
   const toothVolCm3 = d.toothCount * (d.toothLength / 10) * (Math.max(6, d.heightCm * 0.3) / 10) * (d.toothThick / 10);
+  /* Fileto genişliği ve geçme tırnak toleransı: gramaj ve baskı süresi hesabına girer */
+  const flangeVolCm3 = (d.profile === 'flange' && d.profileEffect > 0)
+    ? geo.perimeterCm * (d.flangeWidth / 10) * (d.wallMm / 10) * 1.25 * (d.profileEffect / 100) : 0;
+  const fitAllowVolCm3 = charCount * Math.max(0, d.clearanceMm) * (d.toothLength / 10) * (d.toothThick / 10) * Math.max(1, d.toothCount) * 0.5;
   /* Kasa tipi: arka kapak hacmi + destek tırnakları filamente eklenir */
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
   const caseBackVolCm3 = ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) * Math.max(0, numVal('inpCaseBackFill', CALIB.caseBackFill)) : 0;
@@ -5047,7 +5193,7 @@ function recalcAll() {
   const separateBackVolCm3 = d.backMode === 'separate' && ct.backMm > 0 ? geo.areaCm2 * (ct.backMm / 10) : 0;
   const liningVolCm3 = d.lining ? (geo.perimeterCm * (d.depthMm / 10) * 0.12) : 0;
   const clearanceFactor = 1 + Math.max(0, d.clearanceMm);
-  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3 + jointExtraCm3 + basePlateVolCm3 + acrylicPanelVolCm3 + separateBackVolCm3 + liningVolCm3) * fil.density * clearanceFactor);
+  let netGramSet = Math.round((wallVol + capVol + caseBackVolCm3 + caseSupportVolCm3 + pinCount * 0.45 + toothVolCm3 + flangeVolCm3 + fitAllowVolCm3 + jointExtraCm3 + basePlateVolCm3 + acrylicPanelVolCm3 + separateBackVolCm3 + liningVolCm3) * fil.density * clearanceFactor);
   /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit */
   if (d.belt) netGramSet += Math.round((d.widthCm * 10 * 6 * d.wallMm) / 1000 * fil.density);
   /* Draw köprüsü: harfler arası montaj köprüsü ek malzeme */
@@ -8096,10 +8242,15 @@ async function pullJobsFromSupabase() {
 
 /* --- v2.21.0: ENDÜSTRİYEL GÖVDE RENK PALETİ & ÇOKLU RENK --- */
 const BODY_PALETTE = [
-  ['Mat Siyah', '#111317'], ['Beyaz', '#f4f6fa'], ['Antrasit', '#2b323c'], ['Gümüş', '#b9c0c9'],
-  ['Altın', '#c9a227'], ['Kırmızı', '#b91c1c'], ['Mavi', '#1d4ed8'], ['Sarı', '#eab308'],
-  ['Yeşil', '#15803d'], ['Turuncu', '#ea580c'], ['Mor', '#6d28d9'], ['Pembe', '#db2777'],
-  ['Bronz', '#8b5e34'], ['Bakır', '#b06a3b'], ['Krem', '#e7e0cf'], ['Lacivert', '#1e2a4a']
+  ['Mat Siyah', '#111317'], ['Parlak Beyaz', '#f8fafc'], ['Kırık Beyaz', '#e7e0cf'], ['Antrasit', '#2b323c'],
+  ['Gümüş Gri', '#b9c0c9'], ['Krom', '#d7dde5'], ['Altın Sarısı', '#c9a227'], ['Sarı', '#eab308'],
+  ['Turuncu', '#ea580c'], ['Kırmızı', '#b91c1c'], ['Bordo', '#7f1d1d'], ['Pembe', '#db2777'],
+  ['Fuksya', '#c026d3'], ['Mor', '#6d28d9'], ['Lavanta', '#a78bfa'], ['Lacivert', '#1e2a4a'],
+  ['Mavi', '#1d4ed8'], ['Gök Mavisi', '#0ea5e9'], ['Turkuaz', '#06b6d4'], ['Petrol', '#0f766e'],
+  ['Zümrüt Yeşili', '#059669'], ['Yeşil', '#15803d'], ['Haki', '#4d5d3a'], ['Fıstık Yeşili', '#a3b565'],
+  ['Bakır', '#b06a3b'], ['Bronz', '#8b5e34'], ['Kahve', '#6b4423'], ['Taupe', '#8a7f72'],
+  ['Kum Bej', '#d6c7a1'], ['Şampanya', '#e3d2a8'], ['Gül Altın', '#c98b7a'], ['Grafit', '#3f4652'],
+  ['Füme', '#5b6470'], ['Asker Yeşili', '#556b2f']
 ];
 function renderBodyPalette() {
   const box = $('bodyPalette');
@@ -8133,10 +8284,21 @@ function onBodyColorPicked(v) {
 }
 function onBodyModeChanged() {
   const mode = $('inpBodyMode') ? $('inpBodyMode').value : 'single';
-  const twin = $('bodyTwinWrap'), letter = $('bodyLetterWrap');
+  const twin = $('bodyTwinWrap'), letter = $('bodyLetterWrap'), bands = $('bodyBandsWrap');
   if (twin) twin.style.display = mode === 'twin' ? '' : 'none';
   if (letter) letter.style.display = mode === 'letter' ? '' : 'none';
+  if (bands) bands.style.display = mode === 'bands' ? '' : 'none';
   renderBodyLetterColors();
+  onBandLayersChanged();
+}
+function onBandLayersChanged() {
+  const n = clamp(Math.round(numVal('inpBodyLayers', 2)), 1, 10);
+  const inp = $('inpBodyLayers');
+  if (inp && String(inp.value) !== String(n)) inp.value = String(n);
+  for (let k = 1; k <= 10; k++) {
+    const w = $('bandWrap' + k);
+    if (w) w.style.display = k <= n ? '' : 'none';
+  }
   onDesignChanged();
 }
 function renderBodyLetterColors() {
@@ -8280,6 +8442,8 @@ window.addEventListener('DOMContentLoaded', () => {
   resizeCadCanvas();
   renderBodyPalette();
   initDesignLayout();
+  /* Sahne iframe'i yüklenmeden önce sabit üst yuvaya taşınır */
+  dockStage();
   onBodyModeChanged();
   onDesignChanged();
   updateNestInfo();
