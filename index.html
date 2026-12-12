@@ -300,6 +300,46 @@ body.stage-full-open { overflow: hidden !important; }
 .stage-box.day-mode {
   background: radial-gradient(circle at 50% 25%, #e2e8f0 0%, #94a3b8 100%);
 }
+/* Açık tema: endüstriyel mühendislik stüdyosu (ferah gri-beyaz, 1px net çerçeve) */
+body.light .stage-box { background: #F8FAFC; border: 1px solid #E2E8F0; }
+body.light .stage-box.day-mode { background: #FFFFFF; }
+body.light .gl-frame { background: #F8FAFC; }
+body.light .viewcube svg { filter: none; }
+body.light .vc-face polygon { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; }
+body.light .vc-face text { fill: #0F172A; }
+body.light .vc-home { background: #FFFFFF; border: 1px solid #E2E8F0; color: #0F172A; }
+body.light .stage-layer-pill,
+body.light .stage-dims { background: #FFFFFF; border: 1px solid #E2E8F0; color: #0F172A; }
+body.light .tool-btn { background: #FFFFFF; border: 1px solid #E2E8F0; color: #334155; }
+body.light .tool-btn.active { color: #2F6FED; border-color: #2F6FED; background: #EEF4FF; }
+body.light .stage-meta span { background: #FFFFFF; border: 1px solid #E2E8F0; color: #475569; }
+body.light .orca-bar { background: #FFFFFF; border: 1px solid #E2E8F0; }
+body.light .explode-ctrl { background: #FFFFFF; border: 1px solid #E2E8F0; }
+body.light .explode-val { color: #0F172A; }
+/* Patlat: yön küpünün altında dikey, dokunmatik uyumlu kaydırıcı */
+.explode-ctrl {
+  position: absolute; top: 92px; right: 10px; z-index: 6;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 7px 2px; border-radius: 10px;
+  background: rgba(11,15,23,0.82); border: 1px solid rgba(255,255,255,0.16);
+  touch-action: none; user-select: none;
+}
+.explode-ctrl[hidden] { display: none !important; }
+#explodeSlider {
+  -webkit-appearance: slider-vertical; appearance: slider-vertical;
+  writing-mode: vertical-lr; direction: rtl;
+  width: 26px; height: 128px; margin: 0; padding: 0;
+  accent-color: #ff8a3d; background: transparent; touch-action: none; border: 0;
+}
+#explodeSlider::-webkit-slider-runnable-track { width: 6px; border-radius: 99px; background: rgba(255,255,255,0.2); }
+#explodeSlider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #ff8a3d; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+#explodeSlider::-moz-range-track { width: 6px; border-radius: 99px; background: rgba(255,255,255,0.2); }
+#explodeSlider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #ff8a3d; border: 2px solid #fff; }
+.explode-val { font-size: 9px; font-weight: 800; color: #ffd6b0; white-space: nowrap; }
+@media (max-width: 768px) {
+  .explode-ctrl { top: 74px; right: 5px; padding: 6px 2px; }
+  #explodeSlider { height: 104px; }
+}
 #cadCanvas { width: 100%; height: 100%; display: block; }
 #previewCard .card-head { flex-wrap: wrap; row-gap: 6px; }
 /* Gerçek 3B sahne (kanal3d.html) aynı sahne kutusunda açılır */
@@ -812,6 +852,12 @@ body.light .role-badge { border-radius: 6px; }
               </button>
             </div>
 
+            <!-- Patlat: kapak ayrılma mesafesi (mm), dikey dokunmatik kaydırıcı -->
+            <div class="explode-ctrl" id="explodeCtrl" hidden>
+              <input type="range" id="explodeSlider" min="5" max="200" step="1" value="50" aria-label="Patlatma mesafesi (mm)" oninput="onExplodeSlider(this.value)">
+              <span class="explode-val" id="explodeVal">50 mm</span>
+            </div>
+
             <div class="stage-layer-pill" id="layerPill">Katman 300 / 300 · 60.0 mm</div>
             <div class="stage-dims" id="previewDims">G: 120 cm · Y: 30 cm · D: 6 cm</div>
           </div>
@@ -850,6 +896,11 @@ body.light .role-badge { border-radius: 6px; }
             <button type="button" class="tool-btn js-flag active" data-flag="dims" onclick="toggleFlag('dims',this)" title="Ölçü çizgileri" aria-label="Ölçü">
               <svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16"/><path d="M7 9v6M17 9v6"/></svg>
               <span class="tool-lbl">Ölçü</span>
+            </button>
+            <span class="tool-sep"></span>
+            <button type="button" class="tool-btn js-reset" onclick="resetSceneView()" title="Kamera, zoom ve patlatmayı başlangıca döndür" aria-label="Sıfırla">
+              <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.4 5.7"/><path d="M4 5v6h6"/></svg>
+              <span class="tool-lbl">Sıfırla</span>
             </button>
           </div>
 
@@ -2168,8 +2219,8 @@ body.light .role-badge { border-radius: 6px; }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.22';
-const SW_CACHE = 'krax-3d-v94';
+const APP_VERSION = '2.20.23';
+const SW_CACHE = 'krax-3d-v95';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2299,6 +2350,7 @@ const appState = {
   cam: { yaw: -0.42, pitch: 0.24, zoom: 1.0, day: true },
   flags: { spin: false, led: true, explode: false, section: false, orca: true, dims: true,
            plate: true, grid: true, cap: true, shadow: true, day: true },
+  explodeMm: 0,
   jobs: [],
   activeJobId: null,
   supaUrl: '',
@@ -2868,6 +2920,8 @@ function glSceneParams() {
     faceC: d.faceColor,
     led: d.ledColor,
     explode: appState.flags.explode ? '1' : '0',
+    explodeMm: String(Math.round(appState.flags.explode ? (appState.explodeMm || explodeDefaultMm()) : 0)),
+    light: document.body.classList.contains('light') ? '1' : '0',
     capOn: appState.flags.cap ? '1' : '0',
     ledOn: appState.flags.led ? '1' : '0',
     shadow: appState.flags.shadow ? '1' : '0',
@@ -2890,6 +2944,18 @@ function glSceneUrl() {
   const p = new URLSearchParams(glSceneParams());
   return 'kanal3d.html?' + p.toString();
 }
+
+/* 3B sahne yüklenince patlatma ve tema durumunu yeniden gönder */
+function pushGlState() {
+  const fr = $('glFrame');
+  if (!fr || !fr.contentWindow) return;
+  fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'light', value: document.body.classList.contains('light') ? 1 : 0 }, '*');
+  fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: appState.flags.explode ? (appState.explodeMm || explodeDefaultMm()) : 0 }, '*');
+}
+(function glStateBridge() {
+  const fr = $('glFrame');
+  if (fr) fr.addEventListener('load', () => setTimeout(pushGlState, 400));
+})();
 
 function toggleGlScene(btn) {
   const box = $('stageBox');
@@ -3334,6 +3400,7 @@ function onDesignChanged() {
   updateModelDimsCard();
   updateAssemblyCard();
   updateProLock();
+  syncExplodeControl();
   scheduleRecalc();
   schedulePersist();
   scheduleGlReload();
@@ -3531,9 +3598,14 @@ function setFlag(key, on) {
   draw3DScene();
   /* 3B sahne açıksa ilgili ayarlar oraya da işlenir */
   const glKeys = ['cap','led','shadow','grid','section','spin','day'];
-  if (key === 'explode' && $('stageBox').classList.contains('gl')) {
-    const fr = $('glFrame');
-    if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode', value: on ? 1 : 0 }, '*');
+  if (key === 'explode') {
+    if (val) { if (!(appState.explodeMm > 0)) appState.explodeMm = explodeDefaultMm(); }
+    else appState.explodeMm = 0;
+    syncExplodeControl();
+    if ($('stageBox').classList.contains('gl')) {
+      const fr = $('glFrame');
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: val ? appState.explodeMm : 0 }, '*');
+    }
   }
   if (glKeys.includes(key) && $('stageBox').classList.contains('gl')) $('glFrame').src = glSceneUrl();
 }
@@ -3817,7 +3889,7 @@ function draw3DScene() {
   const depthCm = d.depthMm / 10;
   const z0 = -depthCm * 0.5;
   const z1 = depthCm * 0.5;
-  const gap = appState.flags.explode ? Math.max(6, depthCm * 1.1) : 0;
+  const gap = appState.flags.explode ? Math.max(0.5, (appState.explodeMm || explodeDefaultMm()) / 10) : 0;
   const groundY = d.heightCm * 0.5 + 1.5;
   const orcaPct = visibleLayerRatio();
 
@@ -4689,6 +4761,59 @@ function toggleCardCollapse(id, btn) {
   card.classList.toggle('collapsed');
   if (btn) btn.textContent = card.classList.contains('collapsed') ? 'Genişlet' : 'Daralt';
 }
+/* Patlat: kapakların gövdeden ayrılma mesafesi (mm) */
+function explodeDefaultMm() {
+  const d = getDesign();
+  return Math.round(Math.max(24, d.depthMm * 0.85));
+}
+function syncExplodeControl() {
+  const ctrl = $('explodeCtrl');
+  if (!ctrl) return;
+  const on = !!appState.flags.explode;
+  ctrl.hidden = !on;
+  const sl = $('explodeSlider');
+  const lab = $('explodeVal');
+  const mm = on ? Math.max(5, Math.round(appState.explodeMm || explodeDefaultMm())) : 0;
+  if (sl) {
+    sl.max = String(Math.max(200, Math.round(getDesign().depthMm * 3)));
+    sl.value = String(mm);
+  }
+  if (lab) lab.textContent = mm + ' mm';
+}
+function onExplodeSlider(v) {
+  const mm = Math.max(0, Number(v) || 0);
+  appState.explodeMm = mm;
+  appState.flags.explode = mm > 0;
+  syncFlagUI('explode');
+  syncExplodeControl();
+  draw3DScene();
+  const box = $('stageBox');
+  if (box && box.classList.contains('gl')) {
+    const fr = $('glFrame');
+    if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: mm }, '*');
+  }
+}
+/* Sıfırla: kamera açısı, zoom ve patlatma başlangıç durumuna döner */
+function resetSceneView() {
+  appState.cam.yaw = -0.42;
+  appState.cam.pitch = 0.24;
+  appState.cam.zoom = 1;
+  appState.flags.explode = false;
+  appState.explodeMm = 0;
+  syncFlagUI('explode');
+  syncExplodeControl();
+  document.querySelectorAll('.js-view').forEach(b => b.classList.remove('active'));
+  draw3DScene();
+  const box = $('stageBox');
+  if (box && box.classList.contains('gl')) {
+    const fr = $('glFrame');
+    if (fr && fr.contentWindow) {
+      fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'reset' }, '*');
+      fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: 0 }, '*');
+    }
+  }
+}
+
 function updateProLock() {
   // Üretim dosyalarında kilit yok: tüm indirme ve paylaş butonları her zaman açık.
   const bar = $('proBar');
@@ -6917,6 +7042,9 @@ function applyAppearance() {
   document.querySelectorAll('#bgPalette button').forEach(b => b.classList.toggle('sel', (a.bg || '#0b0f17').toLowerCase() === b.dataset.bg.toLowerCase()));
   const c = $('inpBgColor');
   if (c && a.bg && a.bg !== 'auto') c.value = a.bg;
+  /* 3B sahne de açık stüdyo rengine geçer */
+  const fr = document.getElementById('glFrame');
+  if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'light', value: light ? 1 : 0 }, '*');
 }
 
 function saveAppearance() {
