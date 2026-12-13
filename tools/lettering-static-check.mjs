@@ -137,6 +137,9 @@ assert.match(html, /ledList: JSON\.stringify\(d\.ledLetterColors/, 'per-letter L
 assert.match(html, /function updateLedLetterColor/, 'selected glyph LED colour control must be wired');
 assert.match(viewer, /glyphBounds\.size/, '3D LED generation must split segments by glyph when overrides exist');
 assert.match(viewer, /P\.ledList\[seg\.index\]/, '3D LED segments must use the selected glyph colour');
+assert.match(html, /selectedGlyph: String\(selectedGlyphIndex\)/, 'selected glyph must be synchronized with the 3D viewer');
+assert.match(viewer, /color: selectedGlyph \? 0x00e5ff/, 'selected glyph edges must be highlighted in the 3D viewport');
+
 
 
 
