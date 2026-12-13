@@ -1295,6 +1295,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
             </div>
             <input type="hidden" id="inpGlyphTransforms" value="[]">
             <input type="hidden" id="inpFaceLetterColors" value="[]">
+            <input type="hidden" id="inpLedLetterColors" value="[]">
             <div class="glyph-editor-toggle-row">
               <button type="button" class="icon-btn" id="btnGlyphEditor" aria-expanded="false" onclick="toggleGlyphEditor()">✦ Harfleri Tek Tek Düzenle</button>
               <span class="card-hint">Konum · Ölçek · Döndürme</span>
@@ -3508,6 +3509,7 @@ function glSceneParams() {
     text: d.text,
     glyphs: JSON.stringify(d.glyphTransforms || []),
     faceList: JSON.stringify(d.faceLetterColors || []),
+    ledList: JSON.stringify(d.ledLetterColors || []),
     width: String(Math.round(d.widthCm * 10)),
     height: String(Math.round(d.heightCm * 10)),
     depth: String(Math.round(d.depthMm)),
@@ -4030,6 +4032,30 @@ function updateBodyLetterColor(value) {
   if (input && /^#[0-9a-f]{6}$/i.test(String(value || ''))) input.value = value;
   onDesignChanged();
 }
+function readLedLetterColors() {
+  const el = $('inpLedLetterColors');
+  if (!el) return [];
+  try {
+    const raw = JSON.parse(el.value || '[]');
+    return Array.isArray(raw) ? raw.slice(0, 24).map(v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : '') : [];
+  } catch (e) { return []; }
+}
+function updateLedLetterColor(value) {
+  if (appState.vector) return;
+  const chars = glyphCharacters();
+  if (!chars.length || !/^#[0-9a-f]{6}$/i.test(String(value || ''))) return;
+  const colors = readLedLetterColors();
+  while (colors.length < chars.length) colors.push('');
+  colors[selectedGlyphIndex] = value;
+  if ($('inpLedLetterColors')) $('inpLedLetterColors').value = JSON.stringify(colors);
+  onDesignChanged();
+}
+function resetLedLetterColor() {
+  const colors = readLedLetterColors();
+  if (selectedGlyphIndex < colors.length) colors[selectedGlyphIndex] = '';
+  if ($('inpLedLetterColors')) $('inpLedLetterColors').value = JSON.stringify(colors);
+  renderGlyphEditor(); onDesignChanged();
+}
 function updateFaceLetterColor(value) {
   if (appState.vector) return;
   const chars = glyphCharacters();
@@ -4088,6 +4114,8 @@ function renderGlyphEditor() {
   const faceLetterColor = faceColors[selectedGlyphIndex] || $('inpFaceColor').value;
   const bodyColors = bodyLetterColors();
   const bodyLetterColor = bodyColors[selectedGlyphIndex] || $('inpBodyColor').value;
+  const ledColors = readLedLetterColors();
+  const ledLetterColor = ledColors[selectedGlyphIndex] || $('inpLedColor').value;
   if (list) list.innerHTML = chars.map((ch, i) => `<button type="button" class="glyph-chip${i === selectedGlyphIndex ? ' active' : ''}" aria-pressed="${i === selectedGlyphIndex}" ${ch === ' ' ? 'disabled title="Boşluk karakteri seçilemez"' : ''} onclick="selectGlyph(${i})"><span>${i + 1}</span><b>${esc(ch === ' ' ? '␠' : ch)}</b></button>`).join('');
   if (controls) controls.innerHTML = `
     <label class="glyph-control"><span>Yatay konum <b>${Number(t.xMm).toFixed(1)} mm</b></span><input type="number" min="-100" max="100" step="0.5" value="${t.xMm}" aria-label="Harf yatay konumu milimetre" oninput="updateGlyphTransform('xMm',this.value)"></label>
@@ -4095,7 +4123,8 @@ function renderGlyphEditor() {
     <label class="glyph-control"><span>Ölçek <b>${Math.round(t.scale * 100)}%</b></span><input type="range" min="0.5" max="1.5" step="0.05" value="${t.scale}" aria-label="Harf ölçeği" oninput="updateGlyphTransform('scale',this.value)"></label>
     <label class="glyph-control"><span>Döndürme <b>${Math.round(t.rotation)}°</b></span><input type="range" min="-180" max="180" step="1" value="${t.rotation}" aria-label="Harf döndürme açısı" oninput="updateGlyphTransform('rotation',this.value)"></label>
     <label class="glyph-control"><span>Gövde rengi</span><input type="color" value="${bodyLetterColor}" aria-label="Seçili harfin gövde rengi" oninput="updateBodyLetterColor(this.value)"></label>
-    <label class="glyph-control"><span>Ön yüz rengi</span><input type="color" value="${faceLetterColor}" aria-label="Seçili harfin ön yüz rengi" oninput="updateFaceLetterColor(this.value)"><button type="button" class="collapse-btn" onclick="resetFaceLetterColor()">Varsayılan rengi kullan</button></label>`;
+    <label class="glyph-control"><span>Ön yüz rengi</span><input type="color" value="${faceLetterColor}" aria-label="Seçili harfin ön yüz rengi" oninput="updateFaceLetterColor(this.value)"><button type="button" class="collapse-btn" onclick="resetFaceLetterColor()">Varsayılan rengi kullan</button></label>
+    <label class="glyph-control"><span>LED rengi</span><input type="color" value="${ledLetterColor}" aria-label="Seçili harfin LED rengi" oninput="updateLedLetterColor(this.value)"><button type="button" class="collapse-btn" onclick="resetLedLetterColor()">Varsayılan rengi kullan</button></label>`;
   if (note) note.textContent = `Seçili harf: ${selectedGlyphIndex + 1} / ${chars.length} · X/Y mm · Ölçek %50–150 · Döndürme ±180° · Boşluk için sonraki harfin X konumunu ayarlayın.`;
 }
 function updateGlyphTransform(key, value) {
@@ -4132,6 +4161,7 @@ function resetSelectedGlyph() {
 function resetGlyphTransforms() {
   if ($('inpGlyphTransforms')) $('inpGlyphTransforms').value = '[]';
   if ($('inpFaceLetterColors')) $('inpFaceLetterColors').value = '[]';
+  if ($('inpLedLetterColors')) $('inpLedLetterColors').value = '[]';
   selectedGlyphIndex = 0;
   renderGlyphEditor(); onDesignChanged();
 }
@@ -4153,6 +4183,7 @@ function getDesign() {
     letterColors: typeof bodyLetterColors === 'function' ? bodyLetterColors() : [],
     glyphTransforms: readGlyphTransforms(),
     faceLetterColors: readFaceLetterColors(),
+    ledLetterColors: readLedLetterColors(),
     faceColor: $('inpFaceColor').value,
     ledColor: $('inpLedColor').value,
     caseType: currentCaseType(),
