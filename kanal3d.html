@@ -1465,7 +1465,7 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
       : [{ index: -1, width: w * 0.9, center: 0 }];
     for (const seg of ledSegments) {
       const segDepthScale = seg.index >= 0 ? glyphDepthFor(seg.index) / Math.max(10, P.depth) : 1;
-      const segZLed = segZLed * segDepthScale;
+      const segZLed = zLed * segDepthScale;
       const colour = seg.index >= 0 ? (P.ledList[seg.index] || P.ledColor) : P.ledColor;
       const mat = colour === P.ledColor ? LED_MAT : (() => { const m = LED_MAT.clone(); m.color.set(colour); m.emissive.set(colour); return m; })();
       for (const yLed of yList) {
