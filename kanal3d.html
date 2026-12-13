@@ -656,6 +656,7 @@ const P = {
   faceColor: q.get('faceC') || '#f4f6fa',
   faceList: (() => { try { const v = JSON.parse(q.get('faceList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   ledList: (() => { try { const v = JSON.parse(q.get('ledList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
+  glyphDepths: (() => { try { const v = JSON.parse(q.get('depthList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   ledColor: q.get('led') || '#ff8a3d',
   bodyLayers: Math.max(1, Math.min(10, qNum('bodyLayers', 2))),
   band1: q.get('band1') || q.get('body') || '#c9a227',
@@ -965,6 +966,10 @@ function makePrintTexture() {
   return t;
 }
 
+function glyphDepthFor(index) {
+  const value = Number(Array.isArray(P.glyphDepths) ? P.glyphDepths[index] : NaN);
+  return Number.isFinite(value) && value >= 10 && value <= 200 ? value : P.depth;
+}
 function faceMatFor(i) {
   const col = Array.isArray(P.faceList) ? P.faceList[i] : '';
   if (!col || col === P.faceColor) return MAT.cap;
@@ -1193,10 +1198,11 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
   const sourceItem = items[curItem];
   const glyphIndex = sourceItem && Number.isInteger(sourceItem.charIndex) ? sourceItem.charIndex : null;
   if (target === parts.cap && glyphIndex !== null && mat === MAT.cap) mat = faceMatFor(glyphIndex);
+  const depthScale = glyphIndex !== null ? glyphDepthFor(glyphIndex) / Math.max(10, P.depth) : 1;
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 24, steps: 1 });
   geo.computeVertexNormals();
-  geo.scale(scaleUM, scaleUM, depthMm);
-  geo.translate((dx + curOX) * scaleUM, (-y0Units + curOY) * scaleUM, zMm);
+  geo.scale(scaleUM, scaleUM, depthMm * depthScale);
+  geo.translate((dx + curOX) * scaleUM, (-y0Units + curOY) * scaleUM, zMm * depthScale);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -1441,7 +1447,7 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
     const zLed = depthMm + 0.25;
     const yList = ciT.strips === 2 ? [5, h * 0.55] : [5];
     const glyphBounds = new Map();
-    if (Array.isArray(P.ledList) && P.ledList.some(col => col && col !== P.ledColor)) {
+    if ((Array.isArray(P.ledList) && P.ledList.some(col => col && col !== P.ledColor)) || (Array.isArray(P.glyphDepths) && P.glyphDepths.some(v => Number.isFinite(Number(v)) && Number(v) >= 10 && Number(v) <= 200))) {
       items.forEach(item => {
         if (!Number.isInteger(item.charIndex)) return;
         if (!glyphBounds.has(item.charIndex)) glyphBounds.set(item.charIndex, { minX: Infinity, maxX: -Infinity });
@@ -1458,6 +1464,8 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
         }))
       : [{ index: -1, width: w * 0.9, center: 0 }];
     for (const seg of ledSegments) {
+      const segDepthScale = seg.index >= 0 ? glyphDepthFor(seg.index) / Math.max(10, P.depth) : 1;
+      const segZLed = segZLed * segDepthScale;
       const colour = seg.index >= 0 ? (P.ledList[seg.index] || P.ledColor) : P.ledColor;
       const mat = colour === P.ledColor ? LED_MAT : (() => { const m = LED_MAT.clone(); m.color.set(colour); m.emissive.set(colour); return m; })();
       for (const yLed of yList) {
@@ -1467,20 +1475,20 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
           for (let i = 0; i < n; i++) {
             const x = seg.center - seg.width * 0.45 + (i / (n - 1 || 1)) * (seg.width * 0.9);
             const d = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 10), mat);
-            d.position.set(x, yLed, zLed);
+            d.position.set(x, yLed, segZLed);
             d.castShadow = false;
             extras.led.add(d);
           }
         } else {
           const thick = P.ledType === 'neon' ? 4.0 : 1.6;
           const bar = new THREE.Mesh(new THREE.BoxGeometry(seg.width, thick, thick), mat);
-          bar.position.set(seg.center, yLed, zLed);
+          bar.position.set(seg.center, yLed, segZLed);
           bar.castShadow = false;
           extras.led.add(bar);
           if (P.ledType === 'neon') {
             const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, seg.width * 1.02, 16), mat);
             tube.rotation.z = Math.PI / 2;
-            tube.position.set(seg.center, yLed + 7, zLed + 0.3);
+            tube.position.set(seg.center, yLed + 7, segZLed + 0.3);
             tube.castShadow = false;
             extras.led.add(tube);
           }
@@ -1640,6 +1648,9 @@ function build() {
     curItem = _i;
     curOX = 0;
     curOY = 0;
+    const glyphDepthMm = Number.isInteger(it.charIndex) ? glyphDepthFor(it.charIndex) : glyphDepthMm;
+    const glyphBodyFront = glyphDepthMm - capT - (rim > 0.2 ? rim : 0) - FIT;
+    const glyphBodyH = Math.max(1, glyphBodyFront - bodyZ);
     if (!it._origHoles) it._origHoles = (it.shape.holes || []).slice();
     if (P.holes) {
       it.shape.holes = it._origHoles.slice();
@@ -1695,14 +1706,14 @@ function build() {
       if (flat) {
         const s1 = ringShape(outer, offsetPts(outer, wallU));
         if (s1) {
-          const segH = bodyH / nLayers;
+          const segH = glyphBodyH / nLayers;
           for (let k = 0; k < nLayers; k++) {
             solid(s1, it.dx, segH, bodyZ + k * segH, bodyMatFor((Number.isInteger(it.charIndex) ? it.charIndex : _i), (k + 0.5) / nLayers), parts.body);
           }
         }
       } else {
         const N = 12;
-        const sliceD = bodyH / N;
+        const sliceD = glyphBodyH / N;
         for (let i = 0; i < N; i++) {
           const t = (i + 0.5) / N;
           const s = profileScale(t, P.profileEffect);
@@ -1717,7 +1728,7 @@ function build() {
       const hp = clean(hole.getPoints(16));
       if (hp.length < 3) continue;
       const s2 = ringShape(offsetPts(hp, -wallU), hp);
-      if (s2) solid(s2, it.dx, bodyH, bodyZ, bodyMatFor((Number.isInteger(it.charIndex) ? it.charIndex : _i), 0.5), parts.body);
+      if (s2) solid(s2, it.dx, glyphBodyH, bodyZ, bodyMatFor((Number.isInteger(it.charIndex) ? it.charIndex : _i), 0.5), parts.body);
     }
 
     /* kapak: ön plaka + geçmeli tırnak çerçevesi */
@@ -1759,18 +1770,18 @@ function build() {
       }
     }
     fixHoleWinding(capShape, outer);
-    solid(capShape, it.dx, capT, P.depth - capT, capMat, parts.cap);
+    solid(capShape, it.dx, capT, glyphDepthMm - capT, capMat, parts.cap);
     /* arkası açık: kapağın çevresinde koyu iç kenar */
     if (ciB.openFace && outer.length >= 3) {
-      solid(new THREE.Shape(scalePoints(outer, 0.995)), it.dx, 0.6, P.depth - capT - 0.9, MAT.capDark, parts.cap);
+      solid(new THREE.Shape(scalePoints(outer, 0.995)), it.dx, 0.6, glyphDepthMm - capT - 0.9, MAT.capDark, parts.cap);
     }
     /* arkadan geçmeli: yüzde gömme hattı */
     if (ciB.insetFace && outer.length >= 3) {
-      solid(new THREE.Shape(scalePoints(outer, 0.97)), it.dx, 0.5, P.depth + 0.02, MAT.capDark, parts.cap);
+      solid(new THREE.Shape(scalePoints(outer, 0.97)), it.dx, 0.5, glyphDepthMm + 0.02, MAT.capDark, parts.cap);
     }
     if (rim > 0.2 && outer.length >= 3 && P.capStyle !== 'rimless') {
       const lip = ringShape(outer, offsetPts(outer, wallU * 1.25));
-      if (lip) solid(lip, it.dx, Math.max(0.2, rim - FIT), bodyFront + FIT, MAT.tooth, parts.cap);
+      if (lip) solid(lip, it.dx, Math.max(0.2, rim - FIT), glyphBodyFront + FIT, MAT.tooth, parts.cap);
     }
 
     if (!outer.length) continue;
@@ -1779,7 +1790,7 @@ function build() {
     if (ciB.profile === 'bulge' && outer.length >= 3) {
       const dome = [0.97, 0.9, 0.8];
       dome.forEach((s, i) => {
-        solid(new THREE.Shape(scalePoints(outer, s)), it.dx, 1.4, P.depth + 0.05 + i * 1.4, MAT.cap, parts.cap);
+        solid(new THREE.Shape(scalePoints(outer, s)), it.dx, 1.4, glyphDepthMm + 0.05 + i * 1.4, MAT.cap, parts.cap);
       });
     }
     /* dantelli duvar: alt kenarda delik sırası */
@@ -2447,6 +2458,10 @@ function applyKraxParams(p) {
   if (p.bodyMode !== undefined) P.bodyMode = p.bodyMode;
   if (p.body2 !== undefined) P.bodyColor2 = p.body2;
   if (p.bodyList !== undefined) P.bodyList = String(p.bodyList || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (p.depthList !== undefined) {
+    try { const parsed = Array.isArray(p.depthList) ? p.depthList : JSON.parse(String(p.depthList || '[]')); P.glyphDepths = Array.isArray(parsed) ? parsed.slice(0, 24) : []; }
+    catch (e) { P.glyphDepths = []; }
+  }
   if (p.ledList !== undefined) {
     try { const parsed = Array.isArray(p.ledList) ? p.ledList : JSON.parse(String(p.ledList || '[]')); P.ledList = Array.isArray(parsed) ? parsed.slice(0, 24) : []; }
     catch (e) { P.ledList = []; }
