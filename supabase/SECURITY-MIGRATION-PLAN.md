@@ -19,7 +19,7 @@
 İncelenen dosyalar: `index.html`, `supabase/schema.sql`, `supabase/atolye-setup.sql`.
 
 1. `schema.sql` içinde `krax_users`, `krax_jobs`, `krax_chat` tabloları için `anon` ve `authenticated` rollerine herkese açık `FOR ALL` politikaları bulunuyor.
-2. `atolye-setup.sql` içinde aynı geniş erişim `user_profiles` ve `operator_messages) için de tanımlı.
+2. `atolye-setup.sql` içinde aynı geniş erişim `user_profiles` ve `operator_messages` için de tanımlı.
 3. Uygulamanın içine gömülü `SUPA_SCHEMA_SQL`, `DROP TABLE IF EXISTS public.krax_chat CASCADE` içeriyor. Bu SQL kopyalama akışı **veri kaybı riski nedeniyle kullanılmamalı**. Depodaki ayrı `schema.sql` dosyasında bu DROP komutu bulunmuyor; iki şema kaynağı birbiriyle tutarsız.
 4. İki Storage bucket (`krax-chat-files`, `atolye-dosyalar`) herkese açık oluşturuluyor ve geniş Storage politikaları kullanılıyor.
 5. İstemci tarafında varsayılan yönetici PIN'i `1453`; kullanıcı PIN'leri `localStorage` ve `user_profiles.settings.pin` üzerinden senkronize ediliyor. PIN, gerçek sunucu tarafı kimlik doğrulaması yerine geçmez.
