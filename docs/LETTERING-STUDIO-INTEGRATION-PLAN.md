@@ -169,13 +169,13 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Actual STL/DXF/G-code/3MF output comparisons, manifold/fit checks and visual QA remain open; do not treat those manufacturing outputs as validated yet.
 
 ### Verification status
-- GitHub Actions run 49130099100 completed successfully: lettering regression checks and PWA build passed.
-- Vercel preview deployments are generated for the integration branch. They are protected by Vercel Authentication; read-only browser QA could not access the app, and deployment protection was not disabled.
+- GitHub Actions run 49130404867 completed successfully: lettering regression checks and PWA build passed, including the direct 3D glyph-selection bridge.
+- Latest Vercel preview is READY at https://krax-3d-clr4x5ieg-krax2.vercel.app for commit 648fff7258620152ddb9bc09f2e843e820bb01fa. Preview is protected by Vercel Authentication; browser QA cannot inspect it without an authorized session, and deployment protection was not disabled.
 - The working base feature/ui-ux-refresh is 19 commits ahead of ana and the integration branch inherits that base. Before any future merge, review and isolate unrelated base-branch changes; no merge or production deployment is authorized.
 - Before a release candidate, increment APP_VERSION and the matching service-worker cache version together, then test offline/cache upgrade behaviour.
 
 ### Remaining lettering work before production acceptance
-- Direct click-to-select/highlight a glyph in the 3D viewport is not implemented yet; selection currently uses the glyph chips in the inspector.
+- Direct click-to-select/highlight a glyph in the 3D viewport is implemented. A tap/click on a 3D glyph selects it and opens the glyph inspector; pointer drags used for orbit rotation are ignored. The parent accepts the selection message only from the same-origin 3D iframe. Actual browser interaction QA remains pending.
 - Per-letter depth, wall thickness, face thickness, construction profile, and independent part/export controls remain global. These require a per-glyph manufacturing model rather than just a preview transform.
 - SVG/vector node editing is still separate from text glyph editing; the new transform panel is intentionally disabled for vector sources.
 - Validate the generated LED segmentation and all physical outputs with actual browser QA and sample production files before accepting the feature for manufacturing.
