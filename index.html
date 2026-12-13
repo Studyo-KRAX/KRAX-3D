@@ -2502,11 +2502,15 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
         <div class="card-title"><span class="step-num">💬</span> Atölye Sohbeti</div>
         <span class="card-hint" id="chatUnread">Okunmamış: 0</span>
       </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button type="button" id="chatPrivateTab" class="btn btn-primary" onclick="setChatMode('private')">✉️ Özel Mesajlar</button>
+        <button type="button" id="chatAnnouncementTab" class="btn btn-secondary" data-admin-only onclick="setChatMode('announcement')">📢 Duyurular</button>
+      </div>
       <div class="field">
-        <label>Kime</label>
+        <label id="chatTargetLabel">Kişi seç</label>
         <select id="inpChatTo" onchange="renderChat()"></select>
       </div>
-      <div class="card-hint" style="margin-top:4px;">📢 Herkes seçilirse mesaj tüm atölye ve ofis çalışanlarına duyuru olarak gider.</div>
+      <div id="chatModeHint" class="card-hint" style="margin-top:4px;">Mesaj yalnızca seçtiğiniz kişiyle paylaşılır.</div>
       <div id="chatList" style="margin-top:8px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
       <div class="field" style="margin-top:8px;">
         <textarea id="inpChatText" rows="2" placeholder="Mesaj yazın..." style="resize:vertical;"></textarea>
@@ -9177,16 +9181,39 @@ async function pullChatFromSupabase() {
   } catch (e) {}
 }
 
+let chatMode = 'private';
+
+function setChatMode(mode) {
+  if (mode === 'announcement' && (!activeUser || activeUser.role !== 'Yönetici')) {
+    alert('Duyuru oluşturma alanı yönetici görünümüne özeldir.');
+    return;
+  }
+  chatMode = mode === 'announcement' ? 'announcement' : 'private';
+  renderChatTargets();
+}
+
 function renderChatTargets() {
   const sel = $('inpChatTo');
   if (!sel) return;
   const cur = sel.value;
+  const admin = !!(activeUser && activeUser.role === 'Yönetici');
+  if (!admin && chatMode === 'announcement') chatMode = 'private';
   const others = KRAX_USERS.filter(u => u.id !== activeUser.id);
-  const opts = ['<option value="__all__">📢 Herkes (Ortak Duyuru)</option>']
-    .concat(others.map(u => `<option value="${u.id}">${esc(u.name)} · ${u.role}</option>`));
+  const opts = [];
+  if (chatMode === 'announcement' && admin) opts.push('<option value="__all__">📢 Tüm atölye</option>');
+  opts.push(...others.map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.role)}</option>`));
   sel.innerHTML = opts.join('');
-  if (cur === '__all__' || others.some(u => u.id === cur)) sel.value = cur;
-  else sel.value = '__all__';
+  if (opts.some(o => o.includes(`value="${cur}"`))) sel.value = cur;
+  else if (chatMode === 'announcement' && admin) sel.value = '__all__';
+  else if (others.length) sel.value = others[0].id;
+  const privateTab = $('chatPrivateTab'), announcementTab = $('chatAnnouncementTab');
+  if (privateTab) privateTab.className = chatMode === 'private' ? 'btn btn-primary' : 'btn btn-secondary';
+  if (announcementTab) announcementTab.className = chatMode === 'announcement' ? 'btn btn-primary' : 'btn btn-secondary';
+  const label = $('chatTargetLabel'), hint = $('chatModeHint');
+  if (label) label.textContent = chatMode === 'announcement' ? 'Duyuru hedefi' : 'Kişi seç';
+  if (hint) hint.textContent = chatMode === 'announcement'
+    ? 'Duyuru seçilen çalışana veya tüm atölyeye iletilir. Bu önizlemede yerel kayıt olarak saklanır.'
+    : 'Özel mesaj yalnızca seçtiğiniz kişiyle paylaşılır.';
   renderChat();
 }
 
@@ -9194,9 +9221,12 @@ function renderChat() {
   const box = $('chatList');
   if (!box) return;
   const other = $('inpChatTo') ? $('inpChatTo').value : '';
-  const list = other === '__all__'
-    ? chatMessages.filter(m => m.to === '__all__')
-    : chatMessages.filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
+  const list = chatMode === 'announcement'
+    ? chatMessages.filter(m => m.kind === 'announcement' || m.to === '__all__')
+      .filter(m => m.to === '__all__' || m.to === activeUser.id || m.from === activeUser.id)
+      .filter(m => other === '__all__' ? m.to === '__all__' : m.to === other || m.from === other)
+    : chatMessages.filter(m => m.to !== '__all__' && m.kind !== 'announcement')
+      .filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
   box.innerHTML = list.length ? list.map((m, i) => chatBubble(m, i)).join('') : '<div class="card-hint">Henüz mesaj yok.</div>';
   box.scrollTop = box.scrollHeight;
   chatSeen[activeUser.id] = Date.now();
@@ -9207,7 +9237,7 @@ function renderChat() {
 function chatBubble(m, i) {
   const mine = m.from === activeUser.id;
   const fromName = (KRAX_USERS.find(u => u.id === m.from) || {}).name || m.from;
-  const isBroadcast = m.to === '__all__';
+  const isBroadcast = m.kind === 'announcement' || m.to === '__all__';
   const t = new Date(m.at).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const who = isBroadcast ? (mine ? 'Ben · Duyuru' : fromName + ' · Duyuru') : (mine ? 'Ben' : fromName);
   const file = m.file ? `<div class="file">${/^image\//.test(m.file.type || '') ? `<img class="thumb" src="${m.file.data}" alt="">` : ''}<a href="${m.file.data}" download="${esc(m.file.name)}" style="color:var(--cyan);font-weight:700;">İndir · ${esc(m.file.name)}</a></div>` : '';
@@ -9245,8 +9275,10 @@ function sendChatMessage() {
   const text = ($('inpChatText') ? $('inpChatText').value : '').trim();
   if (!to) { alert('Önce alıcı seçin.'); return; }
   if (!text && !pendingChatFile) { alert('Mesaj veya dosya ekleyin.'); return; }
-  if (to === '__all__' && !confirm('Bu duyuru tüm atölye ve ofis çalışanlarına gidecek. Gönderilsin mi?')) return;
-  const msg = { id: 'm' + Date.now().toString(36), from: activeUser.id, to, at: Date.now(), text, file: pendingChatFile || null };
+  const isAnnouncement = chatMode === 'announcement';
+  if (isAnnouncement && (!activeUser || activeUser.role !== 'Yönetici')) { alert('Duyuru gönderme alanı yalnız yöneticiye açıktır.'); return; }
+  if (isAnnouncement && to === '__all__' && !confirm('Bu duyuru tüm atölye çalışanlarına iletilecek. Gönderilsin mi?')) return;
+  const msg = { id: 'm' + Date.now().toString(36), kind: isAnnouncement ? 'announcement' : 'private', from: activeUser.id, to, at: Date.now(), text, file: pendingChatFile || null };
   chatMessages.push(msg);
   saveChat();
   if ($('inpChatText')) $('inpChatText').value = '';
