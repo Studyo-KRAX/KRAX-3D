@@ -1,11 +1,33 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import vm from 'node:vm';
 
 const [viewer, html] = await Promise.all([
   readFile(new URL('../kanal3d.html', import.meta.url), 'utf8'),
   readFile(new URL('../index.html', import.meta.url), 'utf8')
 ]);
+
+// Parse every inline script block so malformed browser JavaScript cannot ship.
+const tempDir = await mkdtemp(join(tmpdir(), 'krax-inline-check-'));
+try {
+  for (const [name, source] of [['index', html], ['viewer', viewer]]) {
+    const blocks = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+    let blockIndex = 0;
+    for (const match of blocks) {
+      const code = match[2].trim();
+      if (!code) continue;
+      const file = join(tempDir, name + '-' + blockIndex++ + '.mjs');
+      await writeFile(file, code, 'utf8');
+      const check = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+      assert.equal(check.status, 0, name + ' inline script syntax error:\n' + (check.stderr || check.stdout));
+    }
+  }
+} finally {
+  await rm(tempDir, { recursive: true, force: true });
+}
 
 // Execute the real glyph segmentation with a mock font. İ deliberately creates
 // two contours so later character colours cannot drift by shape count.
@@ -40,14 +62,57 @@ const colorContext = {
 vm.runInNewContext(colorFn[0] + '\nresult = [bodyColorFor(0, .5), bodyColorFor(1, .5), bodyColorFor(2, .5), bodyColorFor(4, .5)];', colorContext);
 assert.deepEqual(Array.from(colorContext.result), ['#111111', '#222222', '#333333', '#555555']);
 
-// Verify the physical-space transform math shared by the Three.js geometry.
+// Execute the real 3D transform helpers against a minimal Three.js shape fixture.
+const boundsFn = viewer.match(/function boundsOf\(list\)\s*\{[\s\S]*?\n\}/);
 const pointFn = viewer.match(/function transformGlyphPoint\(x, y, centerX, centerY, transform, baseW, baseH\)\s*\{[\s\S]*?\n\}/);
-assert.ok(pointFn, '3D glyph point transform must exist');
+const itemsFn = viewer.match(/function transformGlyphItems\(list\)\s*\{[\s\S]*?\n\}/);
+assert.ok(boundsFn && pointFn && itemsFn, '3D glyph transform helpers must exist');
 class Vector2 { constructor(x, y) { this.x = x; this.y = y; } }
-const pointContext = { P: { width: 100, height: 100 }, THREE: { Vector2 } };
-vm.runInNewContext(pointFn[0] + '\nresult = [transformGlyphPoint(10, 0, 0, 0, { scale: 1.2, rotation: 0, xMm: 10, yMm: 5 }, 100, 100).x, transformGlyphPoint(10, 0, 0, 0, { scale: 1.2, rotation: 0, xMm: 10, yMm: 5 }, 100, 100).y];', pointContext);
-assert.ok(Math.abs(pointContext.result[0] - 22) < 0.001, 'scale and horizontal offset must be applied in model coordinates');
-assert.ok(Math.abs(pointContext.result[1] - 5) < 0.001, 'vertical offset must be applied in model coordinates');
+class Shape {
+  constructor(points = []) { this.points = points; this.holes = []; }
+  getPoints() { return this.points; }
+  closePath() {}
+}
+class Path extends Shape {}
+const shapeContext = {
+  P: { width: 100, height: 100, glyphTransforms: [
+    { xMm: 0, yMm: 0, scale: 1, rotation: 0 },
+    { xMm: 10, yMm: 0, scale: 1.2, rotation: 0 }
+  ] },
+  THREE: { Vector2, Shape, Path }
+};
+const transformFixture = [
+  'const testItems = [',
+  '  { charIndex: 0, dx: 0, shape: new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(10,0),new THREE.Vector2(10,10),new THREE.Vector2(0,10)]) },',
+  '  { charIndex: 1, dx: 10, shape: new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(10,0),new THREE.Vector2(10,10),new THREE.Vector2(0,10)]) }',
+  '];',
+  'result = transformGlyphItems(testItems);'
+].join('\n');
+vm.runInNewContext([boundsFn[0], pointFn[0], itemsFn[0], transformFixture].join('\n'), shapeContext);
+assert.equal(shapeContext.result[1].dx, 0, 'transformed glyph coordinates must be baked into its shape');
+assert.equal(shapeContext.result[1].charIndex, 1, 'transformed glyph must retain its character identity');
+assert.ok(Math.abs(shapeContext.result[1].shape.getPoints()[0].x - 11) < 0.001,
+  '3D glyph geometry must receive the requested scale and horizontal translation');
+
+// Execute the actual 2D production mask path with a small mock canvas.
+const rasterFn = html.match(/function rasterizeText\(d\)\s*\{[\s\S]*?\n\}/);
+const activeFn = html.match(/function glyphTransformActive\(t\)\s*\{[\s\S]*?\n\}/);
+assert.ok(rasterFn && activeFn, '2D raster transform functions must exist');
+const drawn = [];
+const ctx = {
+  fillRect() {},
+  measureText(s) { return { width: String(s).length * 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }; },
+  fillText(s) { drawn.push(String(s)); },
+  save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
+  getImageData(_x, _y, w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; }
+};
+const rasterContext = {
+  kxVectorFit: () => null,
+  clamp: (v, min, max) => Math.min(max, Math.max(min, v)),
+  document: { createElement: () => ({ getContext: () => ctx }) }
+};
+vm.runInNewContext(activeFn[0] + '\n' + rasterFn[0] + '\nresult = rasterizeText({ text: "AB", font: "Arial", widthCm: 100, heightCm: 20, glyphTransforms: [{xMm:0,yMm:0,scale:1,rotation:0},{xMm:10,yMm:0,scale:1.1,rotation:15}] });', rasterContext);
+assert.deepEqual(drawn, ['A', 'B'], '2D geometry mask must render transformed glyphs independently');
 
 assert.ok((viewer.match(/Number\.isInteger\(it\.charIndex\) \? it\.charIndex : _i/g) || []).length >= 3,
   '3D body material must use source character index for all body layers');
