@@ -2,8 +2,12 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+const verification = await readFile(new URL('../supabase/SECURITY-VERIFICATION-RESULTS.md', import.meta.url), 'utf8');
 
 const blockers = [];
+if (/^- \[ \] PASS/m.test(verification) || /henüz yok|BEKLEMEDE/i.test(verification)) {
+  blockers.push('Auth/RLS/Storage ve geri yükleme doğrulama kanıtları tamamlanmamış.');
+}
 if (/\b1453\b/.test(html)) blockers.push('Kaynak kodda varsayılan yönetici PIN değeri bulunuyor.');
 if (/function\s+doLogin\s*\(/.test(html) && /KRAX_USERS/.test(html)) {
   blockers.push('Giriş akışı hâlâ istemci tarafında KRAX_USERS/PIN kontrolü kullanıyor.');
