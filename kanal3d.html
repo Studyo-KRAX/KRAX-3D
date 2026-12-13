@@ -3260,6 +3260,27 @@ for (const f of document.querySelectorAll('#vcube .f')) {
   w.addEventListener('click', e => { if (moved > 6) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 
+/* Tek tıkla 3B sahneden harf seçimi: sürükleme/orbit hareketi seçim sayılmaz. */
+let _glyphPointerStart = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  _glyphPointerStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+}, true);
+renderer.domElement.addEventListener('pointerup', e => {
+  const start = _glyphPointerStart;
+  _glyphPointerStart = null;
+  if (!start || start.id !== e.pointerId) return;
+  if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7) return;
+  try {
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObject(root, true).find(h => h.object.visible && Number.isInteger(h.object.userData.charIndex));
+    if (!hit) return;
+    if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'krax-glyph-select', index: hit.object.userData.charIndex }, '*');
+  } catch (err) {}
+}, true);
+
 /* Çift tıkla odaklan: OrbitControls hedefi tıklanan noktaya taşınır */
 renderer.domElement.addEventListener('dblclick', e => {
   try {
