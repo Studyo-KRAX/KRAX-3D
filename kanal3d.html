@@ -596,9 +596,11 @@ async function ensureWoff2Decoder() {
 }
 
 async function loadOpentypeFont(name) {
-  const family = String(name || '').replace(/ /g, '+');
-  const cssUrl = 'https://fonts.googleapis.com/css2?family=' + family + ':wght@900&display=swap';
-  const cssRes = await fetch(cssUrl, { mode: 'cors' });
+  const cssUrl = new URL('https://fonts.googleapis.com/css2');
+  cssUrl.searchParams.set('family', String(name || '').replace(/ /g, '+') + ':wght@900');
+  cssUrl.searchParams.set('text', String(P.text || 'KRAX'));
+  cssUrl.searchParams.set('display', 'swap');
+  const cssRes = await fetch(cssUrl.toString(), { mode: 'cors' });
   if (!cssRes.ok) throw new Error('css ' + cssRes.status);
   const css = await cssRes.text();
   const m = css.match(/src:\s*url\(([^)]+)\)/);
@@ -2440,8 +2442,14 @@ function applyKraxParams(p) {
 
   // items (text / svg)
   const newText = (P.text || 'KRAX').trim() || 'KRAX';
-  const fontChanged = (p.font !== undefined) && (p.font !== window._kraxLastFont);
-  if (fontChanged) window._kraxLastFont = p.font;
+  const fontChanged = (p.font !== undefined && p.font !== window._kraxLastFont) ||
+    (p.text !== undefined && P.text !== window._kraxLastText);
+  if (fontChanged) {
+    window._kraxLastFont = P.font;
+    window._kraxLastText = P.text;
+  }
+  const fontRequestId = fontChanged ? ((window._kraxFontRequestId || 0) + 1) : window._kraxFontRequestId;
+  if (fontChanged) window._kraxFontRequestId = fontRequestId;
   const doBuild = () => {
     let svgRaw = null;
     try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (e) { svgRaw = null; }
@@ -2456,7 +2464,14 @@ function applyKraxParams(p) {
     build();
   };
   if (fontChanged) {
-    loadFont(P.font).then(f => { font = f; doBuild(); }).catch(() => { doBuild(); });
+    const requestedFont = P.font;
+    loadFont(requestedFont).then(f => {
+      if (fontRequestId !== window._kraxFontRequestId || requestedFont !== P.font) return;
+      font = f;
+      doBuild();
+    }).catch(() => {
+      if (fontRequestId === window._kraxFontRequestId) doBuild();
+    });
   } else {
     doBuild();
   }
@@ -2471,6 +2486,9 @@ window.addEventListener('message', e => {
     } catch (err) {}
   } else if (d.type === 'krax-custom-font') {
     try {
+      window._kraxFontRequestId = (window._kraxFontRequestId || 0) + 1;
+      window._kraxLastFont = 'CustomFont';
+      window._kraxLastText = P.text;
       const otFont = opentype.parse(d.buffer);
       font = makeFontWrapper(otFont);
       customFontName = d.name || '';
