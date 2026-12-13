@@ -1051,6 +1051,71 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
 }
 
 
+/* Proje arşivi — durum özeti ve kart tabanlı iş listesi */
+.job-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.job-stat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface2);
+}
+.job-stat strong { font-size: 19px; line-height: 1.1; font-weight: 900; }
+.job-stat span { color: var(--muted); font-size: 10px; line-height: 1.25; overflow-wrap: anywhere; }
+.job-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px;
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface2);
+}
+.job-card-main { min-width: 0; flex: 1; }
+.job-card-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.job-card-title-row strong { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.job-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: rgba(148,163,184,.14);
+  color: var(--text);
+}
+.job-status.pending { color: #b7791f; background: rgba(245,158,11,.13); }
+.job-status.production { color: #0891b2; background: rgba(6,182,212,.13); }
+.job-status.done { color: #16a34a; background: rgba(34,197,94,.13); }
+.job-card-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.job-card-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.job-delete { color: var(--red) !important; }
+.jobs-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 24px 12px; text-align: center; border: 1px dashed var(--border);
+  border-radius: 14px; color: var(--muted); font-size: 12px;
+}
+.jobs-empty strong { color: var(--text); font-size: 13px; }
+@media (max-width: 520px) {
+  .job-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .job-stat { padding: 9px; }
+  .job-card { align-items: stretch; flex-direction: column; gap: 10px; padding: 11px; }
+  .job-card-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .job-card-actions button { min-height: 40px; }
+  .job-meta-dot { display: none; }
+}
+
 /* KRAX 3D — kartlar, alan grupları ve erişilebilir form kontrolleri */
 .tab-panel .card {
   position: relative;
@@ -2505,8 +2570,9 @@ body.light .card-head { border-bottom-color: rgba(15,23,42,.12); }
           </select>
         </div>
       </div>
-      <div class="grid-2" style="margin-top:6px;">
-        <input type="text" id="inpJobSearch" placeholder="Proje veya müşteri ara..." oninput="renderJobs()">
+      <div class="job-overview" id="jobOverview" aria-live="polite"></div>
+      <div class="grid-2 job-filters" style="margin-top:6px;">
+        <input type="search" id="inpJobSearch" placeholder="Proje veya müşteri ara..." aria-label="Proje veya müşteri ara" oninput="renderJobs()">
         <select id="inpJobFilter" onchange="renderJobs()">
           <option value="ALL">Tüm Durumlar</option>
           <option value="Taslak">Taslak</option>
@@ -8573,29 +8639,49 @@ function deleteJob(id) {
 }
 
 function renderJobs() {
-  const q = ($('inpJobSearch').value || '').toLowerCase();
+  const q = ($('inpJobSearch').value || '').trim().toLocaleLowerCase('tr-TR');
   const flt = $('inpJobFilter').value;
   const box = $('jobsListContainer');
-  const list = appState.jobs.filter(j =>
-    ((j.title || '').toLowerCase().includes(q) || (j.client || '').toLowerCase().includes(q)) &&
+  const jobs = Array.isArray(appState.jobs) ? appState.jobs : [];
+  const counts = jobs.reduce((out, j) => {
+    const key = ['Taslak','Onay Bekliyor','Üretimde','Tamamlandı'].includes(j.status) ? j.status : 'Taslak';
+    out[key] = (out[key] || 0) + 1;
+    return out;
+  }, {});
+  const overview = $('jobOverview');
+  if (overview) overview.innerHTML = `
+    <div class="job-stat"><strong>${jobs.length}</strong><span>Toplam İş</span></div>
+    <div class="job-stat"><strong>${counts['Onay Bekliyor'] || 0}</strong><span>Onay Bekliyor</span></div>
+    <div class="job-stat"><strong>${counts['Üretimde'] || 0}</strong><span>Üretimde</span></div>
+    <div class="job-stat"><strong>${counts['Tamamlandı'] || 0}</strong><span>Tamamlandı</span></div>`;
+  const list = jobs.filter(j =>
+    ((j.title || '').toLocaleLowerCase('tr-TR').includes(q) || (j.client || '').toLocaleLowerCase('tr-TR').includes(q)) &&
     (flt === 'ALL' || j.status === flt)
   );
   if (!list.length) {
-    box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">Henüz kayıtlı proje yok.</div>';
+    box.innerHTML = `<div class="jobs-empty"><strong>${jobs.length ? 'Eşleşen proje bulunamadı' : 'Henüz kayıtlı proje yok.'}</strong><span>${jobs.length ? 'Arama kelimesini veya durum filtresini değiştirin.' : 'İlk işinizi kaydettiğinizde burada görünecek.'}</span></div>`;
     return;
   }
-  box.innerHTML = list.map(j => `
-    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div>
-        <strong style="font-size:13px;">${esc(j.title)}</strong> <span class="chip" style="padding:2px 7px;font-size:10px;">${esc(j.status)}</span>
-        <div style="font-size:11px;color:var(--muted);">${esc(j.client || '')} • ${esc(j.date)}</div>
-      </div>
-      <div style="display:flex;gap:5px;">
-        <button type="button" class="icon-btn" onclick="loadJob('${esc(j.id)}')">Aç</button>
-        <button type="button" class="icon-btn" style="color:var(--red);" onclick="deleteJob('${esc(j.id)}')">Sil</button>
-      </div>
-    </div>
-  `).join('');
+  box.innerHTML = list.map(j => {
+    const statusClass = ({'Taslak':'draft','Onay Bekliyor':'pending','Üretimde':'production','Tamamlandı':'done'})[j.status] || 'draft';
+    return `
+      <article class="job-card">
+        <div class="job-card-main">
+          <div class="job-card-title-row">
+            <strong>${esc(j.title || 'İsimsiz Proje')}</strong>
+            <span class="job-status ${statusClass}">${esc(j.status || 'Taslak')}</span>
+          </div>
+          <div class="job-card-meta">
+            ${j.client ? '<span>' + esc(j.client) + '</span><span class="job-meta-dot">•</span>' : ''}
+            <span>${esc(j.date || 'Tarih belirtilmedi')}</span>
+          </div>
+        </div>
+        <div class="job-card-actions">
+          <button type="button" class="icon-btn" onclick="loadJob('${esc(j.id)}')">Projeyi Aç</button>
+          <button type="button" class="icon-btn job-delete" onclick="deleteJob('${esc(j.id)}')">Sil</button>
+        </div>
+      </article>`;
+  }).join('');
 }
 
 function persistState() {
