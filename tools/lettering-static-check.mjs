@@ -164,4 +164,12 @@ assert.match(html, /e\.source === frame\.contentWindow && e\.origin === window\.
 
 
 
+assert.match(viewer, /async function loadOpentypeFont\(name, text\)/, '3D font loader must receive the active text sample');
+assert.match(viewer, /:wght@900&text=/, '3D font loader must request the heavy font face for the current glyph set');
+assert.match(viewer, /FONT_FAMILY_ALIASES/, 'legacy system-font labels must map to distinct loadable font families');
+assert.match(viewer, /loadFont\(P\.font, P\.text\)/, 'initial and live 3D font loads must use the current text sample');
+assert.match(viewer, /fontRequestId !== window\._kraxFontLoadSequence/, 'stale asynchronous font requests must not overwrite a newer selection');
+assert.match(viewer, /geçici yedek font gösteriliyor/, 'fallback font use must be visible instead of silently claiming success');
+assert.match(viewer, /Aktif 3B font:/, 'the viewer must report the font actually loaded');
+
 console.log('KRAX lettering regression checks passed.');
