@@ -247,3 +247,26 @@ Auth hesabı zaten varsa, mevcut parola bilinmiyorsa veya hesap başka amaçla k
 7. **G — Sonlandırma:** tüm hesaplar ve veri erişimleri test edildikten sonra eski PIN akışı ve açık erişimler ayrı onaylı adımlarla kapatılır.
 
 **Mevcut durum:** Aşama A henüz kesinleştirilmedi. Kullanıcının "var gibi" yanıtı nedeniyle Auth hesabı varlığı/doğrulaması belirsizdir. Bu belge bir plan taslağıdır; herhangi bir Auth hesabı, eşleme kaydı, rol veya canlı ayar değiştirilmemiştir.
+
+## 8. Onaylanan sohbet erişim modeli — seçenek 3
+
+Kullanıcı kararı: **Tüm atölye çalışanları sohbet mesajlarını görebilir; yönetici tüm mesajları yönetebilir.** Bu karar aynı atölye kapsamındaki görünürlüğü ifade eder; farklı atölyeler arasında erişim anlamına gelmez.
+
+### 8.1 Yetki matrisi
+
+- Doğrulanmış aynı atölye çalışanı: o atölyenin sohbet mesajlarını okuyabilir.
+- Doğrulanmış aynı atölye yöneticisi: o atölyenin tüm mesajlarını okuyabilir ve yönetim işlemlerini yapabilir.
+- Başka atölyenin çalışanı/yöneticisi: bu atölyenin mesajlarına erişemez.
+- Anonim veya Auth oturumu bulunmayan istemci: mesaj okuyamaz veya yazamaz.
+- Mesaj yazan kullanıcı: gönderen kimliği oturumdan türetilir; istemci başka bir kullanıcı adına gönderici belirleyemez.
+
+### 8.2 RLS ve uygulama koşulları
+
+1. Yetki auth.uid() ile doğrulanmış eski KRAX kullanıcı eşlemesi ve sunucu tarafından korunan atölye üyeliği üzerinden kurulmalıdır.
+2. İstemcinin gönderdiği role, is_admin, from_user, to_user veya atelier_id alanları tek başına yetki kanıtı değildir.
+3. Aynı atölye üyeleri için SELECT; yönetici için ayrıca gerekli yönetim işlemleri ayrı policy/işlevlerle tanımlanmalıdır. Çalışanlara yönetici UPDATE/DELETE yetkisi verilmemelidir.
+4. krax_chat ve operator_messages tablolarının kullanım/ilişki modeli doğrulanmadan aynı RLS kuralı her ikisine kopyalanmamalıdır.
+5. Geçmiş mesajların atölye kapsamı ve ek dosya ilişkisi kanıtlanamıyorsa bu kayıtlar için geniş erişim açılmamalıdır.
+6. Testler en az iki aynı-atölye çalışanı, bir yönetici, başka-atölye kullanıcısı ve anonim oturumla okuma/yazma/yönetme sınırlarını doğrulamalıdır.
+
+**Durum:** Bu bölüm onaylanan ürün/erişim gereksinimini kaydeder; kodda veya Supabase'de uygulanmış bir güvenlik kontrolü olduğunu iddia etmez. Auth ve üyelik kaynakları doğrulanmadan SQL üretime alınmayacak; canlı Supabase'e müdahale edilmeyecektir.
