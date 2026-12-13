@@ -1198,11 +1198,10 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
   const sourceItem = items[curItem];
   const glyphIndex = sourceItem && Number.isInteger(sourceItem.charIndex) ? sourceItem.charIndex : null;
   if (target === parts.cap && glyphIndex !== null && mat === MAT.cap) mat = faceMatFor(glyphIndex);
-  const depthScale = glyphIndex !== null ? glyphDepthFor(glyphIndex) / Math.max(10, P.depth) : 1;
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 24, steps: 1 });
   geo.computeVertexNormals();
-  geo.scale(scaleUM, scaleUM, depthMm * depthScale);
-  geo.translate((dx + curOX) * scaleUM, (-y0Units + curOY) * scaleUM, zMm * depthScale);
+  geo.scale(scaleUM, scaleUM, depthMm);
+  geo.translate((dx + curOX) * scaleUM, (-y0Units + curOY) * scaleUM, zMm);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
