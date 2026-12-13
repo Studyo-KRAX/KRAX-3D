@@ -78,3 +78,52 @@ Bu inceleme yalnızca kaynak koddan yapılmıştır. Henüz:
 - ana dala, PR'a veya üretim dağıtımına dokunulmadı.
 
 Bir sonraki uygulama işi, bu bulgulara dayanarak Auth geçişini yerel/izole testlerle hazırlamak ve kullanıcı eşlemesi belirsiz noktaları açıkça çözmektir. Canlı migration için kesin SQL, etkilenecek policy/grant/bucket listesi ve geri alma planı ayrıca sunulacak; bunlar gösterilmeden canlıya uygulanmayacaktır.
+
+
+## 6. Karar: yeni giriş yöntemi e-posta + şifre
+
+Kullanıcı onayı: 2026-12-13 tarihinde e-posta ve şifre ile giriş tercih edildi.
+
+### 6.1 Hedef akış
+
+- Kimlik doğrulama yalnız Supabase Auth üzerinden yapılır; istemcide PIN karşılaştırması oturum açma yöntemi olmaktan çıkar.
+- Kullanıcı e-posta ve şifresini girer; uygulama Auth access/refresh oturumunu kullanır.
+- Uygulama açılışında mevcut oturum `getSession()` ile yüklenir; çıkışta `signOut()` çağrılır.
+- Şifre sıfırlama yalnız Supabase Auth e-posta akışıyla yapılır. Yerel yedek kod üretme/doğrulama akışı kaldırılır.
+- Kullanıcı profili, eski yerel kullanıcı kaydıyla güvenli ve açık bir Auth UID eşlemesi üzerinden bağlanır.
+- Yetki kararı istemciden gelen rol alanına göre verilmez. Admin/operatör rolü sunucu tarafında korunan üyelik kaynağından okunur ve RLS tarafından doğrulanır.
+- E-posta doğrulaması ve parola politikası Supabase Auth ayarlarında yapılandırılır; redirect URL'leri yalnız doğrulanmış uygulama alan adlarıyla sınırlandırılır.
+
+### 6.2 Hesap geçişi — veri koruma
+
+- Eski kullanıcı kayıtları, UUID'ler, sohbet mesajları, iş/proje verileri ve Storage nesneleri korunur.
+- PIN hiçbir koşulda Auth parolası olarak içe aktarılmaz; PIN düz metin alanları da yeni akışta kullanılmaz.
+- Her kullanıcıya doğrulanmış e-posta üzerinden hesap daveti/şifre belirleme veya parola sıfırlama akışı sağlanır. Auth hesabı olmayan kullanıcı için güvenli davet oluşturulmadan erişim açılmaz.
+- Auth UID ile eski kullanıcı kaydı arasındaki ilişki açıkça onaylanmış eşleme tablosunda tutulur; e-posta benzerliği tek başına eşleme veya rol atama nedeni değildir.
+- E-postası olmayan, tekrarlanan e-posta kullanan, sahipliği belirsiz veya eski yönetici kaydı doğrulanamayan hesaplar beklemeye alınır; otomatik birleştirme yapılmaz.
+- İlk yönetici hesabı güvenli biçimde doğrulanıp atanana kadar admin yetkisi hiçbir kullanıcıya otomatik verilmez.
+
+### 6.3 Uygulama kodu için aşamalı plan
+
+1. Giriş formunu e-posta/şifre alanlarına geçir; kullanıcı seçme listesini kimlik doğrulama arayüzünden çıkar.
+2. Supabase Auth istemcisini ekle; oturum yenileme, yükleme, hata ve çıkış durumlarını ele al.
+3. Auth callback / parola belirleme sayfasını ve yalnız Auth tabanlı parola sıfırlamayı ekle.
+4. PIN karşılaştırma, PIN sıfırlama, PIN'i profile yazma/okuma ve yerel reset-code işlevlerini devre dışı bırak.
+5. Yetki kontrollerini Auth UID + sunucu kontrollü üyelik üzerinden yap; `activeUser.role` değerini tek başına güven kaynağı olarak kullanma.
+6. REST yardımcılarını gerçek oturum JWT'si ile çalıştır; anon anahtarını yalnız public client key olarak kullan.
+7. Sohbet, profil ve dosya isteklerini RLS ile uyumlu hale getir; dosyaları private bucket/signed URL aşamasına geçirirken eski dosya URL/path değerlerini koru.
+8. Eski yerel kullanıcı verisini silmeden, kontrollü eşleme ve geri dönüş süresi boyunca salt okunur uyumluluk katmanı tut.
+9. Her aşamayı izole test projesi veya test Auth kullanıcılarıyla doğrula.
+
+### 6.4 Uygulama öncesi gerekli doğrulamalar
+
+Aşağıdakiler netleşmeden Auth kullanıcılarını oluşturma, davet gönderme, canlı RLS/GRANT veya Storage değişikliği yapılmaz:
+- Her mevcut kullanıcı için benzersiz ve erişilebilir e-posta var mı?
+- Mevcut admin hesabının e-posta adresi ve gerçek hesap sahibi kim?
+- Supabase Auth'ta aynı e-postalarla önceden açılmış hesaplar var mı?
+- Auth UID eşleme tablosunun adı/kolonları ve mevcut kayıtlarla ilişki nasıl doğrulanacak?
+- Uygulamanın gerçek üretim redirect URL'leri ve Supabase Auth e-posta şablonu/SMTP ayarları nedir?
+
+### 6.5 Şu anki işlem sınırı
+
+Bu karar yalnız hedef giriş yöntemini belirler. Henüz Auth kullanıcıları oluşturulmadı, e-posta gönderilmedi, Supabase Auth ayarı değiştirilmedi, uygulama giriş kodu değiştirilmedi ve canlı veritabanına yazma yapılmadı. Bunlar test planı ve kullanıcı eşleme listesi gösterildikten sonra ayrı adımlardır.
