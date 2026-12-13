@@ -300,3 +300,30 @@ Bir sonraki gerçek uygulama adımı, izole Supabase test branch'i üzerinde:
 şeklinde yürütülecek.
 
 Bu önkoşullar olmadan giriş formunu PIN'den e-posta/şifreye geçirip mevcut bulut işlemlerini açık bırakmak sahte güvenlik olur; bu nedenle Auth değişikliği henüz üretim uygulama koduna bağlanmadı.
+
+
+## 16. Ücretsiz çalışma modu — 2026-12-13
+
+Kullanıcının bütçe kısıtı nedeniyle ücretli Supabase branch/proje oluşturma, ek compute, ücretli test kaynağı veya ücret doğurabilecek servis kullanılmayacaktır.
+
+### 16.1 Değişmeyen sınırlar
+- Canlı Supabase projesine SQL, Auth, RLS, GRANT, Storage veya veri yazımı yapılmaz.
+- Ücretli Supabase test branch'i/projesi oluşturulmaz.
+- `ana` dalına merge ve production deploy yapılmaz.
+- Kullanıcıların gerçek verileri, e-posta adresleri, PIN'leri, mesajları ve dosyaları test verisi olarak kullanılmaz.
+
+### 16.2 Ücretsiz geliştirme adımları
+- GitHub geliştirme dalında statik güvenlik kontrolleri, test dokümanları ve yerel/mock tabanlı test hazırlığı yapılabilir.
+- Uygulamanın mevcut PIN/localStorage kimlik doğrulaması ve anon anahtarlı veri erişimi sürdüğü sürece güvenli sürüm olarak yayınlanması engellenmelidir.
+- Bu amaçla `tools/security-release-gate.mjs` eklendi; `npm run security:release` eski PIN/localStorage giriş işaretlerini ve gerekli Auth SDK/oturum akışının yokluğunu kontrol eder.
+- GitHub Actions iş akışına yayın kapısı eklendi. Mevcut eski kimlik doğrulama sürdüğü için bu kontrolün başarısız olması beklenen ve bilinçli bir güvenlik engelidir; normal statik test/derlemenin başarılı olması yayın izni sayılmaz.
+- Ücretsiz yerel testlerde yalnız sentetik kullanıcılar ve sahte mesajlar kullanılabilir. Supabase'e bağlanmayan mock testler gerçek RLS/Storage güvenliğini kanıtlamaz.
+
+### 16.3 Kalan gerçek güvenlik gereksinimleri
+- Supabase Auth entegrasyonu ve eski kullanıcılarla güvenli UID eşlemesi,
+- Sunucu kontrollü atölye üyeliği ve yönetici yetkisi,
+- Özel mesaj, ortak atölye sohbeti, hedefli duyuru, bildirim ve okundu durumu için RLS,
+- Private Storage ve signed URL,
+- En az anonim, çalışan, yönetici ve farklı atölye kimlikleriyle gerçek backend izolasyon testleri.
+
+Ücretli/izole Supabase test ortamı olmadan bu backend güvenlik maddeleri tamamlandı veya doğrulandı olarak işaretlenmeyecektir. Ücretsiz kod hazırlığı sürdürülebilir; canlı güvenlik geçişi ve yayın için doğrulanmış test ortamı hâlâ gereklidir.
