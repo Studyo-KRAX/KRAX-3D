@@ -4201,6 +4201,15 @@ function resetSelectedGlyph() {
   while (arr.length < chars.length) arr.push({ xMm: 0, yMm: 0, scale: 1, rotation: 0 });
   arr[selectedGlyphIndex] = { xMm: 0, yMm: 0, scale: 1, rotation: 0 };
   if ($('inpGlyphTransforms')) $('inpGlyphTransforms').value = JSON.stringify(arr);
+  const faces = readFaceLetterColors(), leds = readLedLetterColors(), depths = readGlyphDepths();
+  if (selectedGlyphIndex < faces.length) faces[selectedGlyphIndex] = '';
+  if (selectedGlyphIndex < leds.length) leds[selectedGlyphIndex] = '';
+  if (selectedGlyphIndex < depths.length) depths[selectedGlyphIndex] = null;
+  if ($('inpFaceLetterColors')) $('inpFaceLetterColors').value = JSON.stringify(faces);
+  if ($('inpLedLetterColors')) $('inpLedLetterColors').value = JSON.stringify(leds);
+  if ($('inpGlyphDepths')) $('inpGlyphDepths').value = JSON.stringify(depths);
+  const body = document.querySelector('#bodyLetterList input[data-letter="' + selectedGlyphIndex + '"]');
+  if (body && $('inpBodyColor')) body.value = $('inpBodyColor').value;
   renderGlyphEditor(); onDesignChanged();
 }
 function resetGlyphTransforms() {
@@ -4208,6 +4217,8 @@ function resetGlyphTransforms() {
   if ($('inpFaceLetterColors')) $('inpFaceLetterColors').value = '[]';
   if ($('inpLedLetterColors')) $('inpLedLetterColors').value = '[]';
   if ($('inpGlyphDepths')) $('inpGlyphDepths').value = '[]';
+  if ($('inpBodyMode')) $('inpBodyMode').value = 'single';
+  document.querySelectorAll('#bodyLetterList input[type=color]').forEach(el => { if ($('inpBodyColor')) el.value = $('inpBodyColor').value; });
   selectedGlyphIndex = 0;
   renderGlyphEditor(); onDesignChanged();
 }
@@ -8736,6 +8747,10 @@ function newProject() {
   $('inpClient').value = '';
   $('inpText').value = 'KRAX';
   if ($('inpGlyphTransforms')) $('inpGlyphTransforms').value = '[]';
+  if ($('inpFaceLetterColors')) $('inpFaceLetterColors').value = '[]';
+  if ($('inpLedLetterColors')) $('inpLedLetterColors').value = '[]';
+  if ($('inpGlyphDepths')) $('inpGlyphDepths').value = '[]';
+  if ($('inpBodyMode')) $('inpBodyMode').value = 'single';
   selectedGlyphIndex = 0;
   $('inpFont').value = 'Montserrat';
   $('inpWidth').value = '120'; $('rngWidth').value = '120';
@@ -8745,6 +8760,7 @@ function newProject() {
   $('inpFace').value = '1.6';
   $('inpQty').value = '1';
   $('inpBodyColor').value = '#1e293b';
+  renderBodyLetterColors();
   $('inpFaceColor').value = '#00e5ff';
   $('inpLedColor').value = '#00e5ff';
   appState.svgLogo = null; appState.svgLogoImg = null; appState.model = null;
