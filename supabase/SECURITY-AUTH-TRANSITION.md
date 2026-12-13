@@ -127,3 +127,10 @@ Aşağıdakiler netleşmeden Auth kullanıcılarını oluşturma, davet gönderm
 ### 6.5 Şu anki işlem sınırı
 
 Bu karar yalnız hedef giriş yöntemini belirler. Henüz Auth kullanıcıları oluşturulmadı, e-posta gönderilmedi, Supabase Auth ayarı değiştirilmedi, uygulama giriş kodu değiştirilmedi ve canlı veritabanına yazma yapılmadı. Bunlar test planı ve kullanıcı eşleme listesi gösterildikten sonra ayrı adımlardır.
+
+
+### 6.6 E-posta uygunluğu — kullanıcı teyidi
+
+Kullanıcı, mevcut yönetici ve operatörlerin her birinin kendisine ait ve erişebildiği benzersiz bir e-posta adresi bulunduğunu teyit etti (2026-12-13). Bu, Auth geçişi için gerekli ön koşullardan birini karşılar; e-posta adresleri veya hesap sahipliği bu konuşmada paylaşılmadı ve tahmin edilmeyecek.
+
+**Henüz doğrulanmamış:** Bu e-posta adresleriyle Supabase Auth'ta önceden hesap bulunup bulunmadığı. Mevcut Supabase bağlantısında Auth kullanıcılarını listeleyen yönetim aracı görünmediğinden bu durum doğrulanmış sayılmıyor. Uygulama/SQL tarafında Auth kullanıcılarını doğrudan sorgulayarak gizli verileri açığa çıkarma yoluna gidilmeyecek; Supabase Dashboard Auth Users üzerinden yetkili proje yöneticisi bu kontrolü yapabilir.
