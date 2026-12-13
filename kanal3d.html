@@ -651,6 +651,7 @@ const P = {
   bodyMode: q.get('bodyMode') || 'single',
   bodyColor2: q.get('body2') || q.get('body') || '#2b323c',
   bodyList: String(q.get('bodyList') || '').split(',').map(s => s.trim()).filter(Boolean),
+  glyphTransforms: (() => { try { const v = JSON.parse(q.get('glyphs') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   faceColor: q.get('faceC') || '#f4f6fa',
   ledColor: q.get('led') || '#ff8a3d',
   bodyLayers: Math.max(1, Math.min(10, qNum('bodyLayers', 2))),
@@ -1050,7 +1051,7 @@ function textItems(text) {
       cursor += font.advanceWidth ? font.advanceWidth(ch, 100) : 100 * 0.5;
     }
   }
-  return out;
+  return transformGlyphItems(out);
 }
 
 /* SVG'de Y aşağı bakar: noktaları ters çevirip üstü yukarı yaparız */
@@ -1088,6 +1089,64 @@ function boundsOf(list) {
   }
   return isFinite(minX) ? { minX, maxX, minY, maxY } : null;
 }
+function transformGlyphPoint(x, y, centerX, centerY, transform, baseW, baseH) {
+  const scale = Math.max(0.5, Math.min(1.5, Number(transform.scale) || 1));
+  const angle = Math.max(-180, Math.min(180, Number(transform.rotation) || 0)) * Math.PI / 180;
+  const dx = (Math.max(-100, Math.min(100, Number(transform.xMm) || 0)) / Math.max(1, P.width)) * baseW;
+  const dy = (Math.max(-100, Math.min(100, Number(transform.yMm) || 0)) / Math.max(1, P.height)) * baseH;
+  const px = (x - centerX) * scale, py = (y - centerY) * scale;
+  const co = Math.cos(angle), si = Math.sin(angle);
+  return new THREE.Vector2(centerX + px * co - py * si + dx, centerY + px * si + py * co + dy);
+}
+
+function transformGlyphItems(list) {
+  const transforms = Array.isArray(P.glyphTransforms) ? P.glyphTransforms : [];
+  if (!transforms.some(t => t && (Math.abs(Number(t.xMm) || 0) > 0.001 || Math.abs(Number(t.yMm) || 0) > 0.001 || Math.abs((Number(t.scale) || 1) - 1) > 0.001 || Math.abs(Number(t.rotation) || 0) > 0.001))) return list;
+  const overall = boundsOf(list);
+  if (!overall) return list;
+  const baseW = Math.max(1, overall.maxX - overall.minX), baseH = Math.max(1, overall.maxY - overall.minY);
+  const groups = new Map();
+  list.forEach(item => {
+    if (!Number.isInteger(item.charIndex)) return;
+    if (!groups.has(item.charIndex)) groups.set(item.charIndex, []);
+    groups.get(item.charIndex).push(item);
+  });
+  for (const [charIndex, group] of groups) {
+    const t = transforms[charIndex];
+    if (!t || !(Math.abs(Number(t.xMm) || 0) > 0.001 || Math.abs(Number(t.yMm) || 0) > 0.001 || Math.abs((Number(t.scale) || 1) - 1) > 0.001 || Math.abs(Number(t.rotation) || 0) > 0.001)) continue;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    group.forEach(item => {
+      item.shape.getPoints(24).forEach(p => {
+        const x = p.x + item.dx;
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+      });
+      item.shape.holes.forEach(h => h.getPoints(24).forEach(p => {
+        const x = p.x + item.dx;
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+      }));
+    });
+    if (!Number.isFinite(minX)) continue;
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    group.forEach(item => {
+      const oldDx = item.dx;
+      const map = p => transformGlyphPoint(p.x + oldDx, p.y, cx, cy, t, baseW, baseH);
+      const outer = item.shape.getPoints(32).map(map);
+      const shape = new THREE.Shape(outer);
+      shape.closePath();
+      shape.holes = item.shape.holes.map(h => {
+        const path = new THREE.Path(h.getPoints(32).map(map));
+        path.closePath();
+        return path;
+      });
+      item.shape = shape;
+      item.dx = 0;
+    });
+  }
+  return list;
+}
+
 
 /* ---------- model ---------- */
 let scaleUM = 1;     // font birimi -> mm
@@ -2336,6 +2395,12 @@ function applyKraxParams(p) {
   if (p.bodyMode !== undefined) P.bodyMode = p.bodyMode;
   if (p.body2 !== undefined) P.bodyColor2 = p.body2;
   if (p.bodyList !== undefined) P.bodyList = String(p.bodyList || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (p.glyphs !== undefined) {
+    try {
+      const parsed = Array.isArray(p.glyphs) ? p.glyphs : JSON.parse(String(p.glyphs || '[]'));
+      P.glyphTransforms = Array.isArray(parsed) ? parsed.slice(0, 24) : [];
+    } catch (e) { P.glyphTransforms = []; }
+  }
   if (p.bodyLayers !== undefined) { const n = Number(p.bodyLayers); if (Number.isFinite(n)) P.bodyLayers = Math.max(1, Math.min(10, Math.round(n))); }
   ['band1', 'band2', 'band3', 'band4', 'band5', 'band6', 'band7', 'band8', 'band9', 'band10'].forEach(k => { if (p[k] !== undefined && p[k]) P[k] = p[k]; });
   if (p.bands !== undefined) {
