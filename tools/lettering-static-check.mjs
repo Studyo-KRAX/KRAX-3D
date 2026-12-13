@@ -138,6 +138,7 @@ assert.match(html, /function updateLedLetterColor/, 'selected glyph LED colour c
 assert.match(html, /id="inpGlyphDepths"/, 'per-letter depth must be stored in project state');
 assert.match(html, /depthList: JSON\.stringify\(d\.glyphDepths/, 'per-letter depth must reach the 3D viewer');
 assert.match(html, /function updateGlyphDepth/, 'per-letter depth slider must be wired');
+assert.match(html, /KX_SHARE_IDS = \['inpGlyphTransforms', 'inpFaceLetterColors', 'inpLedLetterColors', 'inpGlyphDepths'/, 'customer preview links must preserve per-letter settings');
 assert.match(viewer, /function glyphDepthFor\(index\)/, '3D viewer must resolve per-letter depth overrides');
 assert.match(viewer, /glyphBodyH = Math\.max\(1, glyphBodyFront - bodyZ\)/, 'glyph body thickness must be derived from its selected total depth');
 assert.match(viewer, /geo\.scale\(scaleUM, scaleUM, depthMm\)/, 'base and face plate thickness must remain independent of total glyph depth');
