@@ -3508,6 +3508,7 @@ function glSceneParams() {
   const params = {
     text: d.text,
     glyphs: JSON.stringify(d.glyphTransforms || []),
+    selectedGlyph: String(selectedGlyphIndex),
     faceList: JSON.stringify(d.faceLetterColors || []),
     ledList: JSON.stringify(d.ledLetterColors || []),
     width: String(Math.round(d.widthCm * 10)),
@@ -4089,6 +4090,7 @@ function selectGlyph(index) {
   if (chars[next] === ' ') return;
   selectedGlyphIndex = next;
   renderGlyphEditor();
+  onDesignChanged();
 }
 function renderGlyphEditor() {
   const panel = $('glyphEditorPanel');
