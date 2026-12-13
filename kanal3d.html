@@ -1648,7 +1648,7 @@ function build() {
     curItem = _i;
     curOX = 0;
     curOY = 0;
-    const glyphDepthMm = Number.isInteger(it.charIndex) ? glyphDepthFor(it.charIndex) : glyphDepthMm;
+    const glyphDepthMm = Number.isInteger(it.charIndex) ? glyphDepthFor(it.charIndex) : P.depth;
     const glyphBodyFront = glyphDepthMm - capT - (rim > 0.2 ? rim : 0) - FIT;
     const glyphBodyH = Math.max(1, glyphBodyFront - bodyZ);
     if (!it._origHoles) it._origHoles = (it.shape.holes || []).slice();
