@@ -46,6 +46,14 @@ for (const heading of ['Finansal Özet','Müşteri Teklif Bilgileri','Üretim ve
   assert.ok(html.includes('class="group-title">' + heading + '</div>'), 'missing workflow heading: ' + heading);
 }
 
+// Project archive renders searchable, status-aware cards and a responsive overview.
+assert.match(html, /id="jobOverview"/);
+assert.match(html, /class="job-card"/);
+assert.match(html, /job-status pending/);
+assert.match(html, /toLocaleLowerCase\('tr-TR'\)/);
+assert.match(html, /class="jobs-empty"/);
+assert.match(html, /job-card-actions/);
+
 // Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
 assert.match(gl, /ensureWoff2Decoder/);
 assert.match(gl, /0x77[\s\S]*0x4f[\s\S]*0x46[\s\S]*0x32/);
