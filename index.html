@@ -1050,6 +1050,66 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
 .glyph-editor-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
 .glyph-editor-note { margin:7px 0 0; font-size:10px; color:var(--muted); }
 @media(max-width:420px){ .glyph-editor-controls{grid-template-columns:1fr;} .glyph-editor-toggle-row{align-items:flex-start;flex-direction:column;} }
+
+/* KRAX Studio integration — responsive usability pass (branch-only) */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .main-wrap { max-width: 1280px; padding-inline: 14px; }
+  .tablet-split {
+    grid-template-columns: minmax(0, 1.08fr) minmax(320px, .92fr);
+    gap: 12px;
+  }
+  .preview-col { min-width: 0; }
+  .stage-box { height: clamp(260px, 38vh, 420px); }
+  .card { padding: 12px; }
+  .grid-2, .grid-3 { gap: 8px; }
+  .field, .field label, .slider-row { min-width: 0; }
+}
+@media (max-width: 767px) {
+  .main-wrap {
+    max-width: 100%;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    overflow-x: clip;
+  }
+  .tablet-split, .tablet-split > *, .preview-col, .card { min-width: 0; }
+  .stage-box { height: clamp(220px, 34svh, 340px); }
+  .stage-box.gl:not(.full) { height: clamp(220px, 34svh, 340px) !important; }
+  .stage-toolbar { gap: 5px; padding: 3px 1px 6px; }
+  .stage-toolbar .tool-btn.tool-btn {
+    min-width: 54px;
+    min-height: 46px;
+    height: 46px;
+    padding: 4px 3px;
+  }
+  .stage-toolbar .tool-btn svg { width: 17px; height: 17px; }
+  .stage-toolbar .tool-lbl { font-size: 9px; }
+  .step-strip { gap: 6px; }
+  .step-pill { min-height: 42px; padding: 8px 11px; }
+  .preview-card .preview-tools { align-items: center; }
+  .preview-card .preview-tools .icon-btn,
+  .preview-card .preview-tools .collapse-btn { min-height: 40px; }
+  .grid-2, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .field, .field label, .slider-row { min-width: 0; }
+  .slider-row input[type="number"] { flex: 0 0 76px; }
+  .glyph-chip { min-width: 44px; min-height: 44px; justify-content: center; }
+  .glyph-editor-controls { grid-template-columns: minmax(0, 1fr); }
+  .quick-tool { min-height: 48px; }
+}
+@media (max-width: 420px) {
+  .main-wrap { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .stage-box { height: clamp(210px, 32svh, 300px); }
+  .stage-box.gl:not(.full) { height: clamp(210px, 32svh, 300px) !important; }
+  .stage-toolbar .tool-btn.tool-btn { min-width: 52px; min-height: 46px; }
+  .card.preview-card { padding: 8px; }
+  .card.preview-card .card-head { align-items: flex-start; }
+  .preview-card .preview-tools { width: 100%; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .tool-btn, .quick-tool, .step-pill, .glyph-chip, .icon-btn, .collapse-btn {
+    touch-action: manipulation;
+  }
+}
+
 </style>
 </head>
 <body>
