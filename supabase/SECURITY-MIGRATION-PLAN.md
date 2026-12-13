@@ -214,3 +214,18 @@ Güvenlikte uygulanacak anlamı:
 - Eski mesaj kayıtları, kimlikler ve dosya yolları korunur; geçmiş mesajlar için atölye bağlantısı kanıtlanamıyorsa otomatik görünürlük açılmaz.
 
 **Uygulama kapısı:** Bu karar politika gereksinimini belirler; henüz RLS SQL'i uygulanmış değildir. Auth UID eşlemesi, güvenilir atölye üyeliği/rol kaynağı, iki sohbet tablosunun ilişkisi ve Storage dosya sahipliği doğrulanmadan canlı veya test verisine yönelik kesin policy uygulanmayacaktır. Canlı Supabase'e dokunulmayacaktır.
+
+
+## 13. Özel mesaj ve yönetici duyurusu gereksinimi
+
+Kullanıcı onayı:
+- Kullanıcılar kişi seçerek özel mesaj gönderebilecek.
+- Yönetici ayrı bir duyuru kutusundan tüm çalışanlara veya seçilmiş çalışanlara duyuru yayınlayabilecek.
+- Bildirimler “Özel mesaj” ve “Yönetici duyurusu” olarak ayrılacak.
+- Duyurularda kullanıcı bazında okundu takibi ve yönetici raporu olacak.
+- Duyuru yayınlama yetkisi yalnız doğrulanmış yönetici rolünde olacak.
+- Atölye ortak sohbetinin görünürlüğü için önceki onay geçerlidir: doğrulanmış aynı atölye çalışanları ortak atölye mesajlarını görebilir; yönetici kendi atölyesi kapsamında yönetim yetkisine sahiptir.
+
+Ayrıntılı yetki matrisi, bildirim davranışı, eklemeli veri modeli taslağı ve test kabul ölçütleri `supabase/CHAT-MESSAGING-PLAN.md` dosyasındadır.
+
+**Uygulama sınırı:** Bu onay geliştirme dalında hazırlık yapılmasına yöneliktir. Supabase Auth hesap eşlemesi ve gerçek yönetici rolü güvenli biçimde kurulmadan yalnızca istemci arayüzüyle duyuru yetkisi verilmez. Canlı Supabase, ana dal ve üretim dağıtımı değiştirilmeyecektir.
