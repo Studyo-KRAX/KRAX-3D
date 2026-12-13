@@ -4024,7 +4024,9 @@ function toggleGlyphEditor() {
 }
 function selectGlyph(index) {
   const chars = glyphCharacters();
-  selectedGlyphIndex = clamp(Math.round(Number(index) || 0), 0, Math.max(0, chars.length - 1));
+  const next = clamp(Math.round(Number(index) || 0), 0, Math.max(0, chars.length - 1));
+  if (chars[next] === ' ') return;
+  selectedGlyphIndex = next;
   renderGlyphEditor();
 }
 function renderGlyphEditor() {
@@ -4032,6 +4034,7 @@ function renderGlyphEditor() {
   if (!panel || panel.hidden) return;
   const chars = glyphCharacters();
   panel.dataset.text = chars.join('');
+  panel.dataset.vectorMode = appState.vector ? '1' : '0';
   const list = $('glyphChipList'), controls = $('glyphEditorControls'), note = $('glyphEditorNote');
   if (appState.vector) {
     if (list) list.innerHTML = '';
@@ -4040,16 +4043,19 @@ function renderGlyphEditor() {
     return;
   }
   if (!chars.length) { if (controls) controls.textContent = 'Önce metin girin.'; return; }
-  if (selectedGlyphIndex >= chars.length) selectedGlyphIndex = 0;
+  if (selectedGlyphIndex >= chars.length || chars[selectedGlyphIndex] === ' ') {
+    const firstEditable = chars.findIndex(ch => ch !== ' ');
+    selectedGlyphIndex = firstEditable >= 0 ? firstEditable : 0;
+  }
   const transforms = readGlyphTransforms();
   const t = transforms[selectedGlyphIndex] || { xMm: 0, yMm: 0, scale: 1, rotation: 0 };
-  if (list) list.innerHTML = chars.map((ch, i) => `<button type="button" class="glyph-chip${i === selectedGlyphIndex ? ' active' : ''}" aria-pressed="${i === selectedGlyphIndex}" onclick="selectGlyph(${i})"><span>${i + 1}</span><b>${esc(ch === ' ' ? '␠' : ch)}</b></button>`).join('');
+  if (list) list.innerHTML = chars.map((ch, i) => `<button type="button" class="glyph-chip${i === selectedGlyphIndex ? ' active' : ''}" aria-pressed="${i === selectedGlyphIndex}" ${ch === ' ' ? 'disabled title="Boşluk karakteri seçilemez"' : ''} onclick="selectGlyph(${i})"><span>${i + 1}</span><b>${esc(ch === ' ' ? '␠' : ch)}</b></button>`).join('');
   if (controls) controls.innerHTML = `
     <label class="glyph-control"><span>Yatay konum <b>${Number(t.xMm).toFixed(1)} mm</b></span><input type="number" min="-100" max="100" step="0.5" value="${t.xMm}" aria-label="Harf yatay konumu milimetre" oninput="updateGlyphTransform('xMm',this.value)"></label>
     <label class="glyph-control"><span>Dikey konum <b>${Number(t.yMm).toFixed(1)} mm</b></span><input type="number" min="-100" max="100" step="0.5" value="${t.yMm}" aria-label="Harf dikey konumu milimetre" oninput="updateGlyphTransform('yMm',this.value)"></label>
     <label class="glyph-control"><span>Ölçek <b>${Math.round(t.scale * 100)}%</b></span><input type="range" min="0.5" max="1.5" step="0.05" value="${t.scale}" aria-label="Harf ölçeği" oninput="updateGlyphTransform('scale',this.value)"></label>
     <label class="glyph-control"><span>Döndürme <b>${Math.round(t.rotation)}°</b></span><input type="range" min="-180" max="180" step="1" value="${t.rotation}" aria-label="Harf döndürme açısı" oninput="updateGlyphTransform('rotation',this.value)"></label>`;
-  if (note) note.textContent = `Seçili harf: ${selectedGlyphIndex + 1} / ${chars.length} · X/Y mm · Ölçek %50–150 · Döndürme ±180°`;
+  if (note) note.textContent = `Seçili harf: ${selectedGlyphIndex + 1} / ${chars.length} · X/Y mm · Ölçek %50–150 · Döndürme ±180° · Boşluk için sonraki harfin X konumunu ayarlayın.`;
 }
 function updateGlyphTransform(key, value) {
   if (!['xMm', 'yMm', 'scale', 'rotation'].includes(key) || appState.vector) return;
@@ -4247,7 +4253,7 @@ function onDesignChanged() {
   const _bl = $('bodyLetterList');
   if (_bl && _bl.dataset.text !== d.text && $('inpBodyMode') && $('inpBodyMode').value === 'letter') renderBodyLetterColors();
   const _ge = $('glyphEditorPanel');
-  if (_ge && !_ge.hidden && _ge.dataset.text !== d.text) renderGlyphEditor();
+  if (_ge && !_ge.hidden && (_ge.dataset.text !== d.text || _ge.dataset.vectorMode !== (appState.vector ? '1' : '0'))) renderGlyphEditor();
   updatePatternHint();
   syncCaseHighlight();
   updateModelDimsCard();
