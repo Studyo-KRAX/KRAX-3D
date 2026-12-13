@@ -570,21 +570,41 @@ function makeFontWrapper(otFont) {
   };
 }
 
-async function loadOpentypeFont(name) {
-  const family = String(name || '').replace(/ /g, '+');
-  const cssUrl = 'https://fonts.googleapis.com/css2?family=' + family + ':wght@900&display=swap';
-  const cssRes = await fetch(cssUrl, { mode: 'cors' });
-  if (!cssRes.ok) throw new Error('css ' + cssRes.status);
-  const css = await cssRes.text();
-  const m = css.match(/src:\s*url\(([^)]+)\)/);
-  if (!m) throw new Error('no src');
-  const fontUrl = m[1].replace(/['"]/g, '');
-  const bufRes = await fetch(fontUrl, { mode: 'cors' });
-  if (!bufRes.ok) throw new Error('font ' + bufRes.status);
-  const buf = await bufRes.arrayBuffer();
-  const otFont = opentype.parse(buf);
-  return makeFontWrapper(otFont);
+const FONT_FAMILY_ALIASES = {
+  'Arial': 'Arimo', 'Arial Black': 'Archivo Black', 'Helvetica': 'Arimo',
+  'Impact': 'Anton', 'Times New Roman': 'Merriweather', 'Georgia': 'Libre Baskerville',
+  'Courier New': 'Roboto Mono', 'Verdana': 'Open Sans', 'Tahoma': 'Lato',
+  'Trebuchet MS': 'Ubuntu', 'Lucida Console': 'Share Tech Mono'
+};
+async function loadOpentypeFont(name, text) {
+  const requested = String(name || '').trim();
+  const familyName = FONT_FAMILY_ALIASES[requested] || requested;
+  const sample = String(text || 'KRAX').toUpperCase().slice(0, 24);
+  const family = encodeURIComponent(familyName).replace(/%20/g, '+');
+  const glyphs = encodeURIComponent(sample);
+  const urls = [
+    'https://fonts.googleapis.com/css2?family=' + family + ':wght@900&text=' + glyphs + '&display=swap',
+    'https://fonts.googleapis.com/css2?family=' + family + '&text=' + glyphs + '&display=swap'
+  ];
+  let lastError;
+  for (const url of urls) {
+    try {
+      const cssResponse = await fetch(url, { mode: 'cors' });
+      if (!cssResponse.ok) throw new Error('Google Fonts CSS ' + cssResponse.status);
+      const css = await cssResponse.text();
+      const match = css.match(/src:\s*url\(([^)]+)\)/);
+      if (!match) throw new Error('Font dosyası CSS içinde bulunamadı');
+      const fontUrl = match[1].replace(/['"]/g, '');
+      const fontResponse = await fetch(fontUrl, { mode: 'cors' });
+      if (!fontResponse.ok) throw new Error('Font dosyası ' + fontResponse.status);
+      const buffer = await fontResponse.arrayBuffer();
+      if (!buffer.byteLength) throw new Error('Font dosyası boş');
+      return makeFontWrapper(opentype.parse(buffer));
+    } catch (error) { lastError = error; }
+  }
+  throw lastError || new Error('Font yüklenemedi: ' + requested);
 }
+
 const $ = s => document.querySelector(s);
 
 /* ---------- ayarlar (KRAX'tan query ile gelir) ---------- */
@@ -2556,6 +2576,7 @@ function applyKraxParams(p) {
   const newText = (P.text || 'KRAX').trim() || 'KRAX';
   const fontChanged = (p.font !== undefined) && (p.font !== window._kraxLastFont);
   if (fontChanged) window._kraxLastFont = p.font;
+  const fontRequestId = fontChanged ? ++window._kraxFontLoadSequence : window._kraxFontLoadSequence;
   const doBuild = () => {
     let svgRaw = null;
     try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (e) { svgRaw = null; }
@@ -2570,7 +2591,20 @@ function applyKraxParams(p) {
     build();
   };
   if (fontChanged) {
-    loadFont(P.font).then(f => { font = f; doBuild(); }).catch(() => { doBuild(); });
+    $('#fontInfo').textContent = 'Font yükleniyor: ' + P.font + '…';
+    loadFont(P.font, P.text).then(f => {
+      if (fontRequestId !== window._kraxFontLoadSequence) return;
+      font = f;
+      $('#fontInfo').textContent = f._kraxFallback
+        ? 'Uyarı: ' + P.font + ' yüklenemedi; geçici yedek font gösteriliyor.'
+        : 'Aktif 3B font: ' + P.font;
+      doBuild();
+    }).catch(error => {
+      if (fontRequestId !== window._kraxFontLoadSequence) return;
+      console.error('3B font yükleme hatası:', error);
+      $('#fontInfo').textContent = 'Font yüklenemedi: ' + P.font + '. Font dosyasını tekrar yükleyin.';
+      doBuild();
+    });
   } else {
     doBuild();
   }
@@ -2981,8 +3015,17 @@ fontOptions.forEach(f => { const o = document.createElement('option'); o.value =
 fontSel.value = P.font || 'Montserrat';
 fontSel.addEventListener('change', e => {
   P.font = e.target.value;
-  $('#fontInfo').textContent = 'Google Font yükleniyor: ' + P.font + '…';
-  loadFont(P.font).then(f => { font = f; items = textItems(P.text.trim() || 'KRAX'); build(); $('#fontInfo').textContent = 'Font aktif: ' + P.font; }).catch(() => { $('#fontInfo').textContent = 'Font yüklenemedi, yedek kullanılıyor.'; });
+  const requestId = ++window._kraxFontLoadSequence;
+  $('#fontInfo').textContent = 'Font yükleniyor: ' + P.font + '…';
+  loadFont(P.font, P.text).then(f => {
+    if (requestId !== window._kraxFontLoadSequence) return;
+    font = f; items = textItems(P.text.trim() || 'KRAX'); build();
+    $('#fontInfo').textContent = f._kraxFallback ? 'Uyarı: seçilen font yüklenemedi; yedek font gösteriliyor.' : 'Font aktif: ' + P.font;
+  }).catch(error => {
+    if (requestId !== window._kraxFontLoadSequence) return;
+    console.error('Font yüklenemedi:', error);
+    $('#fontInfo').textContent = 'Font yüklenemedi. Lütfen tekrar deneyin.';
+  });
 });
 
 /* .ttf/.otf yükleme */
@@ -3023,7 +3066,7 @@ $('#btnFontReset').addEventListener('click', () => {
   fontSel.value = P.font && fontOptions.includes(P.font) ? P.font : 'Montserrat';
   P.font = fontSel.value;
   $('#fontInfo').textContent = 'Hazır Google Font listesi kullanılıyor.';
-  loadFont(P.font).then(f => { font = f; items = textItems(P.text.trim() || 'KRAX'); build(); }).catch(() => {});
+  loadFont(P.font, P.text).then(f => { font = f; items = textItems(P.text.trim() || 'KRAX'); build(); $('#fontInfo').textContent = f._kraxFallback ? 'Uyarı: yedek font gösteriliyor.' : 'Font aktif: ' + P.font; }).catch(() => { $('#fontInfo').textContent = 'Font yüklenemedi.'; });
 });
 
 document.querySelectorAll('[data-part]').forEach(btn => {
@@ -3331,12 +3374,9 @@ if (q.get('embed') === '1') {
   document.body.classList.add('embed');
 }
 
-const SYSTEM_FONTS = new Set(['arial','helvetica','times','georgia','verdana','tahoma','trebuchet ms','courier new','system-ui','-apple-system','segoe ui','roboto','sans-serif','serif','monospace','helvetica neue','comic sans ms','impact']);
-function isSystemFont(name) { return SYSTEM_FONTS.has(String(name || '').toLowerCase().trim()); }
 function fontUrlFor(name) {
   const n = String(name || '').toLowerCase();
-  if (isSystemFont(n)) return FONT_URLS.helv;
-  if (n.includes('orbitron') || n.includes('cinzel') || n.includes('playfair') || n.includes('slab') || n.includes('georgia') || n.includes('times') || n.includes('serif')) return FONT_URLS.helv;
+  if (n.includes('orbitron') || n.includes('cinzel') || n.includes('playfair') || n.includes('slab') || n.includes('serif') || n.includes('baskerville') || n.includes('merriweather')) return FONT_URLS.helv;
   return FONT_URLS.droid;
 }
 function b64ToBuffer(b64) {
@@ -3353,60 +3393,42 @@ function customFontFromStorage() {
     return makeFontWrapper(opentype.parse(b64ToBuffer(b64)));
   } catch (e) { return null; }
 }
-async function loadFont(name) {
+async function loadFont(name, text) {
   if (String(name) === 'CustomFont') {
-    const cf = customFontFromStorage();
-    if (cf) return cf;
+    const custom = customFontFromStorage();
+    if (custom) return custom;
+    throw new Error('Özel font oturumda bulunamadı. Font dosyasını yeniden yükleyin.');
   }
-  // sistem fontları Google Fonts'tan yüklenemez; doğrudan yedek kullan
-  if (isSystemFont(name)) {
-    return new Promise((resolve, reject) => {
-      new FontLoader().load(fontUrlFor(name), f => {
-        const wrapped = {
-          data: f.data,
-          generateShapes: (text, size) => f.generateShapes(text, size),
+  if (!name) throw new Error('Yazı tipi seçilmedi.');
+  try {
+    return await loadOpentypeFont(name, text);
+  } catch (error) {
+    console.warn('Seçilen font yüklenemedi:', name, error);
+    const fallback = await new Promise((resolve, reject) => {
+      new FontLoader().load(fontUrlFor(name), loaded => {
+        resolve({
+          data: loaded.data,
+          generateShapes: (value, size) => loaded.generateShapes(value, size),
           advanceWidth: (ch, size) => {
-            const data = f.data || {};
-            const glyphs = data.glyphs || {};
-            const res = data.resolution || 1000;
-            const g = glyphs[ch] || glyphs[String(ch).toUpperCase()] || null;
-            return g ? (g.ha * size) / res : size * 0.5;
+            const glyphs = (loaded.data || {}).glyphs || {};
+            const resolution = (loaded.data || {}).resolution || 1000;
+            const glyph = glyphs[ch] || glyphs[String(ch).toUpperCase()] || null;
+            return glyph ? (glyph.ha * size) / resolution : size * 0.5;
           }
-        };
-        resolve(wrapped);
+        });
       }, undefined, reject);
     });
+    fallback._kraxFallback = true;
+    fallback._kraxFontError = error;
+    return fallback;
   }
-  // önce gerçek fontu (opentype) yüklemeyi dene
-  if (name && name !== 'CustomFont') {
-    try {
-      const w = await loadOpentypeFont(name);
-      return w;
-    } catch (e) {
-      console.warn('opentype font yüklenemedi, yedek kullanılıyor:', e);
-    }
-  }
-  // yedek: three.js font (droid/helv)
-  return new Promise((resolve, reject) => {
-    new FontLoader().load(fontUrlFor(name), f => {
-      const wrapped = {
-        data: f.data,
-        generateShapes: (text, size) => f.generateShapes(text, size),
-        advanceWidth: (ch, size) => {
-          const data = f.data || {};
-          const glyphs = data.glyphs || {};
-          const res = data.resolution || 1000;
-          const g = glyphs[ch] || glyphs[String(ch).toUpperCase()] || null;
-          return g ? (g.ha * size) / res : size * 0.5;
-        }
-      };
-      resolve(wrapped);
-    }, undefined, reject);
-  });
 }
 
-loadFont(P.font).then(f => {
+window._kraxFontLoadSequence = 0;
+window._kraxLastFont = P.font;
+loadFont(P.font, P.text).then(f => {
   font = f;
+  $('#fontInfo').textContent = f._kraxFallback ? 'Uyarı: ' + P.font + ' yüklenemedi; geçici yedek font gösteriliyor.' : 'Aktif 3B font: ' + P.font;
   _bedCam = !!P.bedOn;
   let svgRaw = null;
   try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (err) { svgRaw = null; }
