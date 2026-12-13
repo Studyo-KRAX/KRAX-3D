@@ -30,6 +30,15 @@ assert.match(html, /Özel: ' \+ privateCount \+ ' · Duyuru: ' \+ announcementCo
 assert.match(html, /chatSeen\[activeUser\.id \+ ':' \+ chatMode\]/);
 assert.match(html, /activeUser\.id \+ ':private'/);
 assert.match(html, /activeUser\.id \+ ':announcement'/);
+// User directory is searchable, responsive, and guarded in both UI and handlers.
+assert.match(html, /id="userSearch" type="search"/);
+assert.match(html, /id="userCount"/);
+assert.match(html, /toLocaleLowerCase\('tr-TR'\)/);
+assert.match(html, /function addOperator\(\)\s*\{\s*if \(!activeUser \|\| activeUser\.role !== 'Yönetici'\)/);
+assert.match(html, /function removeUser\(id\)\s*\{\s*if \(!activeUser \|\| activeUser\.role !== 'Yönetici'\)/);
+assert.match(html, /function updateUser\(i, key, val\)\s*\{\s*if \(!activeUser \|\| activeUser\.role !== 'Yönetici'\) return;/);
+assert.match(html, /Aramanızla eşleşen kullanıcı bulunamadı/);
+assert.match(html, /@media \(max-width: 767px\)[\s\S]*?\.user-row \{ grid-template-columns: 1fr 1fr;/);
 
 
 // Responsive card hierarchy and keyboard/touch accessibility stay in place.
