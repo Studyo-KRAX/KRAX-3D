@@ -3061,6 +3061,17 @@ function stepPlate(dir) {
 }
 window.addEventListener('message', e => {
   const d = e.data || {};
+  if (d.type === 'krax-glyph-select') {
+    const frame = $('glFrame');
+    const index = Number(d.index);
+    if (frame && e.source === frame.contentWindow && e.origin === window.location.origin && Number.isInteger(index) && index >= 0 && index < 24) {
+      const panel = $('glyphEditorPanel');
+      const button = $('btnGlyphEditor');
+      if (panel && panel.hidden) panel.hidden = false;
+      if (button) button.setAttribute('aria-expanded', 'true');
+      selectGlyph(index);
+    }
+  }
   if (d.type === 'krax-plates') {
     const n = Number(d.plates);
     if (Number.isFinite(n) && n > 0) _glPlates = n;
