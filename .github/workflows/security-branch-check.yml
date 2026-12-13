@@ -28,3 +28,5 @@ jobs:
         run: npm test
       - name: Build PWA
         run: npm run build
+      - name: Block unsafe production release
+        run: npm run security:release
