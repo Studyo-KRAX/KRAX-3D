@@ -134,3 +134,116 @@ Bu karar yalnız hedef giriş yöntemini belirler. Henüz Auth kullanıcıları 
 Kullanıcı, mevcut yönetici ve operatörlerin her birinin kendisine ait ve erişebildiği benzersiz bir e-posta adresi bulunduğunu teyit etti (2026-12-13). Bu, Auth geçişi için gerekli ön koşullardan birini karşılar; e-posta adresleri veya hesap sahipliği bu konuşmada paylaşılmadı ve tahmin edilmeyecek.
 
 **Henüz doğrulanmamış:** Bu e-posta adresleriyle Supabase Auth'ta önceden hesap bulunup bulunmadığı. Mevcut Supabase bağlantısında Auth kullanıcılarını listeleyen yönetim aracı görünmediğinden bu durum doğrulanmış sayılmıyor. Uygulama/SQL tarafında Auth kullanıcılarını doğrudan sorgulayarak gizli verileri açığa çıkarma yoluna gidilmeyecek; Supabase Dashboard Auth Users üzerinden yetkili proje yöneticisi bu kontrolü yapabilir.
+
+
+## 7. Güvenli hesap eşleştirme planı — taslak, canlı işlem yok
+
+### 7.1 Amaç ve sınırlar
+
+Amaç, mevcut KRAX kullanıcı kayıtlarını yeni Supabase Auth kimliklerine bağlarken mevcut kullanıcı kimliklerini, profilleri, sohbetleri, iş verilerini ve dosya yollarını değiştirmemektir.
+
+Bu plan:
+- Yalnızca `security/supabase-hardening` dalındaki belge niteliğindedir.
+- Canlı Auth kullanıcılarını listelemez/oluşturmaz; davet veya parola sıfırlama e-postası göndermez.
+- Veritabanı tablosu, Auth ayarı, rol, RLS, GRANT veya Storage ayarı değiştirmez.
+- E-posta adresleri, şifreler, OTP'ler, recovery token'ları veya kişisel kullanıcı listelerini Git deposuna yazmaz.
+- PIN'i parola olarak kullanmaz veya Auth'a kopyalamaz.
+
+Kullanıcının her yönetici/operatör için kendisine ait, erişebildiği benzersiz e-posta bulunduğu teyidi yalnızca e-posta uygunluğudur. Supabase Auth hesabının varlığı, doğrulanmış olması veya o eski KRAX kaydının sahibi olduğu henüz teyit edilmiş değildir. Kullanıcının "var gibi" yanıtı Auth Users envanteri için kesin doğrulama sayılmaz.
+
+### 7.2 Kaynak kayıtların belirlenmesi
+
+Her eski hesap için eşleme öncesinde ayrı bir kayıt kimliği belirlenir:
+- `krax_users.id`: mevcut UUID aynen korunur.
+- `user_profiles.user_id`: mevcut text değeri aynen korunur.
+- Yerel `KRAX_USERS` kimliği: yalnızca kaynak kayıtla kanıtlanabilen ilişki olarak tutulur.
+- `auth.users.id`: yalnızca Supabase Auth tarafından üretilen UUID; eski ID'lerin yerine yazılmaz.
+
+Bu kimlik alanları birbirine eşit varsayılmaz. Birden fazla eski kayıt aynı kişiye ait görünüyorsa otomatik birleştirme yapılmaz. Bir eski kaydın birden fazla olası Auth hesabıyla eşleşmesi halinde işlem beklemeye alınır.
+
+### 7.3 Eşleme kanıtı ve karar kuralları
+
+Bir eşleme ancak aşağıdaki koşulların tamamı sağlanırsa "onaylı" olabilir:
+
+1. Eski KRAX kaydı, uygulamadaki mevcut kullanıcı kimliği ve rolüyle ilişkilendirilebiliyor.
+2. Hesap sahibi, o KRAX kaydının kendisine ait olduğunu uygulama dışı güvenilir bir süreçle doğruluyor (ör. yetkili yönetici tarafından kayıtlı personel üzerinden teyit).
+3. E-posta adresi kullanıcı tarafından erişilebilir ve benzersiz olarak teyit edilmiş.
+4. Auth hesabı varsa, kullanıcı o Auth hesabına gerçekten giriş yapıp doğrulama adımını tamamlıyor. Yalnızca aynı e-posta metninin eşleşmesi yeterli değil.
+5. Auth UID, başarılı oturumdan Supabase tarafından alınmış `auth.uid()` kimliği olarak kaydediliyor; istemcinin gönderdiği UID kabul edilmiyor.
+6. Eski kayıt ile Auth UID arasında tekil ve çakışmasız ilişki kuruluyor; rol ayrı bir yetkili onayından geçiyor.
+
+**Asla otomatik eşleme nedeni olmayacaklar:** aynı e-posta metni, benzer ad/kullanıcı adı, yerel ID benzerliği, istemciden gelen rol, PIN bilgisi, kullanıcı tarafından değiştirilebilir `user_metadata` veya bir hesabın yalnızca Auth Users listesinde görünmesi.
+
+### 7.4 Auth Users ön kontrolü
+
+Yetkili proje yöneticisi Supabase Dashboard → Authentication → Users ekranında kontrol yapar. Chat'e veya Git deposuna e-posta listesi/ekran görüntüsü/UID dökümü aktarılması gerekmez. KRAX geçiş çalışma sayfasında yalnızca takma kayıt numarası ve durum tutulur.
+
+Her eski kullanıcı için aşağıdaki durumlardan biri işaretlenir:
+- `AUTH_EXISTS_VERIFIED`: eşleşen Auth hesabı var; kullanıcı giriş ve doğrulamayı başarıyla tamamladı.
+- `AUTH_EXISTS_UNVERIFIED`: Auth hesabı görünüyor fakat doğrulama/giriş kanıtı yok; eşleme yapılmaz.
+- `AUTH_NOT_FOUND`: Auth hesabı bulunamadı; henüz kullanıcı oluşturulmaz.
+- `EMAIL_CONFLICT`: e-posta tekrarlı, başka hesaba bağlı veya sahiplik belirsiz; manuel inceleme.
+- `LEGACY_RECORD_CONFLICT`: birden çok KRAX kaydı/kimlik adayı var; manuel inceleme.
+- `OWNER_UNCONFIRMED`: kayıt sahibinin kimliği doğrulanamadı; beklet.
+- `READY_FOR_MAPPING`: yukarıdaki kanıtlar tamamlandı; yalnızca test/eşleme taslağına alınabilir.
+- `MAPPED_TESTED`: izole test ortamında eşleme ve erişim testleri başarıyla tamamlandı.
+
+Dashboard kontrolünün sonucu yalnızca durum ve toplam sayılar olarak raporlanabilir; e-posta adresleri, şifreler veya erişim token'ları paylaşılmamalıdır.
+
+### 7.5 Önerilen eşleme veri modeli (henüz SQL değil)
+
+Canlı şema ve benzersizlik/foreign-key gereksinimleri doğrulandıktan sonra ayrı bir eşleme tablosu değerlendirilecektir. Taslak mantıksal alanlar:
+- `legacy_source`: sabit kaynak adı (ör. `krax_users` / `user_profiles`).
+- `legacy_user_id`: kaynak tablodaki mevcut ID; değiştirilmez.
+- `auth_user_id`: Auth UID; yalnızca sunucu tarafı doğrulama ile atanır.
+- `mapping_status`: yukarıdaki kontrollü durum değerlerinden biri.
+- `verified_at`, `verified_by`: doğrulama denetim izi.
+- `created_at`, `updated_at`: zaman damgaları.
+
+Güvenlik ilkeleri:
+- `auth_user_id` ve uygun kaynak kimlik kombinasyonu için benzersizlik kısıtları tasarlanmalı.
+- Kullanıcılar bu eşleme tablosuna doğrudan INSERT/UPDATE yapamamalı.
+- Eşleme yalnızca güvenilir sunucu tarafı akışından yazılmalı.
+- Rol/izinler bu eşleme tablosuna kullanıcı tarafından eklenen alanlardan türetilmemeli.
+- Bu modelin kesin SQL'i mevcut canlı şema, Postgres/Supabase sürümü, RLS ve yönetici onay akışı doğrulandıktan sonra hazırlanacak.
+
+### 7.6 Yeni Auth hesabı gereken kullanıcılar
+
+`AUTH_NOT_FOUND` durumunda:
+1. Eski kayıt ve hesap sahibi yetkili yönetici tarafından doğrulanır.
+2. E-posta adresi kullanıcıyla güvenli kanaldan teyit edilir.
+3. Davet/hesap oluşturma yöntemi, redirect URL ve e-posta teslimat ayarları önceden test edilir.
+4. Kullanıcı kendi e-posta bağlantısından parolasını belirler; parola Chat'e veya KRAX kayıtlarına alınmaz.
+5. İlk başarılı Auth oturumundan gelen UID eşleme adayı olarak alınır.
+6. Test ve onay tamamlanmadan eski kaydın erişim modeli değiştirilmez.
+
+Auth hesabı zaten varsa, mevcut parola bilinmiyorsa veya hesap başka amaçla kullanılıyorsa mevcut hesaba zorla bağlama yapılmaz; kullanıcı kontrollü giriş/hesap kurtarma süreci tamamlanana kadar bekletilir. Auth hesabı silinmez veya yeniden oluşturulmaz.
+
+### 7.7 Yönetici ve operatör yetkisi
+
+- İlk yönetici, mevcut admin satırının gerçek sahibi ve işletme sahibi/atanmış yetkili tarafından ayrıca doğrulanmadan belirlenmez.
+- Admin rolü yalnızca güvenilir sunucu tarafı yetki kaynağında atanır; kullanıcı kayıt formu, istemci state'i veya `user_metadata` ile verilemez.
+- Operatör rolü, doğrulanmış KRAX personel kaydı ve açık yönetici onayıyla atanır.
+- Eşleme ile rol atama iki ayrı karar ve denetim olayıdır.
+- Yönetici eşlemesi çözümlenene kadar yeni Auth hesabına varsayılan admin yetkisi verilmez.
+
+### 7.8 Veri koruma ve geri dönüş
+
+- Eşleme, eski kayıtların PK/FK değerlerini veya mesaj gönderen/alıcı alanlarını değiştirmez.
+- Sohbet ve Storage kayıtları eşleme tamamlanana kadar eski kimlikleriyle tutulur.
+- Geçiş boyunca eski-yeni kimlik ilişkisi yalnızca eklemeli biçimde tutulur; eski kolonları silme/yeniden yazma yoktur.
+- Testte eşleme hatalıysa yeni eşleme satırı devre dışı bırakılır veya test verisi geri alınır; eski kullanıcı kayıtları, Auth dışı veriler ve dosyalar silinmez.
+- Canlıda eşleme tablosu veya politika değişikliği gerekirse önce tam etki listesi, yedek/geri yükleme kanıtı, kesin SQL ve ters işlem taslağı gösterilir ve ayrıca açık onay alınır.
+- Geri dönüş sırasında public/anon CRUD politikaları yeniden açılarak güvenlik düşürülmez.
+
+### 7.9 Aşamalar ve çıkış kapıları
+
+1. **A — Envanter:** Dashboard Auth Users kontrolü; yalnız durum sınıflandırması. Çıkış: mevcut/eksik/doğrulanmamış hesap sayıları.
+2. **B — Legacy doğrulama:** KRAX kayıt kimlikleri ve personel sahipliği; çakışmalar beklemeye alınır. Çıkış: her eski kayıt için tekil kaynak kimlik.
+3. **C — İzole test:** test Supabase projesinde Auth oturumu, UID alma, eşleme ve rol sınırları. Canlı kullanıcı/veri kullanılmaz.
+4. **D — Uygulama hazırlığı:** Auth oturumu entegrasyonu ve geçiş uyumluluğu yalnız güvenlik dalında; canlı RLS/Storage değişikliği yok.
+5. **E — Canlı uygulama önerisi:** etkilenecek kayıt/policy/grant/setting listesi, kesin SQL, test ve rollback sunulur. Kullanıcı onayı olmadan uygulanmaz.
+6. **F — Kademeli geçiş:** kullanıcı bazlı davet/ilk giriş ve doğrulama; her kullanıcı tamamlanmadan eski erişim kaldırılmaz.
+7. **G — Sonlandırma:** tüm hesaplar ve veri erişimleri test edildikten sonra eski PIN akışı ve açık erişimler ayrı onaylı adımlarla kapatılır.
+
+**Mevcut durum:** Aşama A henüz kesinleştirilmedi. Kullanıcının "var gibi" yanıtı nedeniyle Auth hesabı varlığı/doğrulaması belirsizdir. Bu belge bir plan taslağıdır; herhangi bir Auth hesabı, eşleme kaydı, rol veya canlı ayar değiştirilmemiştir.
