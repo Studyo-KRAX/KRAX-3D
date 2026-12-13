@@ -13,8 +13,9 @@ const [html, sw, schema, atelier, preflight, plan] = await Promise.all([
 // The old in-app SQL installer must not be available to copy or execute.
 assert.equal(html.includes('SUPA_SCHEMA_SQL'), false, 'legacy embedded SQL template must be removed');
 assert.match(html, /Şema Kurulumu Geçici Kapalı/, 'legacy installer UI must be visibly disabled');
-assert.doesNotMatch(html, /^\s*DROP\s+TABLE\b/im, 'application source must not contain executable DROP TABLE');
-assert.doesNotMatch(html, /^\s*TRUNCATE\b/im, 'application source must not contain executable TRUNCATE');
+const executableAppSource = html.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+assert.doesNotMatch(executableAppSource, /^\s*DROP\s+TABLE\b/im, 'application source must not contain executable DROP TABLE');
+assert.doesNotMatch(executableAppSource, /^\s*TRUNCATE\b/im, 'application source must not contain executable TRUNCATE');
 
 // Legacy setup scripts are intentionally inert until a schema-specific migration is reviewed.
 for (const [name, source] of [['schema.sql', schema], ['atolye-setup.sql', atelier]]) {
