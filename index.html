@@ -1050,6 +1050,77 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
   .stage-toolbar .tool-sep { display: none; }
 }
 
+
+/* KRAX 3D — kart hiyerarşisi ve çalışma alanı düzeni */
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 22px 2px 11px;
+  padding: 0 0 0 10px;
+  min-height: 22px;
+  border-left: 3px solid var(--kx-amber-a, var(--cyan));
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .9px;
+}
+.group-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-left: 4px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+.tab-panel > .card,
+.tab-panel .tablet-split > .card {
+  min-width: 0;
+}
+.card {
+  border-radius: 16px;
+  padding: 15px;
+  margin-bottom: 12px;
+}
+.card-head {
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+}
+.card-title {
+  min-width: 0;
+  line-height: 1.35;
+  font-size: 12.5px;
+}
+.card-hint {
+  line-height: 1.4;
+  text-align: right;
+}
+.grid-2, .grid-3, .tablet-split { min-width: 0; }
+.grid-2 > *, .grid-3 > *, .tablet-split > * { min-width: 0; }
+body.light .group-title { color: #172033; }
+body.light .group-title::after { background: linear-gradient(90deg, rgba(15,23,42,.16), transparent); }
+body.light .card-head { border-bottom-color: rgba(15,23,42,.12); }
+@media (max-width: 767px) {
+  .card { padding: 13px; margin-bottom: 10px; border-radius: 15px; }
+  .card-head { align-items: flex-start; }
+  .card-title { font-size: 12px; }
+  .card-hint { max-width: 42%; font-size: 10px; }
+  .group-title { margin-top: 18px; margin-bottom: 9px; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  body:not(.light) .card { -webkit-backdrop-filter: blur(8px) saturate(130%); backdrop-filter: blur(8px) saturate(130%); }
+}
+@media (max-width: 360px) {
+  .card { padding: 11px; }
+  .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .card-hint { max-width: 38%; }
+}
+@media (min-width: 1101px) {
+  .tab-panel { max-width: 100%; }
+  .tab-panel .tablet-split { gap: 16px; }
+  .card { padding: 17px; }
+}
+
 </style>
 </head>
 <body>
