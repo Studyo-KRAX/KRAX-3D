@@ -158,17 +158,24 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Spaces are displayed but cannot be selected; adjust the following glyph's X position to control spacing.
 - SVG/vector-logo mode deliberately disables glyph transforms because those sources are paths, not text glyph sequences; their existing geometry is preserved.
 - The Three.js text segmentation stores a source character index on every shape. Multiple contours belonging to one glyph share the same index; spaces still advance the character index.
-- The 3D body's per-letter colour lookup uses the source character index, preventing multi-contour glyphs (including dotted/Turkish characters) from shifting later colours.
+- Per-letter body, face and LED colour controls are available in the glyph editor. Colour arrays are stored with the project state and sent to the 3D model; multi-contour glyphs (including dotted/Turkish characters) share the correct source-character colour.
 
 ### Phase D — shared geometry integration (code-level integration implemented; manufacturing QA pending)
 - The 2D raster mask now draws transformed glyphs independently. Existing geometry measurement and raster-based production planning consume that same mask.
 - The Three.js viewer applies matching per-glyph transforms to text shapes and rebuilds on live parameter updates from the parent app.
+- Face meshes receive per-glyph materials; LED modules/COB/neon segments split at glyph bounds when per-letter LED overrides are used. Global LED mode remains unchanged when no overrides exist.
 - Existing global text mode remains unchanged when all glyph transforms are at their defaults.
-- Automated regression fixtures cover multi-contour Turkish glyph indexing, per-letter colour mapping, 2D mask drawing, 3D transform coordinates and inline-script syntax.
+- Automated regression fixtures cover multi-contour Turkish glyph indexing, body/face/LED colour mapping, 2D mask drawing, 3D transform coordinates and inline-script syntax.
 - Actual STL/DXF/G-code/3MF output comparisons, manifold/fit checks and visual QA remain open; do not treat those manufacturing outputs as validated yet.
 
 ### Verification status
-- GitHub Actions run 49129071698 completed successfully: lettering regression checks and PWA build passed.
-- A Vercel preview was generated for the integration branch, but Vercel Authentication protects it. Read-only browser QA could not access the app; deployment protection was not disabled.
+- GitHub Actions run 49129840585 completed successfully: lettering regression checks and PWA build passed.
+- A Vercel preview is READY at https://krax-3d-br398zg0p-krax2.vercel.app for commit 046b5b8a4425425d74c947ee804444419d98e1e2. Vercel Authentication protects it; read-only browser QA could not access the app, and deployment protection was not disabled.
 - The working base feature/ui-ux-refresh is 19 commits ahead of ana and the integration branch inherits that base. Before any future merge, review and isolate unrelated base-branch changes; no merge or production deployment is authorized.
 - Before a release candidate, increment APP_VERSION and the matching service-worker cache version together, then test offline/cache upgrade behaviour.
+
+### Remaining lettering work before production acceptance
+- Direct click-to-select/highlight a glyph in the 3D viewport is not implemented yet; selection currently uses the glyph chips in the inspector.
+- Per-letter depth, wall thickness, face thickness, construction profile, and independent part/export controls remain global. These require a per-glyph manufacturing model rather than just a preview transform.
+- SVG/vector node editing is still separate from text glyph editing; the new transform panel is intentionally disabled for vector sources.
+- Validate the generated LED segmentation and all physical outputs with actual browser QA and sample production files before accepting the feature for manufacturing.
