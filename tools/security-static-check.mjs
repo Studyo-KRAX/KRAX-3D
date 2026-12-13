@@ -32,6 +32,13 @@ assert.match(html, /activeUser\.id \+ ':private'/);
 assert.match(html, /activeUser\.id \+ ':announcement'/);
 
 
+// Responsive card hierarchy and keyboard/touch accessibility stay in place.
+assert.match(html, /KRAX 3D — kartlar, alan grupları ve erişilebilir form kontrolleri/);
+assert.match(html, /\.tab-panel \.card:focus-within/);
+assert.match(html, /:where\(button, a, input, select, textarea, \[tabindex\]\):focus-visible/);
+assert.match(html, /prefers-reduced-motion: reduce/);
+assert.match(html, /@media \(max-width: 767px\)[\s\S]*?\.card-hint \{ text-align: left/);
+
 // Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
 assert.match(gl, /ensureWoff2Decoder/);
 assert.match(gl, /0x77[\s\S]*0x4f[\s\S]*0x46[\s\S]*0x32/);
