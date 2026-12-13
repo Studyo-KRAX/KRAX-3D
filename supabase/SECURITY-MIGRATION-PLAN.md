@@ -267,3 +267,36 @@ Bir sonraki güvenli teknik teslimat:
 4. Ancak bundan sonra sohbet, duyuru, bildirim ve Storage signed URL geçişini entegre test etmek.
 
 **Yayın kararı:** Bu aşamada production yayını yapılmayacaktır. Mevcut uygulama hâlâ PIN/anon tabanlı güven sınırına sahip olduğundan, test ortamı ve uçtan uca Auth/RLS testleri tamamlanmadan canlıya geçiş güvenli değildir.
+
+
+## 15. Test ortamı ve güncel Supabase doğrulaması — 2026-12-13
+
+### 15.1 Test ortamı durumu
+- Bağlı hesapta yalnızca mevcut proje `ryfbttqqdtvvsljrhqfy` bulundu; bu proje canlı üretim projesidir.
+- Mevcut projede Supabase development branch listesi boş döndü.
+- Ayrı test projesi veya branch'i mevcut değil.
+- Supabase branch oluşturma ek saatlik compute/usage ücreti doğurabilir. Kullanıcı organizasyonu seçip gösterilen fiyatı onaylamadan branch/proje oluşturulmayacak.
+- Bu nedenle canlı projede Auth kullanıcısı oluşturma, test verisi ekleme veya RLS/Storage denemesi yapılmadı.
+
+### 15.2 Şema tipleri ile doğrulanan mevcut kolonlar
+Üretilen `public` TypeScript tipleri şu tabloları ve kolonları doğruladı:
+- `krax_users`: `id` (uuid), `email`, `full_name`, `role`, `user_settings`, `username`, `created_at`.
+- `user_profiles`: `user_id` (text), `email`, `full_name`, `role`, `settings`, `avatar_url`, `updated_at`.
+- `krax_chat` ve `operator_messages`: `id`, `from_user`, `to_user`, `text`, `at`, `file_url`, `file_name`, `file_type`.
+- Üretilen tiplerde bu tablolar için FK ilişkisi bildirilmedi. Bu nedenle `krax_users.id`, `user_profiles.user_id` ve Auth UID arasında otomatik eşleme varsayımı yapılamaz.
+
+### 15.3 Güncel kontrol sonucu
+- Supabase `get_issues` security kontrolü `complete` döndü ve issue listesi boştu. Bu, daha önce salt okunur envanterde gözlenen açık RLS/GRANT politikalarını ortadan kaldırmaz; farklı kontroller farklı kapsamları kapsar.
+- Branch listesi boş; test dalı yok.
+- Tip üretimi başarılı; canlı veriye veya şemaya yazma yapılmadı.
+
+### 15.4 Güvenli devam koşulu
+Bir sonraki gerçek uygulama adımı, izole Supabase test branch'i üzerinde:
+1. Eski kayıtları değiştirmeyen Auth UID eşleme tablosu ve yalnız sunucu tarafından doldurulabilen eşleme işlemi,
+2. `app_metadata` veya güvenilir DB membership kaynağına dayalı yönetici/atölye yetkisi,
+3. Özel mesaj, atölye sohbeti, duyuru alıcıları/okundu bilgisi ve bildirim tabloları,
+4. Private Storage ve kısa ömürlü signed URL politikaları,
+5. Anonim, operatör, yönetici ve farklı atölye erişim testleri
+şeklinde yürütülecek.
+
+Bu önkoşullar olmadan giriş formunu PIN'den e-posta/şifreye geçirip mevcut bulut işlemlerini açık bırakmak sahte güvenlik olur; bu nedenle Auth değişikliği henüz üretim uygulama koduna bağlanmadı.
