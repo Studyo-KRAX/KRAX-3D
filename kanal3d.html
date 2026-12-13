@@ -3426,7 +3426,9 @@ async function loadFont(name, text) {
 
 window._kraxFontLoadSequence = 0;
 window._kraxLastFont = P.font;
+const initialFontRequestId = window._kraxFontLoadSequence;
 loadFont(P.font, P.text).then(f => {
+  if (initialFontRequestId !== window._kraxFontLoadSequence) return;
   font = f;
   $('#fontInfo').textContent = f._kraxFallback ? 'Uyarı: ' + P.font + ' yüklenemedi; geçici yedek font gösteriliyor.' : 'Aktif 3B font: ' + P.font;
   _bedCam = !!P.bedOn;
