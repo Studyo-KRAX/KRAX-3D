@@ -800,7 +800,17 @@ body.light .quote-paper { border: 1px solid var(--border); }
 .chat-msg .meta { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
 .chat-msg .file { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
 .chat-msg img.thumb { max-width: 160px; max-height: 120px; border-radius: 8px; display: block; margin-top: 4px; }
-.user-row { display: grid; grid-template-columns: 1.2fr 1fr .8fr auto; gap: 6px; align-items: end; margin-top: 6px; }
+.user-row { display: grid; grid-template-columns: 1.2fr 1fr .8fr auto; gap: 6px; align-items: end; margin-top: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
+.user-directory-tools { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+.user-directory-tools input { flex: 1; min-width: 0; }
+.user-row .field { min-width: 0; }
+.user-row input:disabled { opacity: .72; cursor: not-allowed; }
+@media (max-width: 767px) {
+  .user-directory-tools { align-items: stretch; flex-direction: column; gap: 4px; }
+  .user-row { grid-template-columns: 1fr 1fr; }
+  .user-row .field:first-child, .user-row .field:nth-child(2) { grid-column: 1 / -1; }
+  .user-row button { min-height: 42px; }
+}
 
 /* ===== Endüstriyel CAD / üretim stüdyosu görünüm katmanı (CSS only) =====
    Not: JS fonksiyonları, HTML id/class, 3D motoru ve Supabase bağlantısına dokunulmaz.
@@ -2738,6 +2748,10 @@ body.light .card-head { border-bottom-color: rgba(15,23,42,.12); }
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div style="font-size:12px;font-weight:800;">Kayıtlı Kullanıcılar</div>
           <button type="button" class="icon-btn" onclick="addOperator()">+ Operatör Ekle</button>
+        </div>
+        <div class="user-directory-tools">
+          <input id="userSearch" type="search" aria-label="Kullanıcı ara" placeholder="İsim veya e-posta ara…" oninput="renderUserList()">
+          <span id="userCount" class="card-hint" aria-live="polite"></span>
         </div>
         <div id="userList" style="margin-top:8px;"></div>
       </div>
@@ -9017,14 +9031,19 @@ function renderUserList() {
   const box = $('userList');
   if (!box) return;
   const admin = !!(activeUser && activeUser.role === 'Yönetici');
-  box.innerHTML = KRAX_USERS.map((u, i) => `
+  const query = String(($('userSearch') || {}).value || '').trim().toLocaleLowerCase('tr-TR');
+  const filtered = KRAX_USERS.map((u, i) => ({ u, i })).filter(({u}) =>
+    !query || (String(u.name || '') + ' ' + String(u.email || '') + ' ' + String(u.role || '')).toLocaleLowerCase('tr-TR').includes(query));
+  const count = $('userCount');
+  if (count) count.textContent = query ? filtered.length + ' / ' + KRAX_USERS.length + ' kullanıcı' : KRAX_USERS.length + ' kullanıcı';
+  box.innerHTML = filtered.length ? filtered.map(({u, i}) => `
     <div class="user-row">
-      <div class="field"><label>Ad</label><input type="text" value="${esc(u.name)}" oninput="updateUser(${i},'name',this.value)"></div>
-      <div class="field"><label>E-posta</label><input type="email" value="${esc(u.email || '')}" placeholder="ornek@firma.com" oninput="updateUser(${i},'email',this.value)"></div>
-      <div class="field"><label>Şifre / PIN</label><input type="password" class="pin-input" maxlength="8" value="${esc(u.pin)}" oninput="updateUser(${i},'pin',this.value)"></div>
-      <button type="button" class="icon-btn" ${u.id === 'admin' ? 'disabled' : `onclick="removeUser('${u.id}')"`} style="margin-bottom:2px;">${u.id === 'admin' ? 'Yönetici' : 'Sil'}</button>
-      ${admin ? `<button type="button" class="icon-btn" data-admin-only onclick="adminResetPin('${u.id}')" style="margin-bottom:2px;">Şifre Sıfırla</button>` : ''}
-    </div>`).join('');
+      <div class="field"><label>Ad</label><input type="text" value="${esc(u.name)}" ${admin ? '' : 'disabled'} oninput="updateUser(${i},'name',this.value)"></div>
+      <div class="field"><label>E-posta</label><input type="email" value="${esc(u.email || '')}" placeholder="ornek@firma.com" ${admin ? '' : 'disabled'} oninput="updateUser(${i},'email',this.value)"></div>
+      <div class="field"><label>Şifre / PIN</label><input type="password" class="pin-input" maxlength="8" value="${esc(u.pin)}" ${admin ? '' : 'disabled'} oninput="updateUser(${i},'pin',this.value)"></div>
+      <button type="button" class="icon-btn" ${!admin || u.id === 'admin' ? 'disabled' : `onclick="removeUser('${esc(u.id)}')"`} style="margin-bottom:2px;">${u.id === 'admin' ? 'Yönetici' : 'Sil'}</button>
+      ${admin ? `<button type="button" class="icon-btn" data-admin-only onclick="adminResetPin('${esc(u.id)}')" style="margin-bottom:2px;">Şifre Sıfırla</button>` : ''}
+    </div>`).join('') : '<div class="card-hint">Aramanızla eşleşen kullanıcı bulunamadı.</div>';
   renderLoginOptions();
 }
 
@@ -9045,6 +9064,7 @@ function adminResetPin(id) {
 }
 
 function updateUser(i, key, val) {
+  if (!activeUser || activeUser.role !== 'Yönetici') return;
   if (!KRAX_USERS[i]) return;
   KRAX_USERS[i][key] = key === 'pin' ? String(val).trim() : val;
   try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
@@ -9054,6 +9074,7 @@ function updateUser(i, key, val) {
 }
 
 function addOperator() {
+  if (!activeUser || activeUser.role !== 'Yönetici') { alert('Kullanıcı eklemek yalnızca yöneticiye açıktır.'); return; }
   const id = 'op' + Date.now().toString(36);
   KRAX_USERS.push({ id, name: 'Operatör ' + (KRAX_USERS.length), role: 'Operatör', pin: '0000', email: '' });
   saveUsers();
@@ -9062,6 +9083,7 @@ function addOperator() {
 }
 
 function removeUser(id) {
+  if (!activeUser || activeUser.role !== 'Yönetici') { alert('Kullanıcı silmek yalnızca yöneticiye açıktır.'); return; }
   if (id === 'admin') return;
   if (!confirm('Bu kullanıcı silinsin mi?')) return;
   KRAX_USERS = KRAX_USERS.filter(u => u.id !== id);
