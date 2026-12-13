@@ -9,6 +9,7 @@
     "start": "node tools/serve.mjs",
     "dev": "node tools/serve.mjs",
     "test": "node tools/security-static-check.mjs",
+    "security:release": "node tools/security-release-gate.mjs",
     "docker:build": "docker build -t krax-3d .",
     "docker:run": "docker run --rm -p 8080:80 krax-3d"
   },
