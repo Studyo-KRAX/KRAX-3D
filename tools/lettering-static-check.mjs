@@ -123,6 +123,10 @@ assert.match(html, /scroll-snap-type:\s*x proximity/, 'touch tool strips should 
 assert.match(html, /aria-label="Harf \$\{i \+ 1\}:/, 'per-letter colour inputs need unique accessible labels');
 assert.match(html, /id="inpGlyphTransforms"/, 'per-letter transforms must be stored in the project snapshot');
 assert.match(html, /function updateGlyphTransform/, 'per-letter transform controls must be wired');
+assert.match(html, /function handleGlyphChipKey\(event, index\)/, 'glyph chips must support keyboard navigation');
+assert.match(html, /event\.key === 'ArrowRight'[\s\S]*?event\.key === 'Home'[\s\S]*?event\.key === 'End'/, 'glyph navigation must support arrows, Home and End');
+assert.match(html, /tabindex="\\${i === selectedGlyphIndex \? '0' : '-1'}"/, 'only the active glyph chip should be in the tab order');
+
 assert.match(html, /glyphs: JSON\.stringify\(d\.glyphTransforms/, 'per-letter transforms must reach the 3D iframe');
 assert.match(html, /function rasterizeText\(d\)/, 'production raster geometry must share the design transform state');
 assert.match(viewer, /if \(p\.glyphs !== undefined\)/, '3D updates must accept live per-letter transform changes');
