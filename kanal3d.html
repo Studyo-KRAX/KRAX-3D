@@ -654,6 +654,7 @@ const P = {
   glyphTransforms: (() => { try { const v = JSON.parse(q.get('glyphs') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   faceColor: q.get('faceC') || '#f4f6fa',
   faceList: (() => { try { const v = JSON.parse(q.get('faceList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
+  ledList: (() => { try { const v = JSON.parse(q.get('ledList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   ledColor: q.get('led') || '#ff8a3d',
   bodyLayers: Math.max(1, Math.min(10, qNum('bodyLayers', 2))),
   band1: q.get('band1') || q.get('body') || '#c9a227',
@@ -1427,37 +1428,59 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
     });
   }
 
-  /* LED sistemi: modül = noktalar, COB = ince şerit, neon = kalın boru */
+  /* LED sistemi: modül = noktalar, COB = ince şerit, neon = kalın boru.
+     Harf bazlı renk seçildiyse LED şeritleri glyph sınırlarına göre ayrılır. */
   if (P.ledType && P.ledType !== 'none') {
     const watt = Math.max(0.24, Math.min(3, P.ledWatt || 1.2));
     LED_MAT.emissiveIntensity = 0.45 + watt * 0.35;
     const zLed = depthMm + 0.25;
     const yList = ciT.strips === 2 ? [5, h * 0.55] : [5];
-    for (const yLed of yList) {
-    if (P.ledType === 'module') {
-      const step = Math.max(4, P.ledSpacing || 12);
-      const n = Math.max(2, Math.round(w / step));
-      for (let i = 0; i < n; i++) {
-        const x = -w * 0.45 + (i / (n - 1 || 1)) * (w * 0.9);
-        const d = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 10), LED_MAT);
-        d.position.set(x, yLed, zLed);
-        d.castShadow = false;
-        extras.led.add(d);
-      }
-    } else {
-      const thick = P.ledType === 'neon' ? 4.0 : 1.6;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, thick, thick), LED_MAT);
-      bar.position.set(0, yLed, zLed);
-      bar.castShadow = false;
-      extras.led.add(bar);
-      if (P.ledType === 'neon') {
-        const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, w * 0.92, 16), LED_MAT);
-        tube.rotation.z = Math.PI / 2;
-        tube.position.set(0, yLed + 7, zLed + 0.3);
-        tube.castShadow = false;
-        extras.led.add(tube);
-      }
+    const glyphBounds = new Map();
+    if (Array.isArray(P.ledList) && P.ledList.some(col => col && col !== P.ledColor)) {
+      items.forEach(item => {
+        if (!Number.isInteger(item.charIndex)) return;
+        if (!glyphBounds.has(item.charIndex)) glyphBounds.set(item.charIndex, { minX: Infinity, maxX: -Infinity });
+        const b = glyphBounds.get(item.charIndex);
+        item.shape.getPoints(24).forEach(p => { const x = p.x + item.dx; b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x); });
+        item.shape.holes.forEach(path => path.getPoints(24).forEach(p => { const x = p.x + item.dx; b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x); }));
+      });
     }
+    const ledSegments = glyphBounds.size
+      ? [...glyphBounds.entries()].map(([index, b]) => ({
+          index,
+          width: Math.max(4, (b.maxX - b.minX) * scaleUM * root.scale.x),
+          center: ((b.minX + b.maxX) * 0.5 - box.minX) * scaleUM * root.scale.x - modelW * 0.5
+        }))
+      : [{ index: -1, width: w * 0.9, center: 0 }];
+    for (const seg of ledSegments) {
+      const colour = seg.index >= 0 ? (P.ledList[seg.index] || P.ledColor) : P.ledColor;
+      const mat = colour === P.ledColor ? LED_MAT : (() => { const m = LED_MAT.clone(); m.color.set(colour); m.emissive.set(colour); return m; })();
+      for (const yLed of yList) {
+        if (P.ledType === 'module') {
+          const step = Math.max(4, P.ledSpacing || 12);
+          const n = Math.max(2, Math.round(seg.width / step));
+          for (let i = 0; i < n; i++) {
+            const x = seg.center - seg.width * 0.45 + (i / (n - 1 || 1)) * (seg.width * 0.9);
+            const d = new THREE.Mesh(new THREE.SphereGeometry(3.2, 10, 10), mat);
+            d.position.set(x, yLed, zLed);
+            d.castShadow = false;
+            extras.led.add(d);
+          }
+        } else {
+          const thick = P.ledType === 'neon' ? 4.0 : 1.6;
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(seg.width, thick, thick), mat);
+          bar.position.set(seg.center, yLed, zLed);
+          bar.castShadow = false;
+          extras.led.add(bar);
+          if (P.ledType === 'neon') {
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, seg.width * 1.02, 16), mat);
+            tube.rotation.z = Math.PI / 2;
+            tube.position.set(seg.center, yLed + 7, zLed + 0.3);
+            tube.castShadow = false;
+            extras.led.add(tube);
+          }
+        }
+      }
     }
   }
 
@@ -2419,6 +2442,10 @@ function applyKraxParams(p) {
   if (p.bodyMode !== undefined) P.bodyMode = p.bodyMode;
   if (p.body2 !== undefined) P.bodyColor2 = p.body2;
   if (p.bodyList !== undefined) P.bodyList = String(p.bodyList || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (p.ledList !== undefined) {
+    try { const parsed = Array.isArray(p.ledList) ? p.ledList : JSON.parse(String(p.ledList || '[]')); P.ledList = Array.isArray(parsed) ? parsed.slice(0, 24) : []; }
+    catch (e) { P.ledList = []; }
+  }
   if (p.faceList !== undefined) {
     try { const parsed = Array.isArray(p.faceList) ? p.faceList : JSON.parse(String(p.faceList || '[]')); P.faceList = Array.isArray(parsed) ? parsed.slice(0, 24) : []; }
     catch (e) { P.faceList = []; }
