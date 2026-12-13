@@ -183,3 +183,19 @@ Bucket'ları hemen private yapmak eski public URL kullanan istemcileri ve dosya 
 7. **Test ve onay:** Anon erişim reddi, kullanıcılar arası izolasyon, rol yükseltme engeli, dosya erişimi ve eski/yeni PWA uyumluluğu test edilmeli. Canlı SQL taslağı, değişecek policy/grant listesi, geri dönüş planı kullanıcıya gösterilmeden uygulanmamalı.
 
 **Onay sınırı:** Kullanıcının bu aşamadaki onayı salt okunur envanterin alınmasına ilişkindir. Canlı veritabanında policy/GRANT/Storage/şema değişikliği için ayrıca, uygulanacak kesin SQL ve etkileri gösterildikten sonra açık onay gereklidir.
+
+
+## 11. Kaynak kod incelemesi — kimlik ve veri akışı
+
+Ayrıntılı kaynak kod bulguları `supabase/SECURITY-AUTH-TRANSITION.md` dosyasına eklendi. Öne çıkan doğrulanmış noktalar:
+
+- Giriş `doLogin()` içinde istemci tarafında PIN karşılaştırması; aktif kullanıcı `localStorage` içindeki `krax-active-user-v1` kaydından seçiliyor. Supabase Auth oturumu ile doğrulanmıyor.
+- Varsayılan yönetici PIN'i `1453` kaynak kodunda mevcut; kullanıcı PIN'leri yerel kullanıcı listesinde tutuluyor ve `user_profiles.settings.pin` alanına senkronize ediliyor.
+- `atolyeSupaFetch()` isteklerinde Authorization Bearer değeri gerçek kullanıcı access token'ı değil, publishable/anon anahtarı.
+- `krax_chat` ve `operator_messages` gönderen/alıcı kimlikleri istemciden geliyor. Sohbet ekleri iki public Storage bucket'ına public URL ile kaydediliyor.
+- Uygulama `krax_jobs` tablosunu kullanmaya çalışıyor ancak canlı ön kontrolde bu tablo bulunmadı.
+- Kullanıcı kimlikleri `krax_users.id`, `user_profiles.user_id` ve yerel ID'ler arasında otomatik Auth UID eşlemesi yapmak güvenli değil.
+
+Bu nedenle sonraki kod aşaması PIN'leri doğrudan Auth parolası gibi taşımayacak. Mevcut kayıtlar ve dosya yolları korunarak Auth UID eşlemesi, sunucu kontrollü rol kaynağı, sohbet tarafları ve Storage sahipliği tasarlanacak. Bu doğrulamalar tamamlanmadan kesin RLS SQL'i veya Storage policy'si yazılmayacak.
+
+**Canlı sistem durumu değişmedi:** Bu kaynak kod incelemesi herhangi bir canlı Supabase işlemi yapmadı. SQL/GRANT/Storage değişiklikleri için kesin taslak ve geri alma planı ayrıca sunulacak.
