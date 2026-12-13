@@ -751,6 +751,25 @@ body.light .tool-btn.xray { color: #0284c7; border-color: #38bdf8; background: #
   .stage-toolbar .tool-btn .tool-lbl { font-size: 8px; }
 }
 
+/* --- v104: müşteri sunum modu --- */
+body.present-mode { overflow: hidden !important; }
+body.present-mode .topbar,
+body.present-mode .bottom-nav,
+body.present-mode .main-wrap,
+body.present-mode .stage-dock { display: none !important; }
+body.present-mode .stage-box.full { top: 0; height: 100vh !important; height: 100dvh !important; border-radius: 0; }
+body.present-mode .preview-card .card-head,
+body.present-mode .stage-toolbar,
+body.present-mode .stage-exit { display: none !important; }
+#presentBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10001; display: none; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(8,13,22,.92); border-top: 1px solid rgba(0,229,255,.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body.present-mode #presentBar { display: flex; }
+#presentBar .pb-brand { font-weight: 900; font-size: 13px; letter-spacing: .6px; color: var(--cyan); white-space: nowrap; }
+#presentBar .pb-brand span { color: var(--text); }
+#presentBar .pb-info { flex: 1; min-width: 0; font-size: 11px; color: var(--muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#presentBar .pb-actions { display: flex; gap: 6px; }
+#presentBar button { border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+#presentBar button.on { border-color: rgba(0,229,255,.6); background: rgba(0,229,255,.16); color: #fff; }
+
 /* --- v2.0.0 eklemeleri --- */
 .brand-logo img { height: 100%; width: auto; object-fit: contain; display: block; }
 body.vitrin-mode .bottom-nav,
@@ -1006,7 +1025,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.20.31</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.20.32</span>
   </div>
 </header>
 
@@ -1837,6 +1856,16 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
       <div class="card-hint" style="margin-top:6px;">Arka kamera açılır, harf şeffaf sahnede cephenin önüne oturur. Tek parmakla taşı, iki parmakla büyüt ve döndür. Kamera izni yoksa galeriden dükkan fotoğrafı seçilir.</div>
       <button type="button" class="btn btn-secondary" onclick="openArFacade(true)" style="width:100%;margin-top:6px;">Galeri Fotoğrafı Üzerine Yerleştir</button>
     </div>
+
+    <!-- KART 6: Müşteri Önizleme Linki (URL State) -->
+    <div class="card" id="shareDesignCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">6</span> Müşteri Önizleme Linki</div>
+        <span class="card-hint">Sunucusuz · URL</span>
+      </div>
+      <button type="button" class="btn btn-purple" onclick="kxCopyDesignLink()" style="width:100%;">Müşteri Önizleme Linkini Kopyala</button>
+      <div id="designLinkHint" class="card-hint" style="margin-top:6px;">Metin, font, ölçü, renkler ve LED ayarları linke kodlanır. Müşteri linki açınca yalnız 360° döndürme ve gece/gündüz LED düğmeleri görünür.</div>
+    </div>
   </section>
 
   <!-- =======================================================================
@@ -1880,6 +1909,46 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
         </div>
       </div>
       <div id="priceReminder" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- KART: Kurumsal Müşteri Teklif Ayarları (v104) -->
+    <div class="card" id="quoteSettingsCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">₺</span> Müşteri Teklif Ayarları</div>
+        <span class="card-hint">PDF · Kâr · KDV</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Firma Adı</label>
+          <input type="text" id="inpQuoteFirm" value="KRAX 3D Studio">
+        </div>
+        <div class="field">
+          <label>Firma Telefonu</label>
+          <input type="tel" id="inpQuotePhone" placeholder="+90 5XX XXX XX XX">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Müşteri Adı</label>
+          <input type="text" id="inpQuoteClient" placeholder="Örn. Örnek Mağaza A.Ş.">
+        </div>
+        <div class="field">
+          <label>Kâr Marjı (%)</label>
+          <input type="number" id="inpQuoteMargin" inputmode="decimal" min="0" max="400" value="35">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>KDV (%)</label>
+          <input type="number" id="inpQuoteVat" inputmode="decimal" min="0" max="30" value="20">
+        </div>
+        <div class="field">
+          <label>Belge İçeriği</label>
+          <div class="card-hint" style="padding-top:8px;">Ham maliyet gizlenir; yalnız müşteri fiyatı yazılır.</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="kxExportCorporateQuote()" style="width:100%;margin-top:6px;">Müşteri Teklif PDF'i İndir</button>
+      <div id="quotePdfInfo" class="alert-box ok" style="display:none;margin-top:8px;"></div>
     </div>
 
     <!-- KART 1b: Hibrit Üretim & Plaka Fire -->
@@ -2567,8 +2636,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.31';
-const SW_CACHE = 'krax-3d-v103';
+const APP_VERSION = '2.20.32';
+const SW_CACHE = 'krax-3d-v104';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2602,6 +2671,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.20.32 — Maliyet sekmesine Kurumsal Müşteri Teklif PDF paneli geldi: firma adı, telefon, müşteri adı, kâr marjı ve KDV ayarları girilir; jsPDF ile A4 teklif üretilir. Belgede 3B sahnenin anlık görüntüsü, yazı/ölçü/renk/LED ve güç teknik özeti ile birim fiyat, toplam, KDV ve genel toplam yer alır; ham filament ve LED maliyeti gizlenir. Üretim sekmesine Müşteri Önizleme Linki geldi: tasarım metin, font, ölçü, renkler ve LED ayarlarıyla birlikte sıkıştırılmış Base64 olarak ?design= parametresine yazılır. Müşteri linki açınca menüler kapalı sunum modu açılır; 360 derece döndürme ve gece/gündüz LED düğmeleri kalır.',
   '2.20.31 — Üretim sekmesine 1:1 ölçekli bölünmüş montaj şablonu (PDF tiling) ve AR / kamera cephe önizleme geldi. Şablon, harf dış konturunu, vida/dübel delik merkezlerini ve kablo geçişlerini gerçek mm ölçüsünde A4/A3 sayfa ızgarasına bölüp her sayfaya 10 mm hizalama artısı ve 50 mm kalibrasyon cetveli basıyor; jsPDF CDN den yüklenir, çevrimdışıysa yerleşik PDF üreticisi kullanılır. Cephe önizleme arka kamerayı şeffaf sahne üzerinde açar; tek parmak taşır, iki parmak büyütür ve döndürür, tek tuş PNG teklif görseli üretir. Kamera izni yoksa galeri fotoğrafı modu otomatik açılır.',
   '2.20.30 — SVG vektör logo ve özel TTF/OTF font gerçek kutu harf geometrisine dönüşür: SVGLoader ile path/polygon/rect/circle/ellipse ve iç boşluklar (hole) okunur, toplam genişlik ve harf yüksekliğine ölçeklenir; duvar kalınlığı, arka kapak, geçme tırnağı ve toleranslı ön kapak bu şekle uygulanır. Özel font Türkçe karakterlerle 3B harfe çevrilir ve listede “Özel Font: dosya adı” görünür. SVG/font yüzey alanı ile dış/iç çevresi ASES gramajına, süreye, LED sayısına ve STL/DXF/SVG çıktısına yansır.',
   '2.21.0 — Tek sabit 3B sahne: sekmeler arasında sahne taşınmaz ve yeniden yüklenmez. Üst araç çubuğuna “Tabla Dizaynı” eklendi; harfler aynı sahnede Orca baskı tablasına dizilir, tabla oklarıyla plaka seçilir, kapatınca stüdyo görünümüne döner. Gövde rengi 16 renkli endüstriyel palet + özel renk; harf bazlı ve çift katman (alt/üst) çoklu gövde rengi 3B sahnede görünür. Tasarım kartları üretim sırasına göre yeniden sıralandı ve kompakt akordeona çevrildi (yalnız aktif kart açık). Kamera açısı/zoom, 360° yön küpü, dikey patlatma kaydırıcısı ve Supabase bağlantısı korunur.',
@@ -7947,6 +8017,281 @@ function closeVitrinPreview() {
   $('bottomNav').style.display = 'grid';
   switchTab('tab-tasarim');
 }
+/* =====================================================================
+   v104 · KURUMSAL MÜŞTERİ TEKLİF PDF'İ (jsPDF, yalnız müşteri fiyatı)
+   Ham filament / LED maliyeti belgeye yazılmaz.
+===================================================================== */
+function kxPdfSafe(s) {
+  return String(s == null ? '' : s)
+    .replace(/[çÇ]/g, 'c').replace(/[ğĞ]/g, 'g').replace(/[ıİ]/g, 'i')
+    .replace(/[öÖ]/g, 'o').replace(/[şŞ]/g, 's').replace(/[üÜ]/g, 'u')
+    .replace(/[€₺]/g, 'TL').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function kxImageInfo(src) {
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => res({ w: im.naturalWidth || 0, h: im.naturalHeight || 0 });
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+}
+async function kxQuoteShot() {
+  const box = $('stageBox');
+  const glOn = !!(box && box.classList.contains('gl'));
+  if (glOn) {
+    const before = typeof glShot === 'string' ? glShot : '';
+    requestGlShot();
+    const t0 = Date.now();
+    while (Date.now() - t0 < 1600) {
+      await new Promise(r => setTimeout(r, 120));
+      if (glShot && glShot !== before) break;
+    }
+    if (glShot) return glShot;
+  }
+  try { return cadCanvas.toDataURL('image/png'); } catch (e) { return ''; }
+}
+async function buildCorporateQuotePdf() {
+  const JsPDF = await kxLoadJsPdf();
+  const d = getDesign();
+  const c = appState.calc || {};
+  const firm = kxPdfSafe(($('inpQuoteFirm') && $('inpQuoteFirm').value.trim()) || 'KRAX 3D Studio');
+  const phone = kxPdfSafe(($('inpQuotePhone') && $('inpQuotePhone').value.trim()) || '');
+  const client = kxPdfSafe(($('inpQuoteClient') && $('inpQuoteClient').value.trim()) || ($('inpClient') && $('inpClient').value.trim()) || 'Musteri');
+  const marginPct = clamp(numVal('inpQuoteMargin', 35), 0, 400);
+  const vatPct = clamp(numVal('inpQuoteVat', 20), 0, 30);
+  const qty = Math.max(1, Math.round(c.qty || d.qty || 1));
+  const base = Number(c.unitCost || 0);
+  const unit = base * (1 + marginPct / 100);
+  const sub = unit * qty;
+  const vat = sub * vatPct / 100;
+  const grand = sub + vat;
+  const money = n => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100) + ' TL';
+  const ledLabels = { module: 'IP65 3 cipli modul LED', cob: 'IP65 COB serit LED', neon: 'IP65 silikon neon flex', none: 'Isiksiz (LED yok)' };
+  const ledMods = c.ledMods || 0;
+  const ledWatt = c.ledWatts || 0;
+
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+  const W = 210, M = 14, R = W - M;
+
+  doc.setFillColor(15, 23, 42); doc.rect(0, 0, W, 28, 'F');
+  doc.setTextColor(0, 229, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(17);
+  doc.text(firm, M, 12);
+  doc.setTextColor(203, 213, 225); doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  if (phone) doc.text(phone, M, 18);
+  doc.text('KURUMSAL FIYAT TEKLIFI', M, 23);
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+  doc.text('Teklif No: KRX-' + Date.now().toString().slice(-6), R, 12, { align: 'right' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(203, 213, 225);
+  doc.text('Tarih: ' + new Date().toLocaleDateString('tr-TR'), R, 18, { align: 'right' });
+
+  const imgTop = 36, boxW = 88;
+  let imgW = boxW, imgH = 62, imgSrc = '';
+  try { imgSrc = await kxQuoteShot(); } catch (e) { imgSrc = ''; }
+  let drawn = false;
+  if (imgSrc) {
+    const info = await kxImageInfo(imgSrc);
+    if (info && info.w > 0 && info.h > 0) {
+      const ratio = info.h / info.w;
+      imgH = Math.min(62, boxW * ratio);
+      imgW = imgH / ratio;
+      if (imgW > boxW) { imgW = boxW; imgH = boxW * ratio; }
+      doc.addImage(imgSrc, imgSrc.indexOf('data:image/png') === 0 ? 'PNG' : 'JPEG', M, imgTop, imgW, imgH);
+      drawn = true;
+    }
+  }
+  if (!drawn) {
+    doc.setFillColor(241, 245, 249); doc.rect(M, imgTop, boxW, 62, 'F');
+    doc.setTextColor(100, 116, 139); doc.setFontSize(9);
+    doc.text('3B onizleme ekrani', M + 4, imgTop + 32);
+    imgH = 62;
+  }
+  doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.3); doc.rect(M, imgTop, Math.max(imgW, 40), imgH);
+
+  const rx = 110;
+  doc.setTextColor(100, 116, 139); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
+  doc.text('MUSTERI', rx, imgTop + 4);
+  doc.setTextColor(15, 23, 42); doc.setFontSize(12);
+  const clientLines = doc.splitTextToSize(client, R - rx);
+  doc.text(clientLines.slice(0, 2), rx, imgTop + 11);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+  doc.text('Urun: ' + kxPdfSafe(d.text) + ' 3D kutu harf tabela', rx, imgTop + 26);
+  doc.text('Adet: ' + qty, rx, imgTop + 32);
+  doc.text('Teslimat: ' + kxPdfSafe(($('inpDelivery') && $('inpDelivery').value) || '5 - 7 Is Gunu'), rx, imgTop + 38);
+  doc.text('Teklif gecerlilik: 15 gun', rx, imgTop + 44);
+
+  let y = imgTop + imgH + 14;
+  doc.setTextColor(15, 23, 42); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+  doc.text('TEKNIK OZET', M, y);
+  y += 3; doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.3); doc.line(M, y, R, y);
+  y += 7;
+  const rows = [
+    ['Yazi / Logo icerigi', kxPdfSafe(d.text)],
+    ['Toplam genislik', d.widthCm + ' cm'],
+    ['Harf yuksekligi', d.heightCm + ' cm'],
+    ['Derinlik', d.depthMm + ' mm'],
+    ['Govde rengi', String(d.bodyColor).toUpperCase()],
+    ['On kapak rengi', String(d.faceColor).toUpperCase()],
+    ['Aydinlatma', (ledLabels[d.ledType] || 'IP65 LED') + (ledMods ? ' - ' + ledMods + ' modul' : '')],
+    ['Tahmini guc tuketimi', ledWatt ? ledWatt + ' W' : 'Yok']
+  ];
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  rows.forEach((r, i) => {
+    const cy = y + i * 6.4;
+    doc.setTextColor(100, 116, 139); doc.text(r[0], M, cy);
+    doc.setTextColor(15, 23, 42); doc.text(kxPdfSafe(String(r[1])), M + 62, cy);
+  });
+  y += rows.length * 6.4 + 10;
+
+  doc.setFillColor(241, 245, 249); doc.rect(M, y - 5, R - M, 9, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(15, 23, 42);
+  doc.text('ACIKLAMA', M + 3, y + 1);
+  doc.text('TUTAR', R - 3, y + 1, { align: 'right' });
+  y += 12;
+  const prow = (label, value, strong) => {
+    doc.setFont('helvetica', strong ? 'bold' : 'normal');
+    doc.setFontSize(strong ? 11 : 9.5);
+    if (strong) doc.setTextColor(2, 132, 199); else doc.setTextColor(15, 23, 42);
+    doc.text(label, M + 3, y);
+    doc.text(value, R - 3, y, { align: 'right' });
+    doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.2); doc.line(M, y + 3, R, y + 3);
+    y += strong ? 12 : 10;
+  };
+  prow('Birim fiyat (KDV haric)', money(unit));
+  prow('Tutar (' + qty + ' adet)', money(sub));
+  prow('KDV (%' + vatPct + ')', money(vat));
+  prow('GENEL TOPLAM', money(grand), true);
+
+  y += 4;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(71, 85, 105);
+  const note = kxPdfSafe(($('inpNote') && $('inpNote').value) || '');
+  if (note) {
+    const nl = doc.splitTextToSize('Not: ' + note, R - M);
+    doc.text(nl.slice(0, 4), M, y);
+  }
+  doc.setFontSize(8); doc.setTextColor(100, 116, 139);
+  doc.text('Bu teklif ' + APP_VERSION + ' surumuyla hazirlanmistir. Fiyatlar teklif tarihinden itibaren 15 gun gecerlidir.', M, 282);
+  doc.text(firm + (phone ? ' - ' + phone : ''), M, 287);
+
+  const fileName = 'KRAX-Teklif-' + kxSlug(client) + '.pdf';
+  const blob = doc.output('blob');
+  await shareFile(blob, fileName, 'application/pdf', 'KRAX Kurumsal Teklif', kxPdfSafe(d.text) + ' tabela teklifi');
+  return { fileName, total: money(grand) };
+}
+async function kxExportCorporateQuote() {
+  const info = $('quotePdfInfo');
+  const show = txt => { if (info) { info.style.display = 'block'; info.className = 'alert-box ok'; info.textContent = txt; } };
+  try {
+    try { recalcAll(); } catch (e) {}
+    show('Teklif PDF hazırlanıyor…');
+    const out = await buildCorporateQuotePdf();
+    show('Teklif hazır: ' + out.fileName + ' • Genel toplam ' + out.total + '. Ham maliyetler belgeye yazılmadı.');
+  } catch (e) {
+    show('Teklif PDF oluşturulamadı: ' + (e && e.message ? e.message : 'bilinmeyen hata'));
+  }
+}
+
+/* =====================================================================
+   v104 · MÜŞTERİ ÖNİZLEME LİNKİ (URL state) + SUNUM MODU
+===================================================================== */
+const KX_SHARE_IDS = ['inpText', 'inpFont', 'inpWidth', 'inpHeight', 'inpDepth', 'inpWall', 'inpFace', 'inpBodyColor', 'inpBodyMode', 'inpBodyColor2', 'inpBodyLayers', 'inpFaceColor', 'inpLedColor', 'inpCaseType', 'inpCapStyle', 'inpLedType', 'inpMountType', 'inpCableExit', 'inpQty', 'inpBodyProfile', 'rngProfileEffect', 'rngConicAngle', 'inpFlangeWidth', 'inpPattern', 'inpPatternDepth', 'inpPatternScale', 'inpCapMaterial', 'inpToothCount', 'inpToothLength', 'inpToothThick', 'inpFeetCount', 'inpScrewSize', 'inpFootHeight', 'inpBelt', 'inpWallRing', 'inpJointType', 'inpCaseBack', 'inpCaseSupport', 'inpCaseChannel', 'inpCaseTol', 'inpLedSpacing', 'inpLedWatt', 'inpOutdoor', 'inpBand1', 'inpBand2', 'inpBand3', 'inpBand4', 'inpBand5', 'inpBand6', 'inpBand7', 'inpBand8', 'inpBand9', 'inpBand10'];
+function kxDesignState() {
+  const st = {};
+  KX_SHARE_IDS.forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    st[id] = el.type === 'checkbox' ? !!el.checked : el.value;
+  });
+  return st;
+}
+function kxB64Encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function kxB64Decode(str) {
+  let t = String(str).replace(/-/g, '+').replace(/_/g, '/');
+  while (t.length % 4) t += '=';
+  const bin = atob(t);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function kxDesignLink() {
+  const payload = kxB64Encode(JSON.stringify(kxDesignState()));
+  return location.origin + location.pathname + '?design=' + payload;
+}
+function kxCopyDesignLink() {
+  const url = kxDesignLink();
+  const hint = $('designLinkHint');
+  const done = () => { if (hint) hint.textContent = 'Link kopyalandı (' + url.length + ' karakter). WhatsApp veya e-posta ile gönderin.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => { done(); alert('Müşteri önizleme linki kopyalandı.'); })
+      .catch(() => { prompt('Müşteri önizleme linki:', url); done(); });
+  } else {
+    prompt('Müşteri önizleme linki:', url);
+    done();
+  }
+}
+function kxEnsurePresentBar() {
+  if ($('presentBar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'presentBar';
+  bar.innerHTML = '<div class="pb-brand">KRAX <span>3D</span></div>' +
+    '<div class="pb-info" id="presentInfo"></div>' +
+    '<div class="pb-actions">' +
+      '<button type="button" id="presentLedBtn" onclick="kxPresentToggle(\'led\')">LED</button>' +
+      '<button type="button" id="presentDayBtn" onclick="kxPresentToggle(\'day\')">Gece</button>' +
+    '</div>';
+  document.body.appendChild(bar);
+}
+function kxUpdatePresentBar() {
+  const d = getDesign();
+  const info = $('presentInfo');
+  if (info) info.textContent = d.text + ' • ' + d.widthCm + '×' + d.heightCm + ' cm • ' + d.depthMm + ' mm';
+  const led = $('presentLedBtn');
+  if (led) {
+    led.classList.toggle('on', !!appState.flags.led);
+    led.textContent = appState.flags.led ? 'LED Açık' : 'LED Kapalı';
+  }
+  const day = $('presentDayBtn');
+  if (day) {
+    const night = !appState.cam.day;
+    day.classList.toggle('on', night);
+    day.textContent = night ? 'Gece Modu' : 'Gündüz Modu';
+  }
+}
+function kxPresentToggle(kind) {
+  if (kind === 'led') setFlag('led', !appState.flags.led);
+  else setFlag('day', !appState.cam.day);
+  kxUpdatePresentBar();
+}
+function openCustomerPresent() {
+  const d = getDesign();
+  kxEnsurePresentBar();
+  document.body.classList.add('present-mode');
+  const nav = $('bottomNav');
+  if (nav) nav.style.display = 'none';
+  if ($('inpText')) $('inpText').value = d.text;
+  const box = $('stageBox');
+  if (box && !box.classList.contains('gl')) { try { toggleGlScene(); } catch (e) {} }
+  kxUpdatePresentBar();
+  setTimeout(() => {
+    const b = $('stageBox');
+    if (b && !b.classList.contains('full')) { try { toggleStageFull(); } catch (e) {} }
+    kxUpdatePresentBar();
+  }, 700);
+}
+function kxApplyDesignParam() {
+  const raw = new URLSearchParams(location.search).get('design');
+  if (!raw) return;
+  let state = null;
+  try { state = JSON.parse(kxB64Decode(raw)); } catch (e) { state = null; }
+  if (!state || typeof state !== 'object') return;
+  applySnapshot(state);
+  openCustomerPresent();
+}
+
 function setCustomerApproval(st) {
   const b = $('approvalBadge');
   b.textContent = st;
@@ -9577,6 +9922,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (aj) $('activeJobSub').textContent = `${aj.title} • ${aj.status} • v${APP_VERSION}`;
   }
   maybeBoot3d();
+  try { kxApplyDesignParam(); } catch (e) {}
   /* İlk yükleme güvencesi: varsayılan KRAX ölçüleriyle özetler hemen dolar */
   setTimeout(() => { try { recalcAll(); updateNestInfo(); updateAssemblyCard(); } catch (e) {} }, 350);
   requestAnimationFrame(animLoop);
