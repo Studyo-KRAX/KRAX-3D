@@ -31,3 +31,16 @@ Bu dosya üretim yayın kapısının kanıt kaydıdır. Bir kontrol yalnızca iz
 ## Yayın kuralı
 
 Bu listedeki her kontrol kanıtla PASS olmadan üretim yayını yapılmaz. Üretim projesinde doğrudan deneme yapılması bu koşulu karşılamaz. Ücretsiz test ortamı sağlanamadığı sürece yayın kapısı kapalı kalır.
+
+## Son CI doğrulaması — 2026-12-13
+
+GitHub Actions çalıştırması: `49142024091` (commit `7279fcf22d11700bb18abeddbbd0f3defb2f1ba9`).
+
+- [x] Security regression checks — PASS.
+- [x] PWA build — PASS.
+- [ ] Auth/RLS/Storage gerçek izolasyon testleri — BEKLEMEDE.
+- [ ] Üretim yayın kapısı — ENGELLENDİ (beklenen güvenlik davranışı).
+
+Yayın kapısının başarısız olması bir CI arızası değildir: kapı, kaynakta eski PIN tabanlı giriş, varsayılan yönetici PIN'i, istemci tarafı aktif kullanıcı güveni, PIN profil senkronu ve doğrulanmamış Auth/RLS/Storage geçişi bulunduğu için üretim yayınını bilerek durdurmuştur. Bu sonuç güvenli yayın izni olarak yorumlanmamalıdır.
+
+Bu CI çalışması, yalnızca statik kontrollerin ve PWA derlemesinin geçtiğini kanıtlar; Auth, RLS, rol taklidi, mesaj mahremiyeti, Storage erişimi veya veri geri yükleme güvenliğini kanıtlamaz. Test ortamı olmadığı için bu maddeler PASS yapılmamıştır.
