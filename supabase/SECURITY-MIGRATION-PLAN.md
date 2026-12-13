@@ -108,3 +108,23 @@ Bu belge yalnızca plan ve inceleme içindir. Sonraki teslimatta:
 ayrı ayrı gösterilecek.
 
 **Kullanıcı açıkça onaylamadan Supabase SQL Editor'de hiçbir sorgu çalıştırılmayacak, bucket ayarı değiştirilmeyecek ve canlı veri üzerinde işlem yapılmayacak.**
+
+
+## 7. Kod dalındaki güvenli hazırlık — tamamlananlar
+
+Bu bölüm yalnızca `security/supabase-hardening` dalındaki kaynak dosyaları açıklar; canlı Supabase üzerinde uygulanmış değişiklik değildir.
+
+- Eski uygulama içi şema kopyalama akışı devre dışı bırakıldı. Gömülü `DROP TABLE ... CASCADE` komutu kaldırıldı.
+- Eski `supabase/schema.sql` ve `supabase/atolye-setup.sql` kurulum dosyaları, herkese açık CRUD/Storage politikaları nedeniyle çalıştırılamaz uyarı dosyalarına dönüştürüldü.
+- `supabase/SECURITY-PREFLIGHT.sql` eklendi. Yalnızca SELECT sorguları içerir; tablo/kolon, RLS, policy, grant, indeks, trigger ve bucket envanterini listeler. Kullanıcı ayrıca onaylamadan canlıda çalıştırılmayacak.
+- PWA önbellek sürümü artırıldı; yeni istemci eski HTML/JS önbelleğine takılmasın diye `sw.js` ve uygulama sürümü eşleştirildi.
+- Uygulamanın mevcut PIN tabanlı yerel girişinin ve anon anahtarlı REST senkronizasyonunun henüz kaldırılmadığı açıkça not edilmelidir. Bu dal henüz tamamlanmış güvenlik çözümü değildir. Auth eşlemesi ve tablo bazlı RLS politikaları, canlı şema envanteri olmadan güvenli şekilde tamamlanamaz.
+
+## 8. Şu an bekleyen işler
+
+1. Kullanıcının ayrıca onayıyla salt okunur ön kontrol sorgularının canlı şemaya karşı çalıştırılması ve sonuçların incelenmesi.
+2. Supabase Auth kullanıcı eşlemesi ve güvenilir yönetici/atölye üyeliği modelinin kesinleştirilmesi.
+3. Mevcut satır kimliklerini ve dosya yollarını koruyan, gerçek şemaya özel migration taslağının hazırlanması.
+4. Uygulama kodunun Auth oturumu ve kısa ömürlü signed URL'lere taşınması.
+5. Test ortamında RLS/Storage izolasyon testleri ve uygulama regresyon testleri.
+6. Ayrı kullanıcı onayı olmadan canlı SQL, bucket ayarı, veri veya ana dal değişikliği yapılmaması.
