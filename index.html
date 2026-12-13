@@ -1006,6 +1006,50 @@ body.light .kx-identity { background: #FFFFFF; border-color: #E2E8F0; box-shadow
 .kx-flow-t em { font-style: normal; color: #38bdf8; }
 .kx-flow-d { font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.42; }
 body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
+
+/* KRAX responsive preview controls: touch-friendly, no hidden horizontal tool strip */
+@media (max-width: 767px) {
+  .stage-toolbar {
+    display: flex;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 7px !important;
+    padding: 7px 0 2px;
+  }
+  .stage-toolbar .tool-btn {
+    box-sizing: border-box;
+    flex: 1 0 calc(25% - 7px) !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    height: auto !important;
+    padding: 7px 3px !important;
+    justify-content: center;
+    border-radius: 10px;
+  }
+  .stage-toolbar .tool-btn .tool-lbl {
+    font-size: 9px !important;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+  }
+  .stage-toolbar .tool-sep { display: none; }
+  .stage-box.gl:not(.full) {
+    height: clamp(230px, 36vh, 360px) !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .stage-toolbar {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    gap: 7px !important;
+  }
+  .stage-toolbar .tool-btn {
+    flex: 1 0 calc(16.666% - 7px) !important;
+    min-width: 0 !important;
+  }
+  .stage-toolbar .tool-sep { display: none; }
+}
+
 </style>
 </head>
 <body>
