@@ -2466,7 +2466,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
         <button type="button" class="btn btn-primary" onclick="doLogin()">Giriş Yap</button>
         <button type="button" class="btn btn-secondary" onclick="startPasswordReset()">Şifremi Unuttum</button>
       </div>
-      <div id="loginMsg" class="card-hint" style="margin-top:6px;">Varsayılan yönetici PIN: 1453</div>
+      <div id="loginMsg" class="card-hint" style="margin-top:6px;">Hesabınıza ait giriş PIN'ini kullanın.</div>
 
       <div id="resetBox" style="display:none;margin-top:10px;border-top:1px dashed var(--border);padding-top:10px;">
         <div class="field">
@@ -2542,12 +2542,12 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
       </div>
       <div id="supaStatusMsg" style="font-size:11px;color:var(--muted);margin-top:6px;">Bulut senkronizasyonu aktif.</div>
       <div class="grid-2" style="margin-top:8px;">
-        <button type="button" class="btn btn-secondary" onclick="copySupabaseSchema()">Şemayı Kopyala</button>
+        <button type="button" class="btn btn-secondary" disabled title="Güvenli geçiş tamamlanana kadar kapalı">Şema Kurulumu Geçici Kapalı</button>
         <button type="button" class="btn btn-secondary" onclick="checkSupabaseTables()">Tabloları Kontrol Et</button>
       </div>
       <div id="supaReadyMsg" style="font-size:11px;margin-top:6px;display:none;"></div>
-      <div class="card-hint" style="margin-top:6px;">Her kullanıcının kendi ayarları buluta yazılır; cihaz değişince aynı hesapla geri gelir.</div>
-      <div class="card-hint" style="margin-top:4px;">İlk kurulum: Şemayı Kopyala → Supabase panelinde SQL Editor → New query → yapıştır → Run. Sonra Tabloları Kontrol Et.</div>
+      <div class="card-hint" style="margin-top:6px;">Bulut senkronizasyonu mevcut sürümde eski erişim kurallarını kullanabilir; güvenli kimlik doğrulama geçişi tamamlanana kadar yeni kullanıcı/şema kurulumu duraklatıldı.</div>
+      <div class="card-hint" style="margin-top:4px;color:var(--red);">Önemli: Eski Supabase kurulum SQL dosyalarını çalıştırmayın. Güvenli ve veri korumalı migration hazırlanıyor.</div>
     </div>
 
     <!-- KART 5: Yedekleme (yalnız yönetici) -->
@@ -2585,7 +2585,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
 <div class="modal-backdrop" id="pinModal">
   <div class="modal-card">
     <div style="font-weight:800;font-size:15px;margin-bottom:6px;color:var(--cyan);">Yönetici PIN Doğrulaması</div>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Bu işlem için 4 haneli Yönetici PIN kodunu girin (Varsayılan: 1453).</p>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Bu işlem için mevcut Yönetici PIN kodunu girin.</p>
     <input type="password" id="inpPinCheck" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:8px;margin-bottom:12px;">
     <div class="grid-2">
       <button type="button" class="btn btn-secondary" onclick="closePinModal()">Vazgeç</button>
@@ -2636,8 +2636,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.32';
-const SW_CACHE = 'krax-3d-v104';
+const APP_VERSION = '2.20.33';
+const SW_CACHE = 'krax-3d-v105';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2671,6 +2671,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.20.33 — Güvenlik geçişi hazırlığı: yıkıcı eski Supabase şema kopyalama akışı kapatıldı; mevcut veriye dokunmayan salt okunur ön kontrol betiği eklendi. Canlı Supabase değişikliği yapılmadı.',
   '2.20.32 — Maliyet sekmesine Kurumsal Müşteri Teklif PDF paneli geldi: firma adı, telefon, müşteri adı, kâr marjı ve KDV ayarları girilir; jsPDF ile A4 teklif üretilir. Belgede 3B sahnenin anlık görüntüsü, yazı/ölçü/renk/LED ve güç teknik özeti ile birim fiyat, toplam, KDV ve genel toplam yer alır; ham filament ve LED maliyeti gizlenir. Üretim sekmesine Müşteri Önizleme Linki geldi: tasarım metin, font, ölçü, renkler ve LED ayarlarıyla birlikte sıkıştırılmış Base64 olarak ?design= parametresine yazılır. Müşteri linki açınca menüler kapalı sunum modu açılır; 360 derece döndürme ve gece/gündüz LED düğmeleri kalır.',
   '2.20.31 — Üretim sekmesine 1:1 ölçekli bölünmüş montaj şablonu (PDF tiling) ve AR / kamera cephe önizleme geldi. Şablon, harf dış konturunu, vida/dübel delik merkezlerini ve kablo geçişlerini gerçek mm ölçüsünde A4/A3 sayfa ızgarasına bölüp her sayfaya 10 mm hizalama artısı ve 50 mm kalibrasyon cetveli basıyor; jsPDF CDN den yüklenir, çevrimdışıysa yerleşik PDF üreticisi kullanılır. Cephe önizleme arka kamerayı şeffaf sahne üzerinde açar; tek parmak taşır, iki parmak büyütür ve döndürür, tek tuş PNG teklif görseli üretir. Kamera izni yoksa galeri fotoğrafı modu otomatik açılır.',
   '2.20.30 — SVG vektör logo ve özel TTF/OTF font gerçek kutu harf geometrisine dönüşür: SVGLoader ile path/polygon/rect/circle/ellipse ve iç boşluklar (hole) okunur, toplam genişlik ve harf yüksekliğine ölçeklenir; duvar kalınlığı, arka kapak, geçme tırnağı ve toleranslı ön kapak bu şekle uygulanır. Özel font Türkçe karakterlerle 3B harfe çevrilir ve listede “Özel Font: dosya adı” görünür. SVG/font yüzey alanı ile dış/iç çevresi ASES gramajına, süreye, LED sayısına ve STL/DXF/SVG çıktısına yansır.',
@@ -9486,119 +9487,9 @@ async function listOperatorMessages(fromUser, toUser) {
 }
 
 /* --- SUPABASE ATÖLYE BAĞLANTISI SONU --- */
-const SUPA_SCHEMA_SQL = `-- KRAX 3D Studio — Supabase şeması
--- Supabase panelinde: SQL Editor -> New query -> yapıştır -> Run.
--- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
-
-create table if not exists public.krax_users (
-  user_id    text primary key,
-  full_name  text not null default '',
-  role       text not null default 'Operatör',
-  settings   jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
-);
-
-create table if not exists public.krax_jobs (
-  job_id     text primary key,
-  title      text not null default '',
-  client     text not null default '',
-  status     text not null default 'Taslak',
-  payload    jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
-);
-
-drop table if exists public.krax_chat cascade;
-create table public.krax_chat (
-  id         text primary key,
-  from_user  text not null,
-  to_user    text not null,
-  at         timestamptz not null default now(),
-  text       text not null default '',
-  file_name  text,
-  file_type  text,
-  file_url   text
-);
-
-alter table public.krax_users enable row level security;
-alter table public.krax_jobs  enable row level security;
-alter table public.krax_chat  enable row level security;
-
-drop policy if exists krax_users_all on public.krax_users;
-create policy krax_users_all on public.krax_users
-  for all to anon, authenticated using (true) with check (true);
-
-drop policy if exists krax_jobs_all on public.krax_jobs;
-create policy krax_jobs_all on public.krax_jobs
-  for all to anon, authenticated using (true) with check (true);
-
-drop policy if exists krax_chat_all on public.krax_chat;
-create policy krax_chat_all on public.krax_chat
-  for all to anon, authenticated using (true) with check (true);
-
-grant select, insert, update, delete on public.krax_users to anon, authenticated;
-grant select, insert, update, delete on public.krax_jobs  to anon, authenticated;
-grant select, insert, update, delete on public.krax_chat  to anon, authenticated;
-
-create index if not exists krax_jobs_updated_idx on public.krax_jobs (updated_at desc);
-create index if not exists krax_chat_to_idx on public.krax_chat (to_user, at desc);
-create index if not exists krax_chat_pair_idx on public.krax_chat (from_user, to_user, at);
-
--- Atölye kullanıcı profilleri
-create table if not exists public.user_profiles (
-  user_id     text primary key,
-  full_name   text not null default '',
-  role        text not null default 'Operatör',
-  email       text,
-  avatar_url  text,
-  settings    jsonb not null default '{}'::jsonb,
-  updated_at  timestamptz not null default now()
-);
-
--- Operatör mesajlaşma
-create table if not exists public.operator_messages (
-  id          text primary key,
-  from_user   text not null,
-  to_user     text not null,
-  at          timestamptz not null default now(),
-  text        text not null default '',
-  file_name   text,
-  file_type   text,
-  file_url    text,
-  created_at  timestamptz not null default now()
-);
-
-alter table public.user_profiles enable row level security;
-alter table public.operator_messages enable row level security;
-
-drop policy if exists user_profiles_all on public.user_profiles;
-create policy user_profiles_all on public.user_profiles
-  for all to anon, authenticated using (true) with check (true);
-
-drop policy if exists operator_messages_all on public.operator_messages;
-create policy operator_messages_all on public.operator_messages
-  for all to anon, authenticated using (true) with check (true);
-
-grant select, insert, update, delete on public.user_profiles to anon, authenticated;
-grant select, insert, update, delete on public.operator_messages to anon, authenticated;
-
-create index if not exists user_profiles_updated_idx on public.user_profiles (updated_at desc);
-create index if not exists operator_messages_to_idx on public.operator_messages (to_user, at desc);
-create index if not exists operator_messages_pair_idx on public.operator_messages (from_user, to_user, at);
-
-insert into storage.buckets (id, name, public)
-values ('krax-chat-files', 'krax-chat-files', true)
-on conflict (id) do nothing;
-
-insert into storage.buckets (id, name, public)
-values ('atolye-dosyalar', 'atolye-dosyalar', true)
-on conflict (id) do nothing;
-
-drop policy if exists krax_chat_files_all on storage.objects;
-create policy krax_chat_files_all on storage.objects
-  for all to anon, authenticated
-  using (bucket_id = 'krax-chat-files')
-  with check (bucket_id = 'krax-chat-files');
-`;
+/* Eski Supabase kurulum SQL'i güvenlik nedeniyle devre dışı bırakıldı.
+   DROP TABLE/CASCADE ve anon için herkese açık CRUD politikaları içeriyordu.
+   Güvenli migration, canlı şema doğrulandıktan sonra ayrı dosya olarak hazırlanacaktır. */
 
 function supaFormValues() {
   return {
@@ -9607,23 +9498,11 @@ function supaFormValues() {
   };
 }
 
-async function copySupabaseSchema() {
+function copySupabaseSchema() {
   const note = $('supaStatusMsg');
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(SUPA_SCHEMA_SQL);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = SUPA_SCHEMA_SQL;
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
-    if (note) { note.textContent = 'Şema kopyalandı. Supabase → SQL Editor → New query → yapıştır → Run.'; note.style.color = 'var(--ok, #22c55e)'; }
-  } catch (e) {
-    if (note) { note.textContent = 'Kopyalama olmadı: ' + e.message; note.style.color = '#f59e0b'; }
+  if (note) {
+    note.textContent = 'Güvenlik nedeniyle eski kurulum SQL’i devre dışı. Yeni, canlı şemayla eşleşen migration henüz çalıştırılmayacak.';
+    note.style.color = 'var(--red)';
   }
 }
 
