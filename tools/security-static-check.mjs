@@ -25,6 +25,9 @@ assert.match(gl, /ensureWoff2Decoder/);
 assert.match(gl, /0x77[\s\S]*0x4f[\s\S]*0x46[\s\S]*0x32/);
 assert.match(gl, /decoder\.decompress\(buf\)/);
 assert.match(gl, /wawoff2@2\.0\.1/);
+assert.match(gl, /searchParams\.set\('text', String\(P\.text/);
+assert.match(gl, /p\.text !== undefined && P\.text !== window\._kraxLastText/);
+assert.match(gl, /fontRequestId !== window\._kraxFontRequestId/);
 
 // The old in-app SQL installer must not be available to copy or execute.
 assert.equal(html.includes('SUPA_SCHEMA_SQL'), false, 'legacy embedded SQL template must be removed');
