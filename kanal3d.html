@@ -652,6 +652,7 @@ const P = {
   bodyColor2: q.get('body2') || q.get('body') || '#2b323c',
   bodyList: String(q.get('bodyList') || '').split(',').map(s => s.trim()).filter(Boolean),
   glyphTransforms: (() => { try { const v = JSON.parse(q.get('glyphs') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
+  selectedGlyph: Math.max(0, Math.min(23, qNum('selectedGlyph', 0))),
   faceColor: q.get('faceC') || '#f4f6fa',
   faceList: (() => { try { const v = JSON.parse(q.get('faceList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   ledList: (() => { try { const v = JSON.parse(q.get('ledList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
@@ -1190,7 +1191,8 @@ function clearParts() {
 /* şekli mm cinsinden katı yapar; birim -> mm ölçeği ve zemin hizası uygulanır */
 function solid(shape, dx, depthMm, zMm, mat, target) {
   const sourceItem = items[curItem];
-  if (target === parts.cap && sourceItem && Number.isInteger(sourceItem.charIndex) && mat === MAT.cap) mat = faceMatFor(sourceItem.charIndex);
+  const glyphIndex = sourceItem && Number.isInteger(sourceItem.charIndex) ? sourceItem.charIndex : null;
+  if (target === parts.cap && glyphIndex !== null && mat === MAT.cap) mat = faceMatFor(glyphIndex);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 24, steps: 1 });
   geo.computeVertexNormals();
   geo.scale(scaleUM, scaleUM, depthMm);
@@ -1199,11 +1201,14 @@ function solid(shape, dx, depthMm, zMm, mat, target) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.item = curItem;
+  mesh.userData.charIndex = glyphIndex;
   // ince kenar çizgileri: kıvrımlar ve tırnaklar net görünsün
   try {
     const edges = new THREE.EdgesGeometry(geo, 18);
-    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const selectedGlyph = glyphIndex !== null && glyphIndex === P.selectedGlyph;
+    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: selectedGlyph ? 0x00e5ff : 0x111111, transparent: true, opacity: selectedGlyph ? 0.95 : 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     line.userData.isEdge = true;
+    line.userData.charIndex = glyphIndex;
     target.add(line);
   } catch (e) {}
   target.add(mesh);
@@ -2450,6 +2455,7 @@ function applyKraxParams(p) {
     try { const parsed = Array.isArray(p.faceList) ? p.faceList : JSON.parse(String(p.faceList || '[]')); P.faceList = Array.isArray(parsed) ? parsed.slice(0, 24) : []; }
     catch (e) { P.faceList = []; }
   }
+  if (p.selectedGlyph !== undefined) P.selectedGlyph = Math.max(0, Math.min(23, Number(p.selectedGlyph) || 0));
   if (p.glyphs !== undefined) {
     try {
       const parsed = Array.isArray(p.glyphs) ? p.glyphs : JSON.parse(String(p.glyphs || '[]'));
