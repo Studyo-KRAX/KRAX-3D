@@ -58,7 +58,7 @@ for (const heading of ['Finansal Özet','Müşteri Teklif Bilgileri','Üretim ve
 // Project archive renders searchable, status-aware cards and a responsive overview.
 assert.match(html, /id="jobOverview"/);
 assert.match(html, /class="job-card"/);
-assert.match(html, /job-status pending/);
+assert.match(html, /\.job-status\.pending/);
 assert.match(html, /toLocaleLowerCase\('tr-TR'\)/);
 assert.match(html, /class="jobs-empty"/);
 assert.match(html, /job-card-actions/);
