@@ -4124,6 +4124,23 @@ function toggleGlyphEditor() {
   if (btn) btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
   if (!panel.hidden) renderGlyphEditor();
 }
+function handleGlyphChipKey(event, index) {
+  const chars = glyphCharacters();
+  const editable = chars.map((ch, i) => ch === ' ' ? -1 : i).filter(i => i >= 0);
+  if (!editable.length) return;
+  let target = selectedGlyphIndex;
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    target = editable.find(i => i > index) ?? editable[0];
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    target = [...editable].reverse().find(i => i < index) ?? editable[editable.length - 1];
+  } else if (event.key === 'Home') target = editable[0];
+  else if (event.key === 'End') target = editable[editable.length - 1];
+  else return;
+  event.preventDefault();
+  selectGlyph(target);
+  const active = document.querySelector('#glyphChipList .glyph-chip.active');
+  if (active) active.focus();
+}
 function selectGlyph(index) {
   const chars = glyphCharacters();
   const next = clamp(Math.round(Number(index) || 0), 0, Math.max(0, chars.length - 1));
@@ -4160,7 +4177,7 @@ function renderGlyphEditor() {
   const ledLetterColor = ledColors[selectedGlyphIndex] || $('inpLedColor').value;
   const glyphDepths = readGlyphDepths();
   const glyphDepth = glyphDepths[selectedGlyphIndex] || numVal('inpDepth', 60);
-  if (list) list.innerHTML = chars.map((ch, i) => `<button type="button" class="glyph-chip${i === selectedGlyphIndex ? ' active' : ''}" aria-pressed="${i === selectedGlyphIndex}" ${ch === ' ' ? 'disabled title="Boşluk karakteri seçilemez"' : ''} onclick="selectGlyph(${i})"><span>${i + 1}</span><b>${esc(ch === ' ' ? '␠' : ch)}</b></button>`).join('');
+  if (list) list.innerHTML = chars.map((ch, i) => `<button type="button" class="glyph-chip${i === selectedGlyphIndex ? ' active' : ''}" aria-pressed="${i === selectedGlyphIndex}" tabindex="${i === selectedGlyphIndex ? '0' : '-1'}" aria-label="Harf ${i + 1}: ${esc(ch === ' ' ? 'boşluk' : ch)}" ${ch === ' ' ? 'disabled title="Boşluk karakteri seçilemez"' : ''} onclick="selectGlyph(${i})" onkeydown="handleGlyphChipKey(event,${i})"><span>${i + 1}</span><b>${esc(ch === ' ' ? '␠' : ch)}</b></button>`).join('');
   if (controls) controls.innerHTML = `
     <label class="glyph-control"><span>Yatay konum <b>${Number(t.xMm).toFixed(1)} mm</b></span><input type="number" min="-100" max="100" step="0.5" value="${t.xMm}" aria-label="Harf yatay konumu milimetre" oninput="updateGlyphTransform('xMm',this.value)"></label>
     <label class="glyph-control"><span>Dikey konum <b>${Number(t.yMm).toFixed(1)} mm</b></span><input type="number" min="-100" max="100" step="0.5" value="${t.yMm}" aria-label="Harf dikey konumu milimetre" oninput="updateGlyphTransform('yMm',this.value)"></label>
