@@ -9334,7 +9334,11 @@ function renderVersionCard() {
 /* --- SUPABASE (birleştiren senkronizasyon) --- */
 function supaUrl() { return (appState.supaUrl || SUPA_URL_DEFAULT).replace(/\/+$/, ''); }
 function supaKey() { return appState.supaKey || SUPA_KEY_DEFAULT; }
+/* Güvenli geçiş kapısı: Auth + RLS doğrulanana kadar eski anon-key REST erişimi kapalıdır.
+   Yerel veriler korunur; bu kapı yalnızca eski bulut isteklerini durdurur. */
+function legacyCloudAccessEnabled() { return false; }
 function supaConfigured() {
+  if (!legacyCloudAccessEnabled()) return false;
   const u = supaUrl(), k = supaKey();
   return !!(u && k);
 }
@@ -9342,9 +9346,13 @@ function supaConfigured() {
 /* --- Varsayılan anahtarlarla bulut senkronizasyonunu kendiliğinden başlat --- */
 let _cloudSyncAt = 0;
 function startCloudSync() {
+  const msg = $('supaStatusMsg');
+  if (!legacyCloudAccessEnabled()) {
+    if (msg) { msg.textContent = 'Güvenli geçiş beklemede: Eski doğrulanmamış bulut erişimi kapalı. Yerel veriler korunuyor.'; msg.style.color = 'var(--warn, #f59e0b)'; }
+    return;
+  }
   if (!appState.supaUrl) appState.supaUrl = SUPA_URL_DEFAULT;
   if (!appState.supaKey) appState.supaKey = SUPA_KEY_DEFAULT;
-  const msg = $('supaStatusMsg');
   if (msg) { msg.textContent = 'Bulut senkronizasyonu aktif.'; msg.style.color = 'var(--ok, #22c55e)'; }
   if (!supaConfigured()) return;
   if (Date.now() - _cloudSyncAt < 30000) return;
@@ -9368,6 +9376,7 @@ const SUPA_KEY_DEFAULT = 'sb_publishable__AusHPXo_XRBikzekY4_DA_RCXAMWL2';
 function atolyeSupaUrl() { return (appState.supaUrl || SUPA_URL_DEFAULT).replace(/\/+$/, ''); }
 function atolyeSupaKey() { return appState.supaKey || SUPA_KEY_DEFAULT; }
 function atolyeSupaConfigured() {
+  if (!legacyCloudAccessEnabled()) return false;
   const u = atolyeSupaUrl(), k = atolyeSupaKey();
   return !!(u && k);
 }
@@ -9508,6 +9517,10 @@ function copySupabaseSchema() {
 
 async function checkSupabaseTables() {
   const box = $('supaReadyMsg');
+  if (!legacyCloudAccessEnabled()) {
+    if (box) { box.style.display = 'block'; box.style.color = '#f59e0b'; box.textContent = 'Güvenlik nedeniyle eski anon-key tablo kontrolü kapalı. Auth geçişi tamamlanana kadar canlı API çağrısı yapılmaz.'; }
+    return;
+  }
   const show = (text, color) => { if (box) { box.style.display = 'block'; box.style.color = color; box.textContent = text; } };
   const { url, key } = supaFormValues();
   if (!url || !key) { show('Önce Supabase URL ve Anon Key girin, sonra Kaydet.', '#f59e0b'); return; }
