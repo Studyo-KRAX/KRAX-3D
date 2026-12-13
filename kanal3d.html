@@ -2102,14 +2102,18 @@ function renderPlates(layout) {
     bedGrp.add(lb);
   }
   const srcGroups = [parts.base, parts.body, parts.cap];
+  /* v102: bölünen parçalar farklı renkte vurgulanır */
+  const splitPalette = [0x00e5ff, 0xf59e0b, 0x22c55e, 0xff5252, 0xb400ff, 0x38bdf8];
   layout.parts.forEach((p, idx) => {
     if (!showAll && p.plate !== active) return;
     const wx = p.plateX + p.slotX, wz = p.plateZ + p.slotZ;
+    const split = p.nx > 1 || p.ny > 1;
+    const splitCol = splitPalette[idx % splitPalette.length];
     /* kesim çizgisi: bölünen parçanın tabla üzerindeki sınırı */
-    if (p.nx > 1 || p.ny > 1) {
+    if (split) {
       const cut = [[wx - p.w / 2, -wz - p.h / 2], [wx + p.w / 2, -wz - p.h / 2], [wx + p.w / 2, -wz + p.h / 2], [wx - p.w / 2, -wz + p.h / 2]]
-        .map(([x, y]) => new THREE.Vector3(x / (layout.sx || 1), y, 0.9));
-      layoutGrp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(cut), new THREE.LineBasicMaterial({ color: 0xffa020 })));
+        .map(([x, y]) => new THREE.Vector3(x / (layout.sx || 1), y, 1.2));
+      layoutGrp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(cut), new THREE.LineBasicMaterial({ color: splitCol, transparent: true, opacity: 0.95 })));
     }
     const sxc = layout.sx || 1;
     const shiftX = (wx - p.w / 2 - p.x0) / sxc;
@@ -2128,6 +2132,10 @@ function renderPlates(layout) {
         const mat = m.material.clone();
         mat.clippingPlanes = planes;
         mat.clipShadows = true;
+        if (mat.emissive && (p.nx > 1 || p.ny > 1)) {
+          mat.emissive = new THREE.Color(splitCol);
+          mat.emissiveIntensity = 0.5;
+        }
         const c = new THREE.Mesh(m.geometry, mat);
         c.position.copy(m.position);
         c.position.x += shiftX;

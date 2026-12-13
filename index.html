@@ -1003,7 +1003,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.20.29</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.20.30</span>
   </div>
 </header>
 
@@ -1619,6 +1619,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
         Kırmızı çerçeve yasak bölge.
       </div>
       <div id="prodPlateBar" style="display:none;gap:6px;flex-wrap:wrap;margin:6px 0 2px;"></div>
+      <div id="splitInfo" class="card-hint" style="margin-top:4px;"></div>
 
       <div class="grid-3">
         <div class="field">
@@ -2517,8 +2518,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.29';
-const SW_CACHE = 'krax-3d-v101';
+const APP_VERSION = '2.20.30';
+const SW_CACHE = 'krax-3d-v102';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2736,6 +2737,24 @@ function renderProdPlateBar() {
   }
   const parts = info.layout.length;
   $('bedPlateSelectorLabel').textContent = `Aktif Tabla: Plaka ${prodPlate + 1} / ${info.plates} (${info.bedMm}×${info.bedMm} mm) · ${parts} parça`;
+  renderSplitInfo();
+}
+/* v102: parça bölme özeti — tabla sınırı, geçme tipi ve dosya sayısı */
+function renderSplitInfo() {
+  const box = $('splitInfo');
+  if (!box) return;
+  try {
+    const plan = kxPiecePlan();
+    const mode = $('inpExportPart') ? $('inpExportPart').value : 'body';
+    const parts = kxPartList(plan, mode);
+    const W = plan.d.widthCm * 10, H = plan.d.heightCm * 10;
+    if (plan.pieces.length <= 1) {
+      box.textContent = `Parça bölme yok: ${W.toFixed(0)} × ${H.toFixed(0)} mm parça, ${plan.bed} mm tablanın net ${plan.usable.toFixed(0)} mm alanına sığar.`;
+      return;
+    }
+    box.innerHTML = `Parça bölme: <b>${plan.nx} × ${plan.ny} = ${plan.pieces.length} parça</b> · ${plan.plates} plaka · ` +
+      `${plan.isDovetail ? 'kırlangıç geçme' : '4 mm silindirik pim'} · tolerans <b>${plan.tol} mm</b> · ${parts.length} dosya`;
+  } catch (e) { box.textContent = ''; }
 }
 function setProdPlate(i) {
   prodPlate = Math.max(0, i);
@@ -3709,6 +3728,9 @@ function initNewControls() {
   }
   renderCaseGrid();
   decorateStageToolbar();
+  if ($('inpTolerance')) $('inpTolerance').addEventListener('input', renderSplitInfo);
+  if ($('inpExportPart')) $('inpExportPart').addEventListener('change', renderSplitInfo);
+  renderSplitInfo();
   syncProfileEffect(numVal('rngProfileEffect', 100));
   syncConicAngle(numVal('rngConicAngle', 40));
 }
@@ -5871,12 +5893,241 @@ function outlineSegmentsFrom(d, g, test) {
   return segs;
 }
 
-function generateHollowChannelTriangles() {
+/* ================= v102: tabla bazlı gerçek parça bölme + geçme ================= */
+const KX_JOINT_LEN = 5;      // diş boyu (mm)
+const KX_JOINT_DOVETAIL_W0 = 4;  // ağız genişliği
+const KX_JOINT_DOVETAIL_W1 = 7;  // dip genişliği (kırlangıç)
+const KX_JOINT_PIN_R = 2;        // 4 mm pim yarıçapı
+
+function kxSlug(s) {
+  return String(s || 'KRAX')
+    .replace(/[çÇ]/g, 'C').replace(/[ğĞ]/g, 'G').replace(/[ıİ]/g, 'I')
+    .replace(/[öÖ]/g, 'O').replace(/[şŞ]/g, 'S').replace(/[üÜ]/g, 'U')
+    .replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'KRAX';
+}
+
+function kxBedSettings() {
+  const customBed = numVal('inpCustomBed', 0);
+  const bed = customBed > 0 ? customBed : numVal('inpBedSize', 320);
+  const keepout = Math.max(0, Math.min(30, numVal('inpKeepout', 10)));
+  return {
+    bed,
+    keepout,
+    usable: Math.max(40, bed - keepout * 2),
+    tol: Math.max(0.1, numVal('inpTolerance', 0.25))
+  };
+}
+
+/* Kesim hattındaki malzeme aralıklarının merkezleri (mm) */
+function kxColRunCenters(g, fixedCol, rowFrom, rowTo, cellH, gH) {
+  const runs = [];
+  let start = null;
+  for (let r = rowFrom; r < rowTo; r++) {
+    const on = g.filled(fixedCol, r);
+    if (on && start === null) start = r;
+    if (start !== null && (!on || r === rowTo - 1)) {
+      const end = on ? r : r - 1;
+      runs.push([start, end]);
+      start = null;
+    }
+  }
+  return runs
+    .filter(([a, b]) => (b - a + 1) * cellH >= 12)
+    .map(([a, b]) => (gH - 0.5 - (a + b) / 2) * cellH);
+}
+function kxRowRunCenters(g, fixedRow, colFrom, colTo, cellW) {
+  const runs = [];
+  let start = null;
+  for (let c = colFrom; c < colTo; c++) {
+    const on = g.filled(c, fixedRow);
+    if (on && start === null) start = c;
+    if (start !== null && (!on || c === colTo - 1)) {
+      const end = on ? c : c - 1;
+      runs.push([start, end]);
+      start = null;
+    }
+  }
+  return runs
+    .filter(([a, b]) => (b - a + 1) * cellW >= 12)
+    .map(([a, b]) => ((a + b) / 2 + 0.5) * cellW);
+}
+
+/* Tabla planı: parça dikdörtgenleri, geçme yuvaları ve plaka yerleşimi */
+function kxPiecePlan() {
   const d = getDesign();
-  const partMode = $('inpExportPart').value;
+  const { bed, keepout, usable, tol } = kxBedSettings();
+  const g = rasterizeText(d);
+  const W = d.widthCm * 10, H = d.heightCm * 10;
+  const cellW = W / g.gW, cellH = H / g.gH;
+  const nx = Math.max(1, Math.ceil((W - 0.01) / usable));
+  const ny = Math.max(1, Math.ceil((H - 0.01) / usable));
+  const colEdges = [0];
+  for (let i = 1; i <= nx; i++) colEdges.push(Math.round(i * g.gW / nx));
+  const rowEdges = [0];
+  for (let i = 1; i <= ny; i++) rowEdges.push(Math.round(i * g.gH / ny));
+
+  const pieces = [];
+  for (let iy = 0; iy < ny; iy++) {
+    for (let ix = 0; ix < nx; ix++) {
+      const cx0 = colEdges[ix], cx1 = colEdges[ix + 1];
+      const cy0 = rowEdges[iy], cy1 = rowEdges[iy + 1];
+      let has = false;
+      for (let y = cy0; y < cy1 && !has; y++) {
+        for (let x = cx0; x < cx1; x++) { if (g.filled(x, y)) { has = true; break; } }
+      }
+      if (!has) continue;
+      const x0 = cx0 * cellW, x1 = cx1 * cellW;
+      const y0 = (g.gH - cy1) * cellH, y1 = (g.gH - cy0) * cellH;
+      pieces.push({
+        ix, iy, nx, ny, cx0, cx1, cy0, cy1,
+        x0, x1, y0, y1, w: x1 - x0, h: y1 - y0,
+        tenons: [], sockets: []
+      });
+    }
+  }
+  pieces.forEach((p, i) => {
+    p.letter = i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(65 + (i % 26)) + (Math.floor(i / 26) + 1);
+  });
+
+  const isDovetail = d.jointType !== 'pin';
+  /* Diş, kesim yüzündeki duvar penceresine oturur; yuva toleranslı açılır */
+  const tipH = isDovetail ? Math.max(6, Math.min(24, d.depthMm * 0.6)) : 2 * KX_JOINT_PIN_R;
+  const jointZ = d.depthMm / 2;
+  const w0x = isDovetail ? Math.max(3, cellH * 0.55) : 2 * KX_JOINT_PIN_R;
+  const w1x = isDovetail ? Math.max(5, cellH - tol) : 2 * KX_JOINT_PIN_R;
+  const w0y = isDovetail ? Math.max(3, cellW * 0.55) : 2 * KX_JOINT_PIN_R;
+  const w1y = isDovetail ? Math.max(5, cellW - tol) : 2 * KX_JOINT_PIN_R;
+  /* Diş, duvar kalınlığına (hücre boyu) göre ölçülür */
+  const lenX = Math.max(3, Math.min(12, cellW * 0.8));
+  const lenY = Math.max(3, Math.min(12, cellH * 0.8));
+
+  /* Dikey kesimler: sol parça diş, sağ parça yuva */
+  for (let ix = 1; ix < nx; ix++) {
+    const bx = colEdges[ix] * cellW;
+    const col = Math.max(0, colEdges[ix] - 1);
+    pieces.filter(p => p.ix === ix - 1).forEach(left => {
+      kxColRunCenters(g, col, left.cy0, left.cy1, cellH, g.gH).slice(0, 2).forEach(yc => {
+        left.tenons.push({ axis: 'x', at: bx, sign: 1, yc, zc: jointZ, len: lenX, w0: w0x, w1: w1x, h: tipH, type: isDovetail ? 'dovetail' : 'pin' });
+      });
+    });
+    pieces.filter(p => p.ix === ix).forEach(right => {
+      kxColRunCenters(g, col, right.cy0, right.cy1, cellH, g.gH).slice(0, 2).forEach(yc => {
+        right.sockets.push({ axis: 'x', at: bx, len: lenX, yc, w0: w0x, w1: w1x, h: tipH, zc: jointZ });
+      });
+    });
+  }
+  /* Yatay kesimler: alt parça diş, üst parça yuva */
+  for (let iy = 1; iy < ny; iy++) {
+    const by = (g.gH - rowEdges[iy]) * cellH;
+    const row = Math.max(0, rowEdges[iy] - 1);
+    /* Satır 0 en üsttedir: küçük indeks üst parça (yuva), büyük indeks alt parça (diş) */
+    pieces.filter(p => p.iy === iy).forEach(bottom => {
+      kxRowRunCenters(g, row, bottom.cx0, bottom.cx1, cellW).slice(0, 2).forEach(xc => {
+        bottom.tenons.push({ axis: 'y', at: by, sign: 1, xc, zc: jointZ, len: lenY, w0: w0y, w1: w1y, h: tipH, type: isDovetail ? 'dovetail' : 'pin' });
+      });
+    });
+    pieces.filter(p => p.iy === iy - 1).forEach(top => {
+      kxRowRunCenters(g, row, top.cx0, top.cx1, cellW).slice(0, 2).forEach(xc => {
+        top.sockets.push({ axis: 'y', at: by, len: lenY, xc, w0: w0y, w1: w1y, h: tipH, zc: jointZ });
+      });
+    });
+  }
+
+  /* Plakalara raf yerleşimi */
+  const gap = 6;
+  let px = 0, pz = 0, rowH = 0, plate = 1;
+  pieces.forEach(p => {
+    if (px + p.w > usable + 0.01) { px = 0; pz += rowH + gap; rowH = 0; }
+    if (pz + p.h > usable + 0.01) { plate++; px = 0; pz = 0; rowH = 0; }
+    p.plate = plate;
+    p.slotX = px;
+    p.slotZ = pz;
+    px += p.w + gap;
+    rowH = Math.max(rowH, p.h);
+  });
+
+  return {
+    d, g, bed, keepout, usable, tol, nx, ny, pieces,
+    plates: pieces.length ? plate : 0,
+    isDovetail, tipH,
+    hasCap: !((CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).groove)
+  };
+}
+
+function kxPartList(plan, mode) {
+  const parts = [];
+  plan.pieces.forEach(p => {
+    if (mode === 'body' || mode === 'both') {
+      parts.push({ piece: p, mode: 'body', name: `Plaka_${p.plate}_Govde_${p.letter}`, file: `Plaka_${p.plate}_Govde_${p.letter}.stl` });
+    }
+    if ((mode === 'cap' || mode === 'both') && plan.hasCap) {
+      parts.push({ piece: p, mode: 'cap', name: `Plaka_${p.plate}_Kapak_${p.letter}`, file: `Plaka_${p.plate}_Kapak_${p.letter}.stl` });
+    }
+  });
+  return parts;
+}
+
+function kxShiftTris(tris, dx, dy, dz) {
+  return tris.map(t => ({
+    n: [t.n[0], t.n[1], t.n[2]],
+    v: t.v.map(v => [v[0] + dx, v[1] + dy, v[2] + dz])
+  }));
+}
+
+function kxTrianglesForPart(plan, piece, mode) {
+  const body = mode === 'body';
+  const tris = generateHollowChannelTriangles({
+    partMode: body ? 'body' : 'cap',
+    clip: { x0: piece.x0, x1: piece.x1, y0: piece.y0, y1: piece.y1, sockets: body ? piece.sockets : [] },
+    tenons: body ? piece.tenons : []
+  });
+  return kxShiftTris(tris, -piece.x0, -piece.y0, 0);
+}
+
+function kxStlBytes(tris) {
+  const n = tris.length;
+  const buf = new ArrayBuffer(84 + n * 50);
+  const dv = new DataView(buf);
+  const hdr = `KRAX 3D Studio ${APP_VERSION} binary STL`;
+  for (let i = 0; i < hdr.length && i < 80; i++) dv.setUint8(i, hdr.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  let o = 84;
+  const put = v => { dv.setFloat32(o, v, true); o += 4; };
+  for (const t of tris) {
+    put(t.n[0]); put(t.n[1]); put(t.n[2]);
+    for (const v of t.v) { put(v[0]); put(v[1]); put(v[2]); }
+    dv.setUint16(o, 0, true); o += 2;
+  }
+  return new Uint8Array(buf);
+}
+
+function kxPlateNote(plan, parts) {
+  const lines = [
+    `KRAX 3D Studio ${APP_VERSION} — plaka bazlı üretim listesi`,
+    `Metin: ${plan.d.text}`,
+    `Tabla: ${plan.bed} × ${plan.bed} mm, yasak kenar ${plan.keepout} mm, net alan ${plan.usable.toFixed(1)} mm`,
+    `Bölme: ${plan.nx} × ${plan.ny} = ${plan.pieces.length} parça, ${plan.plates} plaka`,
+    `Geçme: ${plan.isDovetail ? 'kırlangıç diş + yuva' : '4 mm silindirik pim + yuva'} · tolerans ${plan.tol} mm`,
+    ''
+  ];
+  for (let i = 1; i <= plan.plates; i++) {
+    lines.push(`PLAKA ${i}:`);
+    plan.pieces.filter(p => p.plate === i).forEach(p => {
+      lines.push(`  ${p.letter}: ${p.w.toFixed(1)} × ${p.h.toFixed(1)} mm — konum X ${p.slotX.toFixed(1)}, Y ${p.slotZ.toFixed(1)}${p.tenons.length ? ` — ${p.tenons.length} diş` : ''}${p.sockets.length ? ` / ${p.sockets.length} yuva` : ''}`);
+    });
+  }
+  lines.push('', `Dosya sayısı: ${parts.length}`);
+  return lines.join('\n');
+}
+
+function generateHollowChannelTriangles(opts) {
+  opts = opts || {};
+  const d = getDesign();
+  const partMode = opts.partMode || $('inpExportPart').value;
   const tol = numVal('inpTolerance', 0.25);
+  const clip = opts.clip || null;
   const { gW, gH, filled } = rasterizeText(d);
-  const isBoundary = (x, y) => filled(x, y) && (!filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1));
+  const isBoundary = (x, y) => kept(x, y) && (!kept(x - 1, y) || !kept(x + 1, y) || !kept(x, y - 1) || !kept(x, y + 1));
 
   /* Kasa tipi geometrisi: delikli duvar, neon kanal, bombeli yüz, destek tırnakları */
   const cast = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
@@ -5893,9 +6144,9 @@ function generateHollowChannelTriangles() {
   const lipBand = cast.lipBand || 2;
   const isLip = (x, y) => {
     if (!neonChannel) return false;
-    if (!filled(x, y) || isBoundary(x, y)) return false;
+    if (!kept(x, y) || isBoundary(x, y)) return false;
     const d2 = lipBand + 1;
-    return !filled(x - d2, y) || !filled(x + d2, y) || !filled(x, y - d2) || !filled(x, y + d2);
+    return !kept(x - d2, y) || !kept(x + d2, y) || !kept(x, y - d2) || !kept(x, y + d2);
   };
   const lipH = Math.min(d.depthMm, cast.channelDepth || 6);
   /* Bombeli ön yüz: harfin dışına doğru incelen kubbe */
@@ -5908,6 +6159,28 @@ function generateHollowChannelTriangles() {
 
   const cellW = (d.widthCm * 10) / gW;
   const cellH = (d.heightCm * 10) / gH;
+  /* Parça sınırı: hücreler kırpılır, kesim yüzü otomatik kapanır */
+  const inClip = (x, y) => {
+    if (!clip) return true;
+    const cx = (x + 0.5) * cellW, cy = (gH - y - 0.5) * cellH;
+    return cx >= clip.x0 - 0.001 && cx <= clip.x1 + 0.001 && cy >= clip.y0 - 0.001 && cy <= clip.y1 + 0.001;
+  };
+  const kept = (x, y) => filled(x, y) && inClip(x, y);
+  /* Yuva: kesim yüzündeki tek hücre, dişin geçebileceği yatay pencereyle bölünür */
+  const socketSpec = (cx, cy) => {
+    if (!clip) return null;
+    const sockets = (clip.sockets && clip.sockets.length) ? clip.sockets : (opts.sockets || []);
+    if (!sockets.length) return null;
+    for (const s of sockets) {
+      const along = s.axis === 'x' ? cx - s.at : cy - s.at;
+      if (along < -0.02 || along > s.len + 0.02) continue;
+      const perp = s.axis === 'x' ? cy : cx;
+      const center = s.axis === 'x' ? s.yc : s.xc;
+      const perpCell = s.axis === 'x' ? cellH : cellW;
+      if (Math.abs(perp - center) <= perpCell / 2 + 0.001) return s;
+    }
+    return null;
+  };
   const tris = [];
   const addQuad = (p1, p2, p3, p4, n) => {
     tris.push({ n, v: [p1, p2, p3] });
@@ -5933,6 +6206,15 @@ function generateHollowChannelTriangles() {
     if (nB <= 0) side([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
     else if (nB < topH) side([x0, y0, nB], [x1, y0, nB], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
   };
+  /* Seçilen yüzü açık bırakan kutu: geçme yuvasının ağzı kesim yüzünde kalır */
+  const openBox = (x0, x1, y0, y1, z0, z1, skip) => {
+    if (skip !== 'z1') addQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
+    if (skip !== 'z0') addQuad([x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [0, 0, -1]);
+    if (skip !== 'x0') addQuad([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [-1, 0, 0]);
+    if (skip !== 'x1') addQuad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]);
+    if (skip !== 'y1') addQuad([x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [0, 1, 0]);
+    if (skip !== 'y0') addQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+  };
 
   const hBody = (x, y) => (isBoundary(x, y) ? d.depthMm : Math.min(d.depthMm, 1.6));
   const hCap = d.faceMm;
@@ -5947,35 +6229,45 @@ function generateHollowChannelTriangles() {
 
   for (let y = 0; y < gH; y++) {
     for (let x = 0; x < gW; x++) {
-      if (!filled(x, y)) continue;
+      if (!kept(x, y)) continue;
       const x0 = x * cellW, x1 = (x + 1) * cellW;
       const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
-
+      const sock = (partMode === 'body' || partMode === 'both') ? socketSpec(x0 + cellW / 2, y0 + cellH / 2) : null;
       if (partMode === 'body' || partMode === 'both') {
-        if (!isWallHole(x, y)) {
+        if (sock) {
+          /* Yuva hücresi: diş yüksekliğinde pencere, kesim yüzü açık */
+          const top = isLip(x, y) ? lipH : hBody(x, y);
+          const zA = Math.max(0, sock.zc - (sock.h + tol) / 2);
+          const zB = Math.min(top, sock.zc + (sock.h + tol) / 2);
+          const skip = sock.axis === 'x'
+            ? (Math.abs(sock.at - x0) <= Math.abs(x1 - sock.at) ? 'x0' : 'x1')
+            : (Math.abs(sock.at - y0) <= Math.abs(y1 - sock.at) ? 'y0' : 'y1');
+          if (zA > 0.05) openBox(x0, x1, y0, y1, 0, zA, skip);
+          if (zB < top - 0.05) openBox(x0, x1, y0, y1, zB, top, skip);
+        } else if (!isWallHole(x, y)) {
           const top = isLip(x, y) ? lipH : hBody(x, y);
           box(x0, x1, y0, y1, 0, top, top,
-            filled(x - 1, y) ? hBody(x - 1, y) : 0,
-            filled(x + 1, y) ? hBody(x + 1, y) : 0,
-            filled(x, y - 1) ? hBody(x, y - 1) : 0,
-            filled(x, y + 1) ? hBody(x, y + 1) : 0);
+            kept(x - 1, y) ? hBody(x - 1, y) : 0,
+            kept(x + 1, y) ? hBody(x + 1, y) : 0,
+            kept(x, y - 1) ? hBody(x, y - 1) : 0,
+            kept(x, y + 1) ? hBody(x, y + 1) : 0);
         }
       }
       /* Neon kanal tipinde ön pleksi yok: kanal yuvası gövdede basılır */
       if ((partMode === 'cap' || partMode === 'both') && !neonChannel) {
         const yOff = partMode === 'both' ? (d.heightCm * 10 + 18) : 0;
         // Geçme toleransı: sadece dışa bakan kenarlar tol/2 kadar içeri çekilir
-        const inL = filled(x - 1, y) ? 0 : tol / 2;
-        const inR = filled(x + 1, y) ? 0 : tol / 2;
-        const inT = filled(x, y - 1) ? 0 : tol / 2;
-        const inB = filled(x, y + 1) ? 0 : tol / 2;
+        const inL = kept(x - 1, y) ? 0 : tol / 2;
+        const inR = kept(x + 1, y) ? 0 : tol / 2;
+        const inT = kept(x, y - 1) ? 0 : tol / 2;
+        const inB = kept(x, y + 1) ? 0 : tol / 2;
         const capAt = (cx2, cy2) => capH(cx2, cy2) + (curvedFace ? domeH(cx2, cy2) : 0);
         const ch = capAt(x, y);
         box(x0 + inL, x1 - inR, y0 + inB + yOff, y1 - inT + yOff, 0, ch, ch,
-          filled(x - 1, y) ? capAt(x - 1, y) : 0,
-          filled(x + 1, y) ? capAt(x + 1, y) : 0,
-          filled(x, y - 1) ? capAt(x, y - 1) : 0,
-          filled(x, y + 1) ? capAt(x, y + 1) : 0);
+          kept(x - 1, y) ? capAt(x - 1, y) : 0,
+          kept(x + 1, y) ? capAt(x + 1, y) : 0,
+          kept(x, y - 1) ? capAt(x, y - 1) : 0,
+          kept(x, y + 1) ? capAt(x, y + 1) : 0);
       }
     }
   }
@@ -5985,8 +6277,8 @@ function generateHollowChannelTriangles() {
     const frameDepth = cast.frameDepth || 3;
     for (let y = 0; y < gH; y++) {
       for (let x = 0; x < gW; x++) {
-        if (!filled(x, y)) continue;
-        const isB = !filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1);
+        if (!kept(x, y)) continue;
+        const isB = !kept(x - 1, y) || !kept(x + 1, y) || !kept(x, y - 1) || !kept(x, y + 1);
         if (!isB) continue;
         const x0 = x * cellW, x1 = (x + 1) * cellW;
         const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
@@ -5997,7 +6289,7 @@ function generateHollowChannelTriangles() {
 
   /* Kasa tipi destek tırnakları: harfin altından geriye uzanan baskı ayakları */
   if (cast.supports > 0 && (partMode === 'body' || partMode === 'both')) {
-    caseSupportTabs(d, filled, gW, gH, cellW, cellH, cast.supports * charCount).forEach(tb => {
+    caseSupportTabs(d, kept, gW, gH, cellW, cellH, cast.supports * charCount).forEach(tb => {
       box(tb.x0, tb.x1, tb.y0, tb.y1, 0, tb.depth, tb.depth, 0, 0, 0, 0);
     });
   }
@@ -6008,7 +6300,7 @@ function generateHollowChannelTriangles() {
     const bottoms = [];
     for (let x = 0; x < gW; x++) {
       for (let y = gH - 1; y >= 0; y--) {
-        if (filled(x, y)) { if (!filled(x, y + 1)) bottoms.push({ x, y }); break; }
+        if (kept(x, y)) { if (!kept(x, y + 1)) bottoms.push({ x, y }); break; }
       }
     }
     bottoms.sort((a, b) => a.x - b.x);
@@ -6024,12 +6316,12 @@ function generateHollowChannelTriangles() {
     }
   }
 
-  /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit */
-  if (d.belt && (partMode === 'body' || partMode === 'both')) {
+  /* Birleştirici kuşak: harfleri alttan birleştiren ek şerit (bölünmüş parçada eklenmez) */
+  if (d.belt && !clip && (partMode === 'body' || partMode === 'both')) {
     box(0, d.widthCm * 10, 0, 6, 0, d.depthMm, 6, 0, 0, 0, 0);
   }
   /* Birleştirme tipi STL izi */
-  if (partMode === 'body' || partMode === 'both') {
+  if (!clip && (partMode === 'body' || partMode === 'both')) {
     const jd = Math.min(4, d.depthMm);
     if (d.jointType === 'dovetail') {
       box(0, 3, 0, 3, 0, jd, jd, 0, 0, 0, 0);
@@ -6041,9 +6333,54 @@ function generateHollowChannelTriangles() {
     }
   }
   /* Baskı sırası STL izi */
-  if (d.printOrder === 'object' && (partMode === 'body' || partMode === 'both')) {
+  if (!clip && d.printOrder === 'object' && (partMode === 'body' || partMode === 'both')) {
     box(d.widthCm * 10 + 2, d.widthCm * 10 + 5, 0, 3, 0, 2, 2, 0, 0, 0, 0);
   }
+
+  /* ===== Geçme dişleri: kesim yüzüne gerçek kırlangıç / silindir ===== */
+  const tenonFace = (a, b, c2, d2, center) => {
+    let nx = (b[1] - a[1]) * (c2[2] - a[2]) - (b[2] - a[2]) * (c2[1] - a[1]);
+    let ny = (b[2] - a[2]) * (c2[0] - a[0]) - (b[0] - a[0]) * (c2[2] - a[2]);
+    let nz = (b[0] - a[0]) * (c2[1] - a[1]) - (b[1] - a[1]) * (c2[0] - a[0]);
+    const L = Math.hypot(nx, ny, nz) || 1;
+    nx /= L; ny /= L; nz /= L;
+    const fc = [(a[0] + b[0] + c2[0] + d2[0]) / 4, (a[1] + b[1] + c2[1] + d2[1]) / 4, (a[2] + b[2] + c2[2] + d2[2]) / 4];
+    const dot = nx * (fc[0] - center[0]) + ny * (fc[1] - center[1]) + nz * (fc[2] - center[2]);
+    if (dot < 0) { const t = b; b = d2; d2 = t; nx = -nx; ny = -ny; nz = -nz; }
+    addQuad(a, b, c2, d2, [nx, ny, nz]);
+  };
+  (opts.tenons || []).forEach(t => {
+    const axisIsX = t.axis === 'x';
+    const c = axisIsX ? t.yc : t.xc;
+    const P = (u, v, w) => axisIsX ? [t.at + t.sign * u, v, w] : [v, t.at + t.sign * u, w];
+    const center = P(t.len / 2, c, t.zc);
+    if (t.type === 'pin') {
+      const seg = 14, r = KX_JOINT_PIN_R;
+      const ring = u => Array.from({ length: seg }, (_, i) => {
+        const a2 = (i / seg) * Math.PI * 2;
+        return P(u, c + Math.cos(a2) * r, t.zc + Math.sin(a2) * r);
+      });
+      const r0 = ring(0), r1 = ring(t.len);
+      const c0 = P(0, c, t.zc), c1 = P(t.len, c, t.zc);
+      for (let i = 0; i < seg; i++) {
+        const j = (i + 1) % seg;
+        tenonFace(r0[i], r0[j], r1[j], r1[i], center);
+        tris.push({ n: [0, 0, 0], v: [c0, r0[j], r0[i]] });
+        tris.push({ n: [0, 0, 0], v: [c1, r1[i], r1[j]] });
+      }
+    } else {
+      const p00 = P(0, c - t.w0 / 2, t.zc - t.h / 2), p10 = P(0, c + t.w0 / 2, t.zc - t.h / 2);
+      const p11 = P(0, c + t.w0 / 2, t.zc + t.h / 2), p01 = P(0, c - t.w0 / 2, t.zc + t.h / 2);
+      const q00 = P(t.len, c - t.w1 / 2, t.zc - t.h / 2), q10 = P(t.len, c + t.w1 / 2, t.zc - t.h / 2);
+      const q11 = P(t.len, c + t.w1 / 2, t.zc + t.h / 2), q01 = P(t.len, c - t.w1 / 2, t.zc + t.h / 2);
+      tenonFace(p00, p01, p11, p10, center);
+      tenonFace(q00, q10, q11, q01, center);
+      tenonFace(p00, p10, q10, q00, center);
+      tenonFace(p10, p11, q11, q10, center);
+      tenonFace(p11, p01, q01, q11, center);
+      tenonFace(p01, p00, q00, q01, center);
+    }
+  });
   return tris;
 }
 
@@ -6108,6 +6445,27 @@ function downloadBlob(data, filename, mime) {
 
 async function exportHollowStl() {
   const d = getDesign();
+  const plan = kxPiecePlan();
+  const mode = $('inpExportPart').value;
+  const info = $('exportInfoBox');
+  /* Tablaya sığmayan tasarım: parçalar ayrı STL olarak ZIP içinde sunulur */
+  if (plan.pieces.length > 1) {
+    const parts = kxPartList(plan, mode);
+    if (!parts.length) {
+      info.style.display = 'block';
+      info.className = 'alert-box err';
+      info.textContent = 'Bu kasa tipinde seçilen parça üretilmiyor. Başka bir dışa aktarma parçası seçin.';
+      return;
+    }
+    const files = parts.map(pt => ({ name: pt.file, content: kxStlBytes(kxTrianglesForPart(plan, pt.piece, pt.mode)) }));
+    files.push({ name: 'PLAKA_LISTESI.txt', content: kxPlateNote(plan, parts) });
+    const zipBlob = buildZipBlob(files, 'application/zip');
+    const res = await shareFile(zipBlob, `KRAX-${kxSlug(d.text)}-Plakali-STL.zip`, 'application/zip', 'KRAX plaka STL', 'Tabla bazlı ayrı STL parçaları');
+    info.style.display = 'block';
+    info.className = 'alert-box ok';
+    info.textContent = `${exportResultLabel(res)} ${parts.length} ayrı STL, ${plan.plates} plaka. Parçalar ${plan.bed}×${plan.bed} mm tabla için bölündü; ${plan.isDovetail ? 'kırlangıç geçme' : '4 mm pim yuvası'} toleransı ${plan.tol} mm.`;
+    return;
+  }
   const tris = generateHollowChannelTriangles();
   const out = [`solid KRAX_HOLLOW_${d.text}`];
   for (const t of tris) {
@@ -6117,7 +6475,6 @@ async function exportHollowStl() {
   }
   out.push(`endsolid KRAX_HOLLOW_${d.text}`);
   const res = await shareFile(out.join('\n'), `KRAX-${d.text}-IcOyukKanal.stl`, 'application/sla', 'KRAX İçi Oyuk Kanal STL', 'İçi oyuk LED kanal gövdesi');
-  const info = $('exportInfoBox');
   info.style.display = 'block';
   info.className = 'alert-box ok';
   info.textContent = `${exportResultLabel(res)} İçi oyuk LED kanal STL: ${tris.length} üçgen, kapalı hacim (${d.widthCm * 10}×${d.heightCm * 10}×${d.depthMm} mm). Kasa: ${(CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).name}. Basamak ve kasa ekleri dahil, su sızdırmaz.`;
@@ -6131,14 +6488,14 @@ function crc32(buf) {
   }
   return (c ^ (-1)) >>> 0;
 }
-function buildZipBlob(files) {
+function buildZipBlob(files, mime) {
   const enc = new TextEncoder();
   const parts = [];
   const central = [];
   let offset = 0;
   for (const f of files) {
     const nameBytes = enc.encode(f.name);
-    const dataBytes = enc.encode(f.content);
+    const dataBytes = f.content instanceof Uint8Array ? f.content : enc.encode(f.content);
     const crc = crc32(dataBytes);
     const lfh = new Uint8Array(30 + nameBytes.length);
     const lv = new DataView(lfh.buffer);
@@ -6175,37 +6532,58 @@ function buildZipBlob(files) {
   ev.setUint32(12, cdSize, true);
   ev.setUint32(16, cdStart, true);
   parts.push(eocd);
-  return new Blob(parts, { type: 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml' });
+  return new Blob(parts, { type: mime || 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml' });
 }
 
 async function exportRealZip3mf() {
   const d = getDesign();
-  const tris = generateHollowChannelTriangles();
-  const vMap = new Map(), verts = [], triXml = [];
-  const getIdx = v => {
-    const k = `${v[0].toFixed(3)},${v[1].toFixed(3)},${v[2].toFixed(3)}`;
-    if (vMap.has(k)) return vMap.get(k);
-    const idx = verts.length;
-    verts.push(`<vertex x="${v[0].toFixed(3)}" y="${v[1].toFixed(3)}" z="${v[2].toFixed(3)}" />`);
-    vMap.set(k, idx);
-    return idx;
-  };
-  for (const t of tris) triXml.push(`<triangle v1="${getIdx(t.v[0])}" v2="${getIdx(t.v[1])}" v3="${getIdx(t.v[2])}" />`);
+  const plan = kxPiecePlan();
+  const mode = $('inpExportPart').value;
+  const parts = kxPartList(plan, mode);
+  const info = $('exportInfoBox');
+  if (!parts.length) {
+    info.style.display = 'block';
+    info.className = 'alert-box err';
+    info.textContent = 'Bu kasa tipinde seçilen parça üretilmiyor.';
+    return;
+  }
+  const objects = [], items = [], stlFiles = [];
+  let triTotal = 0;
+  parts.forEach((pt, i) => {
+    const tris = kxTrianglesForPart(plan, pt.piece, pt.mode);
+    triTotal += tris.length;
+    const vMap = new Map(), verts = [], triXml = [];
+    const getIdx = v => {
+      const k = `${v[0].toFixed(3)},${v[1].toFixed(3)},${v[2].toFixed(3)}`;
+      if (vMap.has(k)) return vMap.get(k);
+      const idx = verts.length;
+      verts.push(`<vertex x="${v[0].toFixed(3)}" y="${v[1].toFixed(3)}" z="${v[2].toFixed(3)}" />`);
+      vMap.set(k, idx);
+      return idx;
+    };
+    for (const t of tris) triXml.push(`<triangle v1="${getIdx(t.v[0])}" v2="${getIdx(t.v[1])}" v3="${getIdx(t.v[2])}" />`);
+    objects.push(`<object id="${i + 1}" type="model" name="${esc(pt.name)}"><mesh><vertices>${verts.join('')}</vertices><triangles>${triXml.join('')}</triangles></mesh></object>`);
+    /* Plaka içinde parçaları X ekseninde yan yana koy */
+    const tx = -plan.bed / 2 + plan.keepout + pt.piece.slotX;
+    items.push(`<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${tx.toFixed(2)} 0 0" />`);
+    stlFiles.push({ name: 'STL/' + pt.file, content: kxStlBytes(tris) });
+  });
 
   const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
-  const modelXml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="tr-TR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">KRAX 3D Studio ${APP_VERSION}</metadata><resources><object id="1" type="model" name="KRAX_${esc(d.text)}"><mesh><vertices>${verts.join('')}</vertices><triangles>${triXml.join('')}</triangles></mesh></object></resources><build><item objectid="1" /></build></model>`;
+  const modelXml = `<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="tr-TR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Application">KRAX 3D Studio ${APP_VERSION}</metadata><resources>${objects.join('')}</resources><build>${items.join('')}</build></model>`;
 
   const zipBlob = buildZipBlob([
     { name: '[Content_Types].xml', content: contentTypes },
     { name: '_rels/.rels', content: rels },
-    { name: '3D/3dmodel.model', content: modelXml }
+    { name: '3D/3dmodel.model', content: modelXml },
+    ...stlFiles,
+    { name: 'PLAKA_LISTESI.txt', content: kxPlateNote(plan, parts) }
   ]);
-  const res = await shareFile(zipBlob, `KRAX-${d.text}-OrcaBambu.3mf`, 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml', 'KRAX 3MF', 'Orca/Bambu Studio için 3MF paketi');
-  const info = $('exportInfoBox');
+  const res = await shareFile(zipBlob, `KRAX-${kxSlug(d.text)}-Plakali.3mf`, 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml', 'KRAX 3MF', 'Orca/Bambu Studio için plaka bazlı 3MF');
   info.style.display = 'block';
   info.className = 'alert-box ok';
-  info.textContent = `${exportResultLabel(res)} Gerçek ZIP arşivli .3MF paketi (${verts.length} köşe, ${tris.length} üçgen — Orca/Bambu Studio doğrudan açar).`;
+  info.textContent = `${exportResultLabel(res)} ${parts.length} ayrı nesne, ${plan.plates} plaka, ${triTotal} üçgen. 3MF içinde adlandırılmış STL dosyaları ve plaka listesi de var; Orca/Bambu Studio doğrudan açar.`;
 }
 
 /* Metnin gerçek dış hatlarını kesim segmentleri olarak üretir */
@@ -6389,6 +6767,16 @@ async function exportFullZip() {
   }
   stlLines.push(`endsolid KRAX_HOLLOW_${d.text}`);
   files.push({ name: 'STL/IcOyukKanal.stl', content: stlLines.join('\n') });
+
+  /* v102: tabla ölçüsüne göre bölünen parçalar ayrı STL olarak paketlenir */
+  try {
+    const plan = kxPiecePlan();
+    const parts = kxPartList(plan, prevPart);
+    parts.forEach(pt => {
+      files.push({ name: `STL/${pt.file}`, content: kxStlBytes(kxTrianglesForPart(plan, pt.piece, pt.mode)) });
+    });
+    if (plan.pieces.length > 1) files.push({ name: 'STL/PLAKA_LISTESI.txt', content: kxPlateNote(plan, parts) });
+  } catch (e) { console.warn('Plaka STL eklenemedi', e); }
 
   // DXF
   const w = d.widthCm * 10, h = d.heightCm * 10;
