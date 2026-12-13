@@ -139,6 +139,11 @@ assert.match(viewer, /glyphBounds\.size/, '3D LED generation must split segments
 assert.match(viewer, /P\.ledList\[seg\.index\]/, '3D LED segments must use the selected glyph colour');
 assert.match(html, /selectedGlyph: String\(selectedGlyphIndex\)/, 'selected glyph must be synchronized with the 3D viewer');
 assert.match(viewer, /color: selectedGlyph \? 0x00e5ff/, 'selected glyph edges must be highlighted in the 3D viewport');
+assert.match(viewer, /krax-glyph-select/, '3D viewport clicks must publish selected glyph index');
+assert.match(viewer, /Math\.hypot\(e\.clientX - start\.x, e\.clientY - start\.y\) > 7/, '3D orbit drags must not be treated as glyph selection');
+assert.match(html, /d\.type === 'krax-glyph-select'/, 'parent app must receive 3D glyph selection');
+assert.match(html, /e\.source === frame\.contentWindow && e\.origin === window\.location\.origin/, 'glyph selection messages must be restricted to the same-origin 3D iframe');
+
 
 
 
