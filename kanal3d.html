@@ -2417,10 +2417,11 @@ function applyKraxParams(p) {
     try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (e) { svgRaw = null; }
     if (svgRaw) {
       const list = svgItems(svgRaw);
-      if (list.length) items = list;
-      else items = textItems(newText);
+      if (list.length) { items = list; $('#srcInfo').textContent = 'Kaynak: SVG logo'; }
+      else { items = textItems(newText); $('#srcInfo').textContent = 'Kaynak: metin'; }
     } else {
       items = textItems(newText);
+      $('#srcInfo').textContent = 'Kaynak: metin';
     }
     build();
   };
@@ -2438,6 +2439,14 @@ window.addEventListener('message', e => {
       renderer.render(scene, camera);
       e.source && e.source.postMessage({ type: 'krax-shot', data: renderer.domElement.toDataURL('image/jpeg', 0.8) }, '*');
     } catch (err) {}
+  } else if (d.type === 'krax-custom-font') {
+    try {
+      const otFont = opentype.parse(d.buffer);
+      font = makeFontWrapper(otFont);
+      customFontName = d.name || '';
+      $('#fontInfo').textContent = 'Yüklenen font aktif: ' + customFontName;
+      if (!sourceIsSvg) { items = textItems(P.text.trim() || 'KRAX'); build(); }
+    } catch (err) { console.warn('custom font error', err); }
   } else if (d.type === 'krax-update') {
     try { applyKraxParams(d.params || {}); } catch (err) { console.warn('krax-update error', err); }
   } else if (d.type === 'krax-cmd') {
@@ -3165,7 +3174,25 @@ function fontUrlFor(name) {
   if (n.includes('orbitron') || n.includes('cinzel') || n.includes('playfair') || n.includes('slab') || n.includes('georgia') || n.includes('times') || n.includes('serif')) return FONT_URLS.helv;
   return FONT_URLS.droid;
 }
+function b64ToBuffer(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+/* KRAX'tan yüklenen özel .ttf/.otf: tarayıcı oturumunda saklanır */
+function customFontFromStorage() {
+  try {
+    const b64 = sessionStorage.getItem('krax-custom-font');
+    if (!b64) return null;
+    return makeFontWrapper(opentype.parse(b64ToBuffer(b64)));
+  } catch (e) { return null; }
+}
 async function loadFont(name) {
+  if (String(name) === 'CustomFont') {
+    const cf = customFontFromStorage();
+    if (cf) return cf;
+  }
   // sistem fontları Google Fonts'tan yüklenemez; doğrudan yedek kullan
   if (isSystemFont(name)) {
     return new Promise((resolve, reject) => {

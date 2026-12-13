@@ -2509,6 +2509,15 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
   </button>
 </nav>
 
+<script type="importmap">
+{
+  "imports": {
+    "three": "./js/three.module.js",
+    "three/addons/": "./js/"
+  }
+}
+</script>
+
 <script>
 /* ============================================================================
    KRAX 3D STUDIO — v2.2.0
@@ -2553,6 +2562,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.20.30 — SVG vektör logo ve özel TTF/OTF font gerçek kutu harf geometrisine dönüşür: SVGLoader ile path/polygon/rect/circle/ellipse ve iç boşluklar (hole) okunur, toplam genişlik ve harf yüksekliğine ölçeklenir; duvar kalınlığı, arka kapak, geçme tırnağı ve toleranslı ön kapak bu şekle uygulanır. Özel font Türkçe karakterlerle 3B harfe çevrilir ve listede “Özel Font: dosya adı” görünür. SVG/font yüzey alanı ile dış/iç çevresi ASES gramajına, süreye, LED sayısına ve STL/DXF/SVG çıktısına yansır.',
   '2.21.0 — Tek sabit 3B sahne: sekmeler arasında sahne taşınmaz ve yeniden yüklenmez. Üst araç çubuğuna “Tabla Dizaynı” eklendi; harfler aynı sahnede Orca baskı tablasına dizilir, tabla oklarıyla plaka seçilir, kapatınca stüdyo görünümüne döner. Gövde rengi 16 renkli endüstriyel palet + özel renk; harf bazlı ve çift katman (alt/üst) çoklu gövde rengi 3B sahnede görünür. Tasarım kartları üretim sırasına göre yeniden sıralandı ve kompakt akordeona çevrildi (yalnız aktif kart açık). Kamera açısı/zoom, 360° yön küpü, dikey patlatma kaydırıcısı ve Supabase bağlantısı korunur.',
   '2.19.6 — Supabase Atölye bağlantısı eklendi: user_profiles, operator_messages tabloları ve atolye-dosyalar Storage alanı için REST/JS yardımcı fonksiyonları (upsertUserProfile, loadUserProfiles, sendOperatorMessage, listOperatorMessages, uploadAtolyeFile). URL/anahtar yer tutucuları BURAYA_PROJECT_URL_YAPISTIR / BURAYA_ANON_KEY_YAPISTIR.',
   '2.19.5 — Atölye sohbeti Supabase üzerinden çalışıyor: mesajlar ve dosyalar krax_chat tablosuna ve krax-chat-files storage bucket\'ına kaydedilir, polling ile iki cihaz arasında gider. Kullanıcı listesi de buluta senkronize edilir.',
@@ -2660,6 +2670,9 @@ const appState = {
   theme: 'light',
   svgLogo: null,
   svgLogoImg: null,
+  vector: null,
+  fontBuffer: null,
+  fontName: '',
   model: null,
   productPhoto: '',
   calc: {}
@@ -3352,6 +3365,7 @@ function pushGlState() {
   if (!fr || !fr.contentWindow) return;
   fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'light', value: document.body.classList.contains('light') ? 1 : 0 }, '*');
   fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: appState.flags.explode ? (appState.explodeMm || explodeDefaultMm()) : 0 }, '*');
+  kxPushCustomFont();
 }
 (function glStateBridge() {
   const fr = $('glFrame');
@@ -3486,16 +3500,116 @@ function handleFontUpload(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = ev => {
-    new FontFace('CustomFont', ev.target.result).load().then(loaded => {
-      document.fonts.add(loaded);
-      $('inpFont').value = 'CustomFont';
-      const tag = $('importedAssetTag');
-      tag.style.display = 'block';
-      tag.textContent = 'Özel Font Yüklendi: ' + f.name;
-      onDesignChanged();
+    const buf = ev.target.result;
+    kxVecReady().then(mod => {
+      let info = null;
+      try { info = mod.fontInfo(buf, ($('inpText').value || 'KRAX').toUpperCase()); } catch (err) { info = null; }
+      new FontFace('CustomFont', buf.slice(0)).load().then(loaded => {
+        document.fonts.add(loaded);
+        const fontSel = $('inpFont');
+        const fontOpt = Array.from(fontSel.options).find(o => o.value === 'CustomFont');
+        if (fontOpt) fontOpt.textContent = 'Özel Font: ' + f.name;
+        fontSel.value = 'CustomFont';
+        appState.fontBuffer = buf.slice(0);
+        appState.fontName = f.name;
+        appState.vector = info ? Object.assign({}, info, { kind: 'font', name: f.name }) : null;
+        try {
+          sessionStorage.setItem('krax-custom-font', kxBufToB64(buf));
+          sessionStorage.setItem('krax-custom-font-name', f.name);
+        } catch (err) {}
+        const tag = $('importedAssetTag');
+        tag.style.display = 'block';
+        tag.innerHTML = `Özel Font: ${esc(f.name)}` + (info ? ` · ${info.rings.length} harf yolu · ${info.holes} iç boşluk` : '') +
+          ' <button type="button" class="icon-btn" onclick="kxClearVector()">Kaldır</button>';
+        draw3DScene();
+        onDesignChanged();
+        kxPushCustomFont();
+      }).catch(() => alert('Font dosyası okunamadı.'));
     }).catch(() => alert('Font dosyası okunamadı.'));
   };
   r.readAsArrayBuffer(f);
+  e.target.value = '';
+}
+
+/* ===== v102 vektör motoru: SVG + özel font gerçek geometri ===== */
+let _kxVec = null, _kxVecMod = null;
+function kxVecReady() {
+  if (!_kxVec) _kxVec = import('./js/kx-vector.js').then(m => { _kxVecMod = m; return m; });
+  return _kxVec;
+}
+function kxBufToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function kxVectorFit(d) {
+  const v = appState.vector;
+  if (!v || !v.w || !v.h) return null;
+  const W = d.widthCm * 10, H = d.heightCm * 10;
+  const s = Math.min(W / v.w, H / v.h);
+  return { v, W, H, s, ox: (W - v.w * s) / 2, oy: (H - v.h * s) / 2 };
+}
+function kxVectorRingsMm(d) {
+  const fit = kxVectorFit(d);
+  if (!fit) return [];
+  return fit.v.rings.map(r => r.map(p => [fit.ox + p[0] * fit.s, fit.oy + p[1] * fit.s]));
+}
+function kxRefreshFontVector() {
+  const sel = $('inpFont');
+  if (!sel || sel.value !== 'CustomFont' || !appState.fontBuffer || !_kxVecMod) return false;
+  try {
+    const info = _kxVecMod.fontInfo(appState.fontBuffer, getDesign().text);
+    if (info) { info.name = appState.fontName || ''; appState.vector = info; return true; }
+  } catch (e) {}
+  return false;
+}
+function kxLoadSvgVector(txt, fileName, vecCount, done) {
+  kxVecReady().then(mod => {
+    let info = null;
+    try { info = mod.svgInfo(txt); } catch (e) { info = null; }
+    const tag = $('importedAssetTag');
+    if (!info) {
+      appState.vector = null;
+      if (tag) {
+        tag.style.display = 'block';
+        tag.textContent = vecCount ? `SVG çizimleri okunamadı: ${fileName}` : `SVG yüklendi ama vektör çizim bulunamadı: ${fileName}`;
+      }
+    } else {
+      appState.vector = Object.assign({}, info, { kind: 'svg', name: fileName });
+      if (tag) {
+        tag.style.display = 'block';
+        tag.innerHTML = `SVG vektörü: ${esc(fileName)} · ${info.rings.length} yol · ${info.holes} iç boşluk · ${(info.area / 100).toFixed(0)} cm²` +
+          ' <button type="button" class="icon-btn" onclick="kxClearVector()">Kaldır</button>';
+      }
+    }
+    if (done) done();
+  }).catch(() => {
+    const tag = $('importedAssetTag');
+    if (tag) { tag.style.display = 'block'; tag.textContent = 'SVG vektör motoru yüklenemedi.'; }
+  });
+}
+function kxClearVector() {
+  try { sessionStorage.removeItem('krax-svg-logo'); sessionStorage.removeItem('krax-custom-font'); } catch (e) {}
+  appState.vector = null;
+  appState.fontBuffer = null;
+  appState.fontName = '';
+  const fontSel = $('inpFont');
+  if (fontSel) {
+    const fontOpt = Array.from(fontSel.options).find(o => o.value === 'CustomFont');
+    if (fontOpt) fontOpt.textContent = 'Özel Yüklenen Font';
+    if (fontSel.value === 'CustomFont') fontSel.value = 'Montserrat';
+  }
+  const tag = $('importedAssetTag');
+  if (tag) { tag.style.display = 'none'; tag.textContent = ''; }
+  onDesignChanged();
+}
+function kxPushCustomFont() {
+  const fr = $('glFrame');
+  if (!fr || !fr.contentWindow || !appState.fontBuffer) return;
+  try {
+    fr.contentWindow.postMessage({ type: 'krax-custom-font', name: appState.fontName, buffer: appState.fontBuffer.slice(0) }, '*');
+  } catch (e) {}
 }
 
 /* SVG: <text> varsa yazıyı alır, her durumda vektör logoyu sahneye yerleştirir */
@@ -3513,12 +3627,7 @@ function handleSvgUpload(e) {
     img.onload = () => {
       appState.svgLogo = dataUrl;
       appState.svgLogoImg = img;
-      const tag = $('importedAssetTag');
-      tag.style.display = 'block';
-      tag.textContent = vecCount
-        ? `SVG Vektör Logosu: ${f.name} (${vecCount} çizim · delikler dahil 3D'ye uygulanır)`
-        : `SVG yüklendi ama vektör çizim bulunamadı: ${f.name}`;
-      draw3DScene();
+      kxLoadSvgVector(txt, f.name, vecCount, () => { draw3DScene(); onDesignChanged(); });
     };
     img.onerror = () => {
       const tag = $('importedAssetTag');
@@ -3789,6 +3898,11 @@ function schedulePersist() {
 
 function onDesignChanged() {
   const d = getDesign();
+  /* Özel font seçiliyken vektör hatları metne göre yenilenir; başka fontta vektör bırakılır */
+  if (appState.vector && appState.vector.kind === 'font') {
+    if (d.font !== 'CustomFont' || !appState.fontBuffer) appState.vector = null;
+    else kxRefreshFontVector();
+  }
   $('lblWidth').textContent = d.widthCm + ' cm';
   $('lblHeight').textContent = d.heightCm + ' cm';
 
@@ -5618,6 +5732,7 @@ function recalcAll() {
   if (geoBox) {
     geoBox.className = 'alert-box ok';
     geoBox.textContent = `Gerçek geometri: çevre ${geo.perimeterCm.toFixed(1)} cm • yüzey ${geo.areaCm2.toFixed(0)} cm² • LED ${ledMods} modül / ${ledWatts} W` +
+      (geo.vector ? ` • kaynak: ${geo.kind === 'svg' ? 'SVG vektörü' : 'özel font'} (dış ${geo.perimOuterCm.toFixed(1)} / iç ${geo.perimHoleCm.toFixed(1)} cm, ${geo.holes} delik)` : '') +
       (purgeGrams ? ` • purge ${purgeGrams} g` : '') +
       (cPlexi ? ` • pleksi ${Math.round(cPlexi)} ₺` : ' • pleksi yok (neon kanal)');
   }
@@ -5807,12 +5922,26 @@ function markPricesUpdated() {
 /* --- GERÇEK ÜRETİM DOSYALARI --- */
 /* Metni bitmap'e çevirir; tüm çıktılar aynı kaynaktan üretilir */
 function rasterizeText(d) {
-  const gW = 180, gH = 58;
+  const vf = kxVectorFit(d);
+  const gW = vf ? 320 : 180, gH = vf ? 104 : 58;
   const off = document.createElement('canvas');
   off.width = gW; off.height = gH;
   const ctx = off.getContext('2d');
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, gW, gH);
   ctx.fillStyle = '#fff';
+  if (vf) {
+    /* SVG / özel font: gerçek dış hat + iç boşluklar (even-odd) maskeye çizilir */
+    ctx.beginPath();
+    vf.v.rings.forEach(ring => {
+      ring.forEach((p, i) => {
+        const qx = ((vf.ox + p[0] * vf.s) / vf.W) * gW;
+        const qy = gH - ((vf.oy + p[1] * vf.s) / vf.H) * gH;
+        if (i) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy);
+      });
+      ctx.closePath();
+    });
+    ctx.fill('evenodd');
+  } else {
   let px = Math.round(gH * 0.8);
   ctx.font = `900 ${px}px "${d.font}", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -5823,6 +5952,7 @@ function rasterizeText(d) {
     ctx.font = `900 ${px}px "${d.font}", sans-serif`;
   }
   ctx.fillText(d.text, gW / 2, gH / 2);
+  }
   const data = ctx.getImageData(0, 0, gW, gH).data;
   const filled = (x, y) => (x >= 0 && y >= 0 && x < gW && y < gH) ? data[(y * gW + x) * 4] > 128 : false;
   return { gW, gH, filled };
@@ -5830,6 +5960,17 @@ function rasterizeText(d) {
 
 /* Gerçek harf geometrisi: raster maskesinden çevre (cm) ve yüzey (cm²) ölçer */
 function measureGlyphGeometry(d) {
+  const vf = kxVectorFit(d);
+  if (vf) {
+    const perimOuterCm = (vf.v.perimOuter * vf.s) / 10;
+    const perimHoleCm = (vf.v.perimHole * vf.s) / 10;
+    return {
+      areaCm2: (vf.v.area * vf.s * vf.s) / 100,
+      perimeterCm: perimOuterCm + perimHoleCm,
+      cells: 0, vector: true, perimOuterCm, perimHoleCm,
+      holes: vf.v.holes, kind: vf.v.kind
+    };
+  }
   const { gW, gH, filled } = rasterizeText(d);
   const cellW = (d.widthCm * 10) / gW;
   const cellH = (d.heightCm * 10) / gH;
@@ -6684,7 +6825,11 @@ async function exportLaserSvg() {
   const segs = buildOutlineSegments(d);
   const feat = buildCaseCutFeatures(d);
   const ct = CASE_TYPES[d.caseType] || CASE_TYPES.printedBack;
-  const path = segs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
+  /* SVG/font vektörü varsa kesim hattı gerçek eğrilerden ve deliklerden üretilir */
+  const vRings = kxVectorRingsMm(d);
+  const path = vRings.length
+    ? vRings.map(r => 'M' + r.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + 'Z').join('')
+    : segs.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
   const pathOf = list => list.map(s => `M${s[0].toFixed(2)} ${s[1].toFixed(2)}L${s[2].toFixed(2)} ${s[3].toFixed(2)}`).join('');
   const extra = [
     feat.pleksi.length ? `<path d="${pathOf(feat.pleksi)}" stroke="#00a2ff" stroke-width="0.2"/>` : '',
@@ -6718,7 +6863,8 @@ async function exportCncDxf() {
     '0', 'ENDSEC',
     '0', 'SECTION', '2', 'ENTITIES'
   ];
-  segs.forEach(s => {
+  const vRings = kxVectorRingsMm(d);
+  if (!vRings.length) segs.forEach(s => {
     lines.push('0', 'LINE', '8', 'KESIM', '10', s[0].toFixed(2), '20', s[1].toFixed(2), '30', '0',
       '11', s[2].toFixed(2), '21', s[3].toFixed(2), '31', '0');
   });
@@ -6736,6 +6882,11 @@ async function exportCncDxf() {
   feat.akrilik.forEach(s => dxfLine('AKRILIK', s));
   feat.lining.forEach(s => dxfLine('LINING', s));
   feat.delik.forEach(c => lines.push('0', 'CIRCLE', '8', 'DELIK', '10', c[0].toFixed(2), '20', c[1].toFixed(2), '30', '0', '40', c[2].toFixed(2)));
+  /* SVG/font vektörü: delikler dahil gerçek kesim halkaları */
+  vRings.forEach(r => {
+    lines.push('0', 'LWPOLYLINE', '8', 'KESIM', '90', String(r.length), '70', '1');
+    r.forEach(p => lines.push('10', p[0].toFixed(2), '20', p[1].toFixed(2)));
+  });
   lines.push('0', 'LWPOLYLINE', '8', 'CERCEVE', '90', '4', '70', '1',
     '10', '0', '20', '0', '10', String(w), '20', '0', '10', String(w), '20', String(h), '10', '0', '20', String(h));
   lines.push('0', 'ENDSEC', '0', 'EOF');
