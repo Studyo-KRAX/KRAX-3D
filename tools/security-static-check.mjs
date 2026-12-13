@@ -10,6 +10,14 @@ const [html, sw, schema, atelier, preflight, plan] = await Promise.all([
   readFile(new URL('../supabase/SECURITY-MIGRATION-PLAN.md', import.meta.url), 'utf8')
 ]);
 
+// Legacy anonymous cloud access must remain fail-closed until Auth/RLS is implemented and verified.
+assert.match(html, /function legacyCloudAccessEnabled\(\)\s*\{\s*return false;\s*\}/,
+  'legacy anonymous cloud access must remain disabled');
+assert.match(html, /if \(!legacyCloudAccessEnabled\(\)\) return false;/,
+  'atelier Supabase access must use the fail-closed gate');
+assert.match(html, /Güvenli geçiş beklemede/,
+  'the UI must explain why cloud sync is paused');
+
 // The old in-app SQL installer must not be available to copy or execute.
 assert.equal(html.includes('SUPA_SCHEMA_SQL'), false, 'legacy embedded SQL template must be removed');
 assert.match(html, /Şema Kurulumu Geçici Kapalı/, 'legacy installer UI must be visibly disabled');
