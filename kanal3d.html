@@ -570,18 +570,48 @@ function makeFontWrapper(otFont) {
   };
 }
 
+let _woff2DecoderPromise = null;
+async function ensureWoff2Decoder() {
+  if (window.Module && typeof window.Module.decompress === 'function') return window.Module;
+  if (_woff2DecoderPromise) return _woff2DecoderPromise;
+  _woff2DecoderPromise = new Promise((resolve, reject) => {
+    const previous = window.Module || {};
+    window.Module = Object.assign(previous, {
+      onRuntimeInitialized: () => resolve(window.Module),
+      onAbort: reason => reject(new Error('WOFF2 decoder aborted: ' + reason))
+    });
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/wawoff2@2.0.1/build/decompress_binding.js';
+    script.async = true;
+    script.onload = () => {
+      if (window.Module && typeof window.Module.decompress === 'function') resolve(window.Module);
+    };
+    script.onerror = () => reject(new Error('WOFF2 decoder yüklenemedi'));
+    document.head.appendChild(script);
+  }).catch(error => {
+    _woff2DecoderPromise = null;
+    throw error;
+  });
+  return _woff2DecoderPromise;
+}
+
 async function loadOpentypeFont(name) {
   const family = String(name || '').replace(/ /g, '+');
   const cssUrl = 'https://fonts.googleapis.com/css2?family=' + family + ':wght@900&display=swap';
   const cssRes = await fetch(cssUrl, { mode: 'cors' });
   if (!cssRes.ok) throw new Error('css ' + cssRes.status);
   const css = await cssRes.text();
-  const m = css.match(/src:\s*url\(([^)]+)\)/);
+  const m = css.match(/src:\\s*url\\(([^)]+)\\)/);
   if (!m) throw new Error('no src');
   const fontUrl = m[1].replace(/['"]/g, '');
   const bufRes = await fetch(fontUrl, { mode: 'cors' });
   if (!bufRes.ok) throw new Error('font ' + bufRes.status);
-  const buf = await bufRes.arrayBuffer();
+  let buf = await bufRes.arrayBuffer();
+  const signature = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+  if (signature.length === 4 && signature[0] === 0x77 && signature[1] === 0x4f && signature[2] === 0x46 && signature[3] === 0x32) {
+    const decoder = await ensureWoff2Decoder();
+    buf = decoder.decompress(buf);
+  }
   const otFont = opentype.parse(buf);
   return makeFontWrapper(otFont);
 }
