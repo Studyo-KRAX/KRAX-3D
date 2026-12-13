@@ -1051,6 +1051,62 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
 }
 
 
+/* KRAX 3D — kartlar, alan grupları ve erişilebilir form kontrolleri */
+.tab-panel .card {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  box-shadow: 0 8px 24px rgba(0,0,0,.055);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.tab-panel .card:focus-within {
+  border-color: color-mix(in srgb, var(--cyan) 52%, var(--border));
+  box-shadow: 0 10px 28px rgba(0,0,0,.09), 0 0 0 2px color-mix(in srgb, var(--cyan) 10%, transparent);
+}
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+}
+.card-head > :first-child { overflow-wrap: anywhere; }
+.group-title { scroll-margin-top: 84px; }
+.card input:not([type="checkbox"]):not([type="radio"]),
+.card select,
+.card textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+.card button, .card .btn, .card [role="button"] {
+  touch-action: manipulation;
+}
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+body.light .tab-panel .card {
+  border-color: rgba(15,23,42,.10);
+  box-shadow: 0 7px 22px rgba(15,23,42,.055);
+}
+body.light .tab-panel .card:focus-within {
+  border-color: rgba(8,145,178,.42);
+  box-shadow: 0 9px 26px rgba(15,23,42,.08), 0 0 0 2px rgba(8,145,178,.09);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tab-panel .card:hover {
+    border-color: color-mix(in srgb, var(--cyan) 28%, var(--border));
+  }
+}
+@media (max-width: 767px) {
+  .tab-panel .card { box-shadow: 0 5px 17px rgba(0,0,0,.045); }
+  .card-head { row-gap: 6px; }
+  .card-hint { text-align: left; max-width: 100%; }
+  .group-title { letter-spacing: .65px; }
+  .card input:not([type="checkbox"]):not([type="radio"]),
+  .card select { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel .card { transition: none; }
+}
+
 /* KRAX 3D — kart hiyerarşisi ve çalışma alanı düzeni */
 .group-title {
   display: flex;
