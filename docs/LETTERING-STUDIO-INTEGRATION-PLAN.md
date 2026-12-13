@@ -1,6 +1,6 @@
 # KRAX 3D — Lettering Studio Integration Plan
 
-Status: analysis / planning only  
+Status: implementation in progress on isolated feature branch; preview-only, not released  
 Target branch: `feature/lettering-studio-integration`  
 Base branch: `feature/ui-ux-refresh`  
 Production deployment: unchanged. No Supabase writes, no data migrations, no merge, no deployment.
@@ -153,7 +153,7 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Direct viewport resizing to 390×844 / 768×1024 was unavailable; actual phone/tablet device validation remains open.
 
 ### Phase C — per-letter editor (implemented)
-- Added a glyph selector for each text character, with individual X/Y offsets in millimetres, 50–150% scale, rotation from -180° to +180°, and selection highlighting in the 3D viewport. Added a per-letter total-depth override (10–200 mm) for the 3D preview.
+- Added a glyph selector for each text character, with individual X/Y offsets in millimetres, 50–150% scale, rotation from -180° to +180°, and selection highlighting in the 3D viewport. Added a per-letter total-depth override (10–200 mm) for the 3D preview. Glyph chips now support arrow-key navigation, Home/End, and roving keyboard focus.
 - Transform, depth and colour settings are stored in the existing hidden form state, so current project snapshots, local persistence, job saves, undo/redo and JSON backup/restore include them without a database migration. Per-letter depth currently affects the 3D preview only; production files continue to use the global depth until export geometry is migrated and validated.
 - Spaces are displayed but cannot be selected; adjust the following glyph's X position to control spacing.
 - SVG/vector-logo mode deliberately disables glyph transforms because those sources are paths, not text glyph sequences; their existing geometry is preserved.
@@ -169,8 +169,8 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Actual STL/DXF/G-code/3MF output comparisons, manifold/fit checks and visual QA remain open; do not treat those manufacturing outputs as validated yet.
 
 ### Verification status
-- GitHub Actions run 49130794407 completed successfully: lettering regression checks and PWA build passed, including direct 3D glyph selection and per-letter preview depth.
-- Latest Vercel preview is READY at https://krax-3d-clr4x5ieg-krax2.vercel.app for commit 648fff7258620152ddb9bc09f2e843e820bb01fa. Preview is protected by Vercel Authentication; browser QA cannot inspect it without an authorized session, and deployment protection was not disabled.
+- GitHub Actions run 49131268530 completed successfully: lettering regression checks and PWA build passed, including keyboard navigation in the per-letter editor.
+- Latest Vercel preview is READY at https://krax-3d-nqc23tcaw-krax2.vercel.app for commit d5c804843e4c521ad8a9cbd874a2c8e04e3cb6ac. Preview is protected by Vercel Authentication; browser QA cannot inspect it without an authorized session, and deployment protection was not disabled.
 - The working base feature/ui-ux-refresh is 19 commits ahead of ana and the integration branch inherits that base. Before any future merge, review and isolate unrelated base-branch changes; no merge or production deployment is authorized.
 - Before a release candidate, increment APP_VERSION and the matching service-worker cache version together, then test offline/cache upgrade behaviour.
 
