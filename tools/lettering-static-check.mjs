@@ -126,5 +126,12 @@ assert.match(html, /function updateGlyphTransform/, 'per-letter transform contro
 assert.match(html, /glyphs: JSON\.stringify\(d\.glyphTransforms/, 'per-letter transforms must reach the 3D iframe');
 assert.match(html, /function rasterizeText\(d\)/, 'production raster geometry must share the design transform state');
 assert.match(viewer, /if \(p\.glyphs !== undefined\)/, '3D updates must accept live per-letter transform changes');
+assert.match(html, /id="inpFaceLetterColors"/, 'per-letter face colours must be included in project state');
+assert.match(html, /faceList: JSON\.stringify\(d\.faceLetterColors/, 'per-letter face colours must reach the 3D model');
+assert.match(html, /function updateBodyLetterColor/, 'selected glyph body colour control must be wired');
+assert.match(html, /function updateFaceLetterColor/, 'selected glyph face colour control must be wired');
+assert.match(viewer, /function faceMatFor\(i\)/, '3D face material must support per-letter colours');
+assert.match(viewer, /target === parts\.cap[\s\S]*?faceMatFor\(sourceItem\.charIndex\)/, '3D cap surfaces must use source character face colours');
+
 
 console.log('KRAX lettering regression checks passed.');
