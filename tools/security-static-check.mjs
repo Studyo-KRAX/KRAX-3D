@@ -19,6 +19,15 @@ assert.match(html, /if \(!legacyCloudAccessEnabled\(\)\) return false;/,
   'atelier Supabase access must use the fail-closed gate');
 assert.match(html, /Güvenli geçiş beklemede/,
   'the UI must explain why cloud sync is paused');
+// Messaging UI keeps private conversations and announcements visually distinct.
+assert.match(html, /id="chatPrivateTab"/);
+assert.match(html, /id="chatAnnouncementTab"/);
+assert.match(html, /function setChatMode\(mode\)/);
+assert.match(html, /kind: isAnnouncement \? 'announcement' : 'private'/);
+assert.match(html, /if \(isAnnouncement && \(!activeUser \|\| activeUser\.role !== 'Yönetici'\)\)/);
+assert.match(html, /Duyuru filtresi/);
+assert.match(html, /Özel: ' \+ privateCount \+ ' · Duyuru: ' \+ announcementCount/);
+
 
 // Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
 assert.match(gl, /ensureWoff2Decoder/);
