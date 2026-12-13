@@ -139,7 +139,8 @@ assert.match(html, /id="inpGlyphDepths"/, 'per-letter depth must be stored in pr
 assert.match(html, /depthList: JSON\.stringify\(d\.glyphDepths/, 'per-letter depth must reach the 3D viewer');
 assert.match(html, /function updateGlyphDepth/, 'per-letter depth slider must be wired');
 assert.match(viewer, /function glyphDepthFor\(index\)/, '3D viewer must resolve per-letter depth overrides');
-assert.match(viewer, /geo\.scale\(scaleUM, scaleUM, depthMm \* depthScale\)/, 'glyph solids must use their own depth scale');
+assert.match(viewer, /glyphBodyH = Math\.max\(1, glyphBodyFront - bodyZ\)/, 'glyph body thickness must be derived from its selected total depth');
+assert.match(viewer, /geo\.scale\(scaleUM, scaleUM, depthMm\)/, 'base and face plate thickness must remain independent of total glyph depth');
 assert.match(viewer, /glyphBodyFront = glyphDepthMm - capT/, 'glyph body and face positions must derive from glyph depth');
 assert.match(viewer, /segZLed = zLed \* segDepthScale/, 'LEDs must follow per-letter depth in the 3D preview');
 assert.doesNotMatch(viewer, /const segZLed = segZLed/, 'LED depth must not self-reference');
