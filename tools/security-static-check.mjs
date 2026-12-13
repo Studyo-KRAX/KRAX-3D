@@ -39,6 +39,13 @@ assert.match(html, /:where\(button, a, input, select, textarea, \[tabindex\]\):f
 assert.match(html, /prefers-reduced-motion: reduce/);
 assert.match(html, /@media \(max-width: 767px\)[\s\S]*?\.card-hint \{ text-align: left/);
 
+// Costing and quotation screens keep their workflow sections explicit.
+for (const heading of ['Finansal Özet','Müşteri Teklif Bilgileri','Üretim ve Hammadde Giderleri',
+  'Makine Kalibrasyonu','Satış, Vergi ve Lojistik','Maliyet Dağılımı ve Toptan Fiyatlar',
+  'Senaryo Analizi','Müşteri Teklifi','Onay ve Revizyon','Proje Takibi ve Arşiv']) {
+  assert.ok(html.includes('class="group-title">' + heading + '</div>'), 'missing workflow heading: ' + heading);
+}
+
 // Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
 assert.match(gl, /ensureWoff2Decoder/);
 assert.match(gl, /0x77[\s\S]*0x4f[\s\S]*0x46[\s\S]*0x32/);
