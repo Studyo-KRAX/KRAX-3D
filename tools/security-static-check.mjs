@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, sw, schema, atelier, preflight, plan, verification] = await Promise.all([
+const [html, gl, sw, schema, atelier, preflight, plan, verification] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../kanal3d.html', import.meta.url), 'utf8'),
   readFile(new URL('../sw.js', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/atolye-setup.sql', import.meta.url), 'utf8'),
@@ -18,6 +19,12 @@ assert.match(html, /if \(!legacyCloudAccessEnabled\(\)\) return false;/,
   'atelier Supabase access must use the fail-closed gate');
 assert.match(html, /Güvenli geçiş beklemede/,
   'the UI must explain why cloud sync is paused');
+
+// Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
+assert.match(gl, /ensureWoff2Decoder/);
+assert.match(gl, /wOF2/);
+assert.match(gl, /decoder\.decompress\(buf\)/);
+assert.match(gl, /wawoff2@2\.0\.1/);
 
 // The old in-app SQL installer must not be available to copy or execute.
 assert.equal(html.includes('SUPA_SCHEMA_SQL'), false, 'legacy embedded SQL template must be removed');
