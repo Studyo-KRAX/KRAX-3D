@@ -601,7 +601,7 @@ async function loadOpentypeFont(name) {
   const cssRes = await fetch(cssUrl, { mode: 'cors' });
   if (!cssRes.ok) throw new Error('css ' + cssRes.status);
   const css = await cssRes.text();
-  const m = css.match(/src:\\s*url\\(([^)]+)\\)/);
+  const m = css.match(/src:\s*url\(([^)]+)\)/);
   if (!m) throw new Error('no src');
   const fontUrl = m[1].replace(/['"]/g, '');
   const bufRes = await fetch(fontUrl, { mode: 'cors' });
