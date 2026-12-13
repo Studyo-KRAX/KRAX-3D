@@ -18,14 +18,14 @@
 
 İncelenen dosyalar: `index.html`, `supabase/schema.sql`, `supabase/atolye-setup.sql`.
 
-1. `schema.sql` içinde `krax_users`, `krax_jobs`, `krax_chat) tabloları için `anon` ve `authenticated` rollerine herkese açık `FOR ALL` politikaları bulunuyor.
-2. `atolye-setup.sql` içinde aynı geniş erişim `user_profiles) ve `operator_messages) için de tanımlı.
+1. `schema.sql` içinde `krax_users`, `krax_jobs`, `krax_chat` tabloları için `anon` ve `authenticated` rollerine herkese açık `FOR ALL` politikaları bulunuyor.
+2. `atolye-setup.sql` içinde aynı geniş erişim `user_profiles` ve `operator_messages) için de tanımlı.
 3. Uygulamanın içine gömülü `SUPA_SCHEMA_SQL`, `DROP TABLE IF EXISTS public.krax_chat CASCADE` içeriyor. Bu SQL kopyalama akışı **veri kaybı riski nedeniyle kullanılmamalı**. Depodaki ayrı `schema.sql` dosyasında bu DROP komutu bulunmuyor; iki şema kaynağı birbiriyle tutarsız.
-4. İki Storage bucket (`krax-chat-files`, `atolye-dosyalar)) herkese açık oluşturuluyor ve geniş Storage politikaları kullanılıyor.
+4. İki Storage bucket (`krax-chat-files`, `atolye-dosyalar`) herkese açık oluşturuluyor ve geniş Storage politikaları kullanılıyor.
 5. İstemci tarafında varsayılan yönetici PIN'i `1453`; kullanıcı PIN'leri `localStorage` ve `user_profiles.settings.pin` üzerinden senkronize ediliyor. PIN, gerçek sunucu tarafı kimlik doğrulaması yerine geçmez.
 6. Uygulama Supabase REST çağrılarında tarayıcıdaki publishable/anon anahtarı kullanıyor. Bu anahtarın istemcide bulunması tek başına sır sızıntısı değildir; güvenlik RLS ve doğru oturum doğrulamasına bağlıdır.
 7. `krax_users` ile `user_profiles` ayrı amaçlarla kullanılıyor; `krax_chat` ile `operator_messages` de ayrı sohbet akışları. Geçişte tabloları birleştirmek veya yeniden adlandırmak kapsam dışı.
-8. Önceki canlı incelemede gerçek şemanın depo SQL'lerinden farklı olduğu ve `krax_jobs) tablosunun canlı durumda bulunmadığı not edilmişti. Bu nedenle aşağıdaki plan, canlı envanter doğrulanmadan çalıştırılabilir migration değildir.
+8. Önceki canlı incelemede gerçek şemanın depo SQL'lerinden farklı olduğu ve `krax_jobs` tablosunun canlı durumda bulunmadığı not edilmişti. Bu nedenle aşağıdaki plan, canlı envanter doğrulanmadan çalıştırılabilir migration değildir.
 
 ## 3. Önerilen aşamalı geçiş
 
@@ -61,7 +61,7 @@
 - Sohbet: kullanıcı yalnızca kendi gönderdiği, kendisine gönderilen veya üyesi olduğu atölyeye yapılan duyuruları görebilir.
 - İşler: atölye içindeki işlerin paylaşım modeli korunur; erişim atölye üyeliği üzerinden tanımlanır.
 - UPDATE politikalarında hem `USING` hem `WITH CHECK` kullan; kullanıcı kendi sahiplik/rol alanını değiştirememeli.
-- `anon` ve `authenticated` rollerinden gereksiz `TRUNCATE) ve geniş tablo yetkilerini kaldır. RLS'nin TRUNCATE işlemini tek başına engellemediğini dikkate al.
+- `anon` ve `authenticated` rollerinden gereksiz `TRUNCATE` ve geniş tablo yetkilerini kaldır. RLS'nin TRUNCATE işlemini tek başına engellemediğini dikkate al.
 - Mevcut tablo adlarını, satır kimliklerini ve kayıtları koru.
 
 ### Aşama 4 — Storage'ı özel erişime taşıma
@@ -74,8 +74,8 @@
 ### Aşama 5 — PIN ve eski SQL akışını kaldırma
 
 - `1453` varsayılan PIN'ini ve istemci tarafında yetki veren PIN kontrolünü kaldır.
-- PIN'i `user_profiles.settings) içinde saklama/senkronize etme akışını sonlandır; mevcut ayar JSON'undaki diğer alanları koru.
-- Uygulamadaki gömülü `SUPA_SCHEMA_SQL) içinden yıkıcı DROP komutunu kaldır; eski “Şemayı Kopyala” akışını güvenli migration dosyasıyla değiştir.
+- PIN'i `user_profiles.settings` içinde saklama/senkronize etme akışını sonlandır; mevcut ayar JSON'undaki diğer alanları koru.
+- Uygulamadaki gömülü `SUPA_SCHEMA_SQL` içinden yıkıcı DROP komutunu kaldır; eski “Şemayı Kopyala” akışını güvenli migration dosyasıyla değiştir.
 - Eski istemcilerin önbellekte kalabileceğini hesaba kat; service worker sürümü ve minimum uygulama sürümü kontrollü artırılmalı.
 
 ## 4. Test ve kabul ölçütleri
