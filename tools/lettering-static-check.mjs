@@ -20,7 +20,7 @@ const font = {
     return Array.from({ length: ch === 'İ' ? 2 : 1 }, () => ({ glyph: ch }));
   }
 };
-const context = { font };
+const context = { font, P: { glyphTransforms: [] }, transformGlyphItems: list => list };
 vm.runInNewContext(textItemsSource[0] + '\nresult = textItems("İAB C");', context);
 const items = context.result;
 assert.deepEqual(Array.from(items, item => item.charIndex), [0, 0, 1, 2, 4],
@@ -45,5 +45,19 @@ assert.ok((viewer.match(/Number\.isInteger\(it\.charIndex\) \? it\.charIndex : _
   '3D body material must use the source character index for all body layers');
 assert.match(html, /scroll-snap-type:\s*x proximity/, 'touch tool strips should support scroll snapping');
 assert.match(html, /aria-label="Harf \$\{i \+ 1\}:/, 'per-letter colour inputs need unique accessible labels');
+
+
+const pointFn = viewer.match(/function transformGlyphPoint\\(x, y, centerX, centerY, transform, baseW, baseH\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+assert.ok(pointFn, '3D glyph point transform must exist');
+class Vector2 { constructor(x, y) { this.x = x; this.y = y; } }
+const pointContext = { P: { width: 100, height: 100 }, THREE: { Vector2 } };
+vm.runInNewContext(pointFn[0] + '\\nresult = [transformGlyphPoint(10, 0, 0, 0, { scale: 1.2, rotation: 0, xMm: 10, yMm: 5 }, 100, 100).x, transformGlyphPoint(10, 0, 0, 0, { scale: 1.2, rotation: 0, xMm: 10, yMm: 5 }, 100, 100).y];', pointContext);
+assert.ok(Math.abs(pointContext.result[0] - 22) < 0.001, 'scale and horizontal offset must be applied in model coordinates');
+assert.ok(Math.abs(pointContext.result[1] - 5) < 0.001, 'vertical offset must be applied in model coordinates');
+
+assert.match(html, /id="inpGlyphTransforms"/, 'per-letter transforms must be stored in the project snapshot');
+assert.match(html, /glyphs: JSON\\.stringify\\(d\\.glyphTransforms/, 'per-letter transforms must reach the 3D iframe');
+assert.match(html, /function rasterizeText\\(d\\)/, 'production raster geometry must share the design transform state');
+assert.match(viewer, /if \\(p\\.glyphs !== undefined\\)/, '3D updates must accept live per-letter transform changes');
 
 console.log('KRAX lettering regression checks passed.');
