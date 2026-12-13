@@ -21,13 +21,13 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Existing interactive Three.js viewport includes camera presets/view cube, layer/LED/front-cover/day-night toggles, section/exploded views, dimensions, undo/reset, and fullscreen.
 - Production area already exposes slicer, plate layout, printer profiles, STL/G-code/GLB/DXF, production bundles, assembly templates, camera/AR, and client preview.
 - Cost and quote areas already include material/pricing configuration, BOM/cost breakdown, quote preview/PDF, job status and customer revision fields.
-- Mobile-first patterns exist, but dedicated phone/tablet breakpoint and touch validation remains outstanding.
+- Responsive CSS is already present: the design panel stacks below 768px, the 3D stage is height-adjusted on narrow portrait screens, the stage toolbar is horizontally scrollable, and the seven-step strip has horizontal scrolling. Direct 390×844 / 768×1024 browser resizing was unavailable, so exact phone/tablet behaviour still requires device verification.
 
 ### KRAX source repository (read-only inspection)
 
 - The checked branch stores the app shell at root `index.html` and the Three.js model page at root `kanal3d.html`; `index.html` imports Three.js through `./js/three.module.js`.
 - The 3D page already exposes construction parameters including cap styles, holes/channels, base/body/cap visibility, body/face/LED colours, profiles/patterns, cap material, cable exit, LED type/spacing, tabs/thicknesses, support structures, mounting, joints, screws, feet, font selection, STL/GLB/USDZ export and layer slicing.
-- README paths and package version do not fully match the inspected root layout / live app version. Live UI reported v2.20.32 while the inspected branch package metadata reports v2.20.10. Before implementation, establish the exact deployment commit and reconcile source-of-truth paths/versioning. Do not overwrite or delete files based on README assumptions.
+- Vercel confirms the production alias krax-3d.vercel.app is served from ana commit d8eeb59707bed361928515613da83c2db582c22a (deployment dpl_1ecn5sXxucooDqed4zM78jUmV17T, READY). The working base feature/ui-ux-refresh is 19 commits ahead of ana and 0 behind; the integration branch was created from that base. The live UI shows v2.20.32 and the PWA cache is v105, while package.json still says v2.20.10. Treat the package version as stale metadata, not evidence that production is running the wrong source. The active source files are at repository root (index.html, kanal3d.html); the build script correctly falls back to the root when no public/index.html exists.
 
 ### LetraMaker (public UI audit)
 
@@ -65,10 +65,10 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 ## 5. Delivery phases
 
 ### Phase A — Source and behaviour baseline
-- Identify the exact commit deployed to Vercel and reconcile live v2.20.32 with repository metadata.
+- Confirmed: production is deployed from ana SHA d8eeb59707bed361928515613da83c2db582c22a; working base is 19 commits ahead and 0 behind. The package version metadata is stale and must be aligned separately after checking release/version conventions.
 - Map current app shell, state store, viewer, slicer, cost and export functions.
 - Test existing text changes through geometry, export, cost and quote without saving to production data.
-- Establish phone/tablet/desktop screenshots and interaction baselines.
+- Desktop layout observed at ~1280×960. Phone/tablet direct viewport resize unavailable; CSS inspection confirms stack below 768px, scrollable toolbar/step strip, and mobile 3D height rules. Validate on actual devices before release.
 
 ### Phase B — UI shell (no geometry changes)
 - Implement responsive studio layout and icon/card grouping.
@@ -124,3 +124,23 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - No destructive schema or data changes.
 - No live Supabase changes.
 - No merge to `ana`, pull request merge, or Vercel production deployment.
+
+## 9. Implementation log
+
+### Phase A — completed baseline
+- Verified production Vercel deployment source commit and working branch ancestry.
+- Mapped the live app shell, embedded Three.js iframe bridge (krax-update / krax-cmd postMessage), design state, per-letter colour controls, slicer/costing/export entry points.
+- Confirmed the app uses root-level source files and the build script falls back to repository root when no public/index.html exists.
+- Confirmed phone/tablet viewport resizing is not available in the browser audit; CSS evidence is recorded above and device verification remains open.
+
+### Phase B — first responsive/accessibility pass
+- Added touch-friendly horizontal scroll snapping to the existing stage toolbar and seven-step strip without changing navigation or geometry behaviour.
+- Increased small-screen toolbar tap target height and preserved the horizontal-scroll affordance.
+- Added a visible keyboard focus outline.
+- Added unique accessible labels for per-letter colour inputs, including repeated glyph positions.
+- No geometry, persistence schema, Supabase, production deployment or ana changes.
+
+### Phase C — glyph-index groundwork
+- kanal3d.html text segmentation now records the source character index on every generated shape. Multiple contours belonging to one glyph share the same index; spaces still advance the character index.
+- The 3D body's per-letter colour lookup now uses the source character index, falling back to shape index for SVG-derived items. This prevents glyphs with multiple contours (including dotted/Turkish characters) from shifting subsequent letter colours.
+- Independent glyph transforms and selection remain pending; they require a shared model representation across preview, vector/raster measurement, exports, costing and project persistence.
