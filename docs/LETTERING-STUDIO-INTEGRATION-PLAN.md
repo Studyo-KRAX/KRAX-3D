@@ -153,12 +153,12 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Direct viewport resizing to 390×844 / 768×1024 was unavailable; actual phone/tablet device validation remains open.
 
 ### Phase C — per-letter editor (implemented)
-- Added a glyph selector for each text character, with individual X/Y offsets in millimetres, 50–150% scale and rotation from -180° to +180°.
+- Added a glyph selector for each text character, with individual X/Y offsets in millimetres, 50–150% scale, rotation from -180° to +180°, and selection highlighting in the 3D viewport.
 - Transform settings are stored in the existing hidden form state, so current project snapshots, local persistence, job saves, undo/redo and JSON backup/restore include them without a database migration.
 - Spaces are displayed but cannot be selected; adjust the following glyph's X position to control spacing.
 - SVG/vector-logo mode deliberately disables glyph transforms because those sources are paths, not text glyph sequences; their existing geometry is preserved.
 - The Three.js text segmentation stores a source character index on every shape. Multiple contours belonging to one glyph share the same index; spaces still advance the character index.
-- Per-letter body, face and LED colour controls are available in the glyph editor. Colour arrays are stored with the project state and sent to the 3D model; multi-contour glyphs (including dotted/Turkish characters) share the correct source-character colour.
+- Per-letter body, face and LED colour controls are available in the glyph editor. Colour arrays are stored with project state and sent to the 3D model; face meshes receive per-glyph materials and LED modules/COB/neon segments split at glyph bounds when overrides exist. Multi-contour glyphs (including dotted/Turkish characters) share the correct source-character colour.
 
 ### Phase D — shared geometry integration (code-level integration implemented; manufacturing QA pending)
 - The 2D raster mask now draws transformed glyphs independently. Existing geometry measurement and raster-based production planning consume that same mask.
@@ -169,8 +169,8 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Actual STL/DXF/G-code/3MF output comparisons, manifold/fit checks and visual QA remain open; do not treat those manufacturing outputs as validated yet.
 
 ### Verification status
-- GitHub Actions run 49129840585 completed successfully: lettering regression checks and PWA build passed.
-- A Vercel preview is READY at https://krax-3d-br398zg0p-krax2.vercel.app for commit 046b5b8a4425425d74c947ee804444419d98e1e2. Vercel Authentication protects it; read-only browser QA could not access the app, and deployment protection was not disabled.
+- GitHub Actions run 49130099100 completed successfully: lettering regression checks and PWA build passed.
+- Vercel preview deployments are generated for the integration branch. They are protected by Vercel Authentication; read-only browser QA could not access the app, and deployment protection was not disabled.
 - The working base feature/ui-ux-refresh is 19 commits ahead of ana and the integration branch inherits that base. Before any future merge, review and isolate unrelated base-branch changes; no merge or production deployment is authorized.
 - Before a release candidate, increment APP_VERSION and the matching service-worker cache version together, then test offline/cache upgrade behaviour.
 
