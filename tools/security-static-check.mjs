@@ -27,6 +27,9 @@ assert.match(html, /kind: isAnnouncement \? 'announcement' : 'private'/);
 assert.match(html, /if \(isAnnouncement && \(!activeUser \|\| activeUser\.role !== 'Yönetici'\)\)/);
 assert.match(html, /Duyuru filtresi/);
 assert.match(html, /Özel: ' \+ privateCount \+ ' · Duyuru: ' \+ announcementCount/);
+assert.match(html, /chatSeen\[activeUser\.id \+ ':' \+ chatMode\]/);
+assert.match(html, /activeUser\.id \+ ':private'/);
+assert.match(html, /activeUser\.id \+ ':announcement'/);
 
 
 // Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
