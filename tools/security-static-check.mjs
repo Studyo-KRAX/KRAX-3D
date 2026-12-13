@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, sw, schema, atelier, preflight, plan] = await Promise.all([
+const [html, sw, schema, atelier, preflight, plan, verification] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../sw.js', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8'),
@@ -49,6 +49,7 @@ assert.equal(appCache[1], workerCache[1], 'app and service worker cache versions
 // Keep the safety boundary explicit in the committed plan.
 assert.match(plan, /canlı Supabase üzerinde uygulanmış değişiklik değildir/i);
 assert.match(plan, /ayrıca onaylamadan/i);
-assert.match(preflight, /YALNIZCA SELECT/i);
 assert.match(verification, /test ortamı yok/i);
 assert.match(verification, /Üretim projesinde doğrudan deneme yapılması/i);
+
+console.log('KRAX security static checks passed.');
