@@ -430,6 +430,9 @@ body.light .explode-val { color: #0F172A; }
 .alert-box.err {
   background: rgba(255, 82, 82, 0.12); border-color: rgba(255, 82, 82, 0.35); color: #ff8a80;
 }
+.alert-box.warn {
+  background: rgba(255, 171, 0, 0.12); border-color: rgba(255, 171, 0, 0.4); color: var(--amber);
+}
 
 /* KPI Özet Kutuları */
 .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -1003,7 +1006,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.20.30</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.20.31</span>
   </div>
 </header>
 
@@ -1797,6 +1800,43 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
         <button type="button" class="btn btn-secondary" onclick="exportMountPdf()">Montaj Şablonu (PDF)</button>
       </div>
     </div>
+
+    <div class="group-title">Montaj Şablonu &amp; Cephe</div>
+
+    <!-- KART 4: 1:1 Bölünmüş Montaj Şablonu (PDF Tiling) -->
+    <div class="card" id="tileCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">4</span> 1:1 Bölünmüş Montaj Şablonu (PDF)</div>
+        <span class="card-hint">A4 / A3 · Gerçek mm</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Kağıt Ölçüsü</label>
+          <select id="inpTilePaper" onchange="updateTileInfo()">
+            <option value="A4">A4 (210 × 297 mm)</option>
+            <option value="A3">A3 (297 × 420 mm)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Sayfa İşaretleri</label>
+          <div class="card-hint" style="padding-top:8px;">10 mm hizalama artısı + 50 mm cetvel her sayfada.</div>
+        </div>
+      </div>
+      <div id="tileInfo" class="alert-box ok" style="margin-top:8px;">Şablon hazırlanıyor…</div>
+      <button type="button" class="btn btn-primary" onclick="exportTilePdf()" style="width:100%;margin-top:6px;">KRAX-1e1-Montaj-Sablonu.pdf İndir</button>
+      <div class="card-hint" style="margin-top:6px;">Dış kontur, vida/dübel delik merkezleri ve kablo geçişleri gerçek 1:1 mm ölçüsünde sayfalara bölünür. Yazdırırken %100 / gerçek boyut seçin, sayfaları hizalama artılarından birleştirin.</div>
+    </div>
+
+    <!-- KART 5: AR / Kamera Cephe Önizleme -->
+    <div class="card" id="arCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">5</span> AR / Kamera Cephe Önizleme</div>
+        <span class="card-hint">iPhone Safari</span>
+      </div>
+      <button type="button" class="btn btn-purple" onclick="openArFacade()" style="width:100%;">Canlı Kamera Cephe Önizlemesi Aç</button>
+      <div class="card-hint" style="margin-top:6px;">Arka kamera açılır, harf şeffaf sahnede cephenin önüne oturur. Tek parmakla taşı, iki parmakla büyüt ve döndür. Kamera izni yoksa galeriden dükkan fotoğrafı seçilir.</div>
+      <button type="button" class="btn btn-secondary" onclick="openArFacade(true)" style="width:100%;margin-top:6px;">Galeri Fotoğrafı Üzerine Yerleştir</button>
+    </div>
   </section>
 
   <!-- =======================================================================
@@ -2527,8 +2567,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.30';
-const SW_CACHE = 'krax-3d-v102';
+const APP_VERSION = '2.20.31';
+const SW_CACHE = 'krax-3d-v103';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2562,6 +2602,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.20.31 — Üretim sekmesine 1:1 ölçekli bölünmüş montaj şablonu (PDF tiling) ve AR / kamera cephe önizleme geldi. Şablon, harf dış konturunu, vida/dübel delik merkezlerini ve kablo geçişlerini gerçek mm ölçüsünde A4/A3 sayfa ızgarasına bölüp her sayfaya 10 mm hizalama artısı ve 50 mm kalibrasyon cetveli basıyor; jsPDF CDN den yüklenir, çevrimdışıysa yerleşik PDF üreticisi kullanılır. Cephe önizleme arka kamerayı şeffaf sahne üzerinde açar; tek parmak taşır, iki parmak büyütür ve döndürür, tek tuş PNG teklif görseli üretir. Kamera izni yoksa galeri fotoğrafı modu otomatik açılır.',
   '2.20.30 — SVG vektör logo ve özel TTF/OTF font gerçek kutu harf geometrisine dönüşür: SVGLoader ile path/polygon/rect/circle/ellipse ve iç boşluklar (hole) okunur, toplam genişlik ve harf yüksekliğine ölçeklenir; duvar kalınlığı, arka kapak, geçme tırnağı ve toleranslı ön kapak bu şekle uygulanır. Özel font Türkçe karakterlerle 3B harfe çevrilir ve listede “Özel Font: dosya adı” görünür. SVG/font yüzey alanı ile dış/iç çevresi ASES gramajına, süreye, LED sayısına ve STL/DXF/SVG çıktısına yansır.',
   '2.21.0 — Tek sabit 3B sahne: sekmeler arasında sahne taşınmaz ve yeniden yüklenmez. Üst araç çubuğuna “Tabla Dizaynı” eklendi; harfler aynı sahnede Orca baskı tablasına dizilir, tabla oklarıyla plaka seçilir, kapatınca stüdyo görünümüne döner. Gövde rengi 16 renkli endüstriyel palet + özel renk; harf bazlı ve çift katman (alt/üst) çoklu gövde rengi 3B sahnede görünür. Tasarım kartları üretim sırasına göre yeniden sıralandı ve kompakt akordeona çevrildi (yalnız aktif kart açık). Kamera açısı/zoom, 360° yön küpü, dikey patlatma kaydırıcısı ve Supabase bağlantısı korunur.',
   '2.19.6 — Supabase Atölye bağlantısı eklendi: user_profiles, operator_messages tabloları ve atolye-dosyalar Storage alanı için REST/JS yardımcı fonksiyonları (upsertUserProfile, loadUserProfiles, sendOperatorMessage, listOperatorMessages, uploadAtolyeFile). URL/anahtar yer tutucuları BURAYA_PROJECT_URL_YAPISTIR / BURAYA_ANON_KEY_YAPISTIR.',
@@ -2864,6 +2905,7 @@ function switchTab(tabId, btn) {
   if (tabId === 'tab-uretim') {
     /* Yalnız tabla ayarları hazırlanır; 3B sahne yeniden yüklenmez */
     renderProdPlateBar();
+    try { updateTileInfo(); } catch (e) {}
   }
   if (tabId === 'tab-maliyet') { try { recalcAll(); } catch (e) {} }
   if (tabId === 'tab-teklif') renderQuote();
@@ -7394,6 +7436,352 @@ async function exportMountPdf() {
     info.textContent = `1:1 montaj şablonu: ${out.paper}, ${out.pages} sayfa (${out.cols} kolon × ${out.rows} satır). Kasa: ${out.caseName}. Yazdırırken “Gerçek boyut / %100” seçin; sayfaları köşe çentiklerinden hizalayın.`;
   }
   return shareFile(out.text, `KRAX-${d.text}-1e1-Montaj-${out.paper}.pdf`, 'application/pdf', 'KRAX 1:1 Montaj PDF', 'Yazdırırken %100 ölçek seçin.');
+}
+
+/* =====================================================================
+   v103 · 1:1 BÖLÜNMÜŞ MONTAJ ŞABLONU (jsPDF tiling)
+   Dış kontur + vida/dübel delikleri + kablo geçişleri, gerçek mm.
+   Sayfalar A4/A3 ızgarasına bölünür; her sayfada 10 mm hizalama
+   artıları ve 50 mm kalibrasyon cetveli bulunur.
+===================================================================== */
+const KX_TILE_PAPER = { A4: { w: 210, h: 297 }, A3: { w: 297, h: 420 } };
+let _kxJsPdfPromise = null;
+
+function kxLoadJsPdf() {
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (_kxJsPdfPromise) return _kxJsPdfPromise;
+  const urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+  ];
+  const loadOne = url => new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    let done = false;
+    s.onload = () => {
+      done = true;
+      if (window.jspdf && window.jspdf.jsPDF) res(window.jspdf.jsPDF);
+      else rej(new Error('jsPDF yok'));
+    };
+    s.onerror = () => { done = true; rej(new Error('CDN hatası')); };
+    setTimeout(() => { if (!done) rej(new Error('CDN zaman aşımı')); }, 9000);
+    document.head.appendChild(s);
+  });
+  _kxJsPdfPromise = loadOne(urls[0])
+    .catch(() => loadOne(urls[1]))
+    .catch(err => { _kxJsPdfPromise = null; throw err; });
+  return _kxJsPdfPromise;
+}
+
+function kxTileLayout(d, paperKey) {
+  const p = KX_TILE_PAPER[paperKey] || KX_TILE_PAPER.A4;
+  const margin = 10, foot = 15;
+  const tw = p.w - margin * 2;
+  const th = p.h - margin * 2 - foot;
+  const W = d.widthCm * 10, H = d.heightCm * 10;
+  const cols = Math.max(1, Math.ceil(W / tw - 1e-6));
+  const rows = Math.max(1, Math.ceil(H / th - 1e-6));
+  return { p, margin, foot, tw, th, W, H, cols, rows, pages: cols * rows, paper: paperKey };
+}
+
+/* Harf merkezleri: saplama delikleri, ayak dübelleri ve kablo geçişleri */
+function kxTileFeatures(d) {
+  const W = d.widthCm * 10, H = d.heightCm * 10;
+  const chars = d.text.split('');
+  const step = W / Math.max(1, chars.length);
+  const drill = { M4: 4.5, M5: 5.5, M6: 6.6, M8: 9 }[d.screwSize] || 4.5;
+  const holes = [];
+  chars.forEach((ch, i) => {
+    if (ch === ' ') return;
+    const cx = step * (i + 0.5);
+    holes.push({ x: cx, y: H * 0.5 - H * 0.22, r: 2.2, kind: 'stud' });
+    holes.push({ x: cx, y: H * 0.5 + H * 0.22, r: 2.2, kind: 'stud' });
+    holes.push({ x: cx, y: Math.max(8, H * 0.06), r: 5, kind: 'cable' });
+  });
+  const feet = Math.max(0, Math.round(d.feetCount || 0));
+  const footY = H * 0.5 + (d.footHeight || 0);
+  for (let i = 0; i < feet; i++) {
+    holes.push({ x: (W * (i + 0.5)) / feet, y: footY, r: drill / 2, kind: 'feet' });
+  }
+  let wall = [];
+  try {
+    const feat = buildCaseCutFeatures(d);
+    wall = (feat.delik || []).slice(0, 300).map(c => ({ x: c[0], y: c[1], r: c[2], kind: 'wall' }));
+  } catch (e) {}
+  return { W, H, holes, wall, outline: buildOutlineSegments(d) };
+}
+
+/* Liang-Barsky: kesim parçasını sayfa kutusuna kırp */
+function kxClipSeg(x1, y1, x2, y2, bw, bh) {
+  let t0 = 0, t1 = 1;
+  const dx = x2 - x1, dy = y2 - y1;
+  const edge = (p, q) => {
+    if (Math.abs(p) < 1e-9) return q >= 0;
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+    return true;
+  };
+  if (!edge(-dx, x1)) return null;
+  if (!edge(dx, bw - x1)) return null;
+  if (!edge(-dy, y1)) return null;
+  if (!edge(dy, bh - y1)) return null;
+  return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
+}
+
+async function buildTilePdf(d) {
+  const JsPDF = await kxLoadJsPdf();
+  const L = kxTileLayout(d, ($('inpTilePaper') && $('inpTilePaper').value) || 'A4');
+  if (L.pages > 80) throw new Error('Tasarım çok büyük: ' + L.pages + ' sayfa. Kağıdı A3 seçin veya ölçüyü küçültün.');
+  const f = kxTileFeatures(d);
+  const doc = new JsPDF({ unit: 'mm', format: [L.p.w, L.p.h], orientation: 'portrait', compress: true });
+  const slug = kxSlug(d.text);
+  const total = L.pages;
+  let pageNo = 0;
+  const colorOf = kind => kind === 'stud' ? [200, 30, 30]
+    : kind === 'cable' ? [0, 140, 70]
+    : kind === 'feet' ? [230, 130, 0]
+    : [40, 90, 190];
+
+  for (let ry = 0; ry < L.rows; ry++) {
+    for (let rx = 0; rx < L.cols; rx++) {
+      if (pageNo > 0) doc.addPage([L.p.w, L.p.h], 'portrait');
+      pageNo++;
+      const ox = rx * L.tw, oy = ry * L.th;
+      const code = String.fromCharCode(65 + (ry % 26)) + (rx + 1);
+      const PX = x => L.margin + x;
+      const PY = y => L.margin + L.th - y;
+
+      const drawSegs = (segs, rgb, w, dash) => {
+        doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
+        doc.setLineWidth(w);
+        doc.setLineDashPattern(dash || [], 0);
+        segs.forEach(s => {
+          const c = kxClipSeg(s[0] - ox, s[1] - oy, s[2] - ox, s[3] - oy, L.tw, L.th);
+          if (!c) return;
+          doc.line(PX(c[0]), PY(c[1]), PX(c[2]), PY(c[3]));
+        });
+      };
+
+      /* dış kontur ve merkez eksenleri */
+      drawSegs(f.outline, [110, 110, 110], 0.3);
+      drawSegs([[f.W / 2, 0, f.W / 2, f.H], [0, f.H / 2, f.W, f.H / 2]], [0, 150, 210], 0.2, [4, 3]);
+      drawSegs([[0, 0, f.W, 0], [f.W, 0, f.W, f.H], [f.W, f.H, 0, f.H], [0, f.H, 0, 0]], [30, 30, 30], 0.25, [5, 3]);
+
+      /* vida / dübel / kablo / duvar delikleri */
+      f.holes.concat(f.wall).forEach(h => {
+        const cx = h.x - ox, cy = h.y - oy;
+        if (cx < -10 || cx > L.tw + 10 || cy < -10 || cy > L.th + 10) return;
+        const rgb = colorOf(h.kind);
+        doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
+        doc.setLineWidth(0.25);
+        doc.setLineDashPattern([], 0);
+        const X = PX(cx), Y = PY(cy);
+        doc.circle(X, Y, h.r, 'S');
+        doc.line(X - 1.6, Y, X + 1.6, Y);
+        doc.line(X, Y - 1.6, X, Y + 1.6);
+      });
+
+      /* 10 mm hizalama artıları (sayfa kenarından) */
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.35);
+      [[L.margin, L.margin], [L.p.w - L.margin, L.margin], [L.margin, L.p.h - L.margin], [L.p.w - L.margin, L.p.h - L.margin]].forEach(([mx, my]) => {
+        doc.line(mx - 5, my, mx + 5, my);
+        doc.line(mx, my - 5, mx, my + 5);
+      });
+
+      /* 50 mm kalibrasyon cetveli */
+      const rbY = L.p.h - 13;
+      doc.setLineWidth(0.35);
+      doc.line(L.margin, rbY, L.margin + 50, rbY);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6);
+      for (let i = 0; i <= 50; i += 10) {
+        doc.line(L.margin + i, rbY - 2, L.margin + i, rbY + 2);
+        doc.text(String(i), L.margin + i, rbY + 5.2, { align: 'center' });
+      }
+      doc.setFontSize(6.5);
+      doc.text('50 mm kalibrasyon cetveli - olcun: 50 mm olmali', L.margin + 55, rbY + 2);
+
+      /* sayfa bilgisi */
+      doc.setFontSize(7);
+      doc.text(`KRAX 1:1 MONTAJ | ${L.paper} | ${code} | Sayfa ${pageNo}/${total} | Satir ${ry + 1} Kolon ${rx + 1} | ${slug} | ${f.W} x ${f.H} mm | YAZDIR %100`, L.margin, 6.6);
+      doc.setFontSize(6);
+      doc.text('KIRMIZI: vida/saplama  YESIL: kablo  TURUNCU: ayak dubeli  MAVI: duvar deligi', L.margin, L.p.h - 4.4);
+      doc.setFontSize(16);
+      doc.setTextColor(210, 216, 226);
+      doc.text(code, L.p.w - L.margin - 2, L.p.h - L.margin - 3, { align: 'right' });
+      doc.setTextColor(0, 0, 0);
+    }
+  }
+  const blob = doc.output('blob');
+  return { blob, pages: total, cols: L.cols, rows: L.rows, paper: L.paper, W: f.W, H: f.H };
+}
+
+async function exportTilePdf() {
+  const d = getDesign();
+  const info = $('tileInfo');
+  try {
+    const out = await buildTilePdf(d);
+    const res = await shareFile(out.blob, 'KRAX-1e1-Montaj-Sablonu.pdf', 'application/pdf', 'KRAX 1:1 Montaj Şablonu', 'Sayfaları %100 ölçekte yazdırın.');
+    if (info) {
+      info.className = 'alert-box ok';
+      info.textContent = `${exportResultLabel(res)} ${out.paper} · ${out.pages} sayfa (${out.cols} kolon × ${out.rows} satır) · ${(out.W / 10).toFixed(0)} × ${(out.H / 10).toFixed(0)} cm gerçek ölçü. Köşedeki artı işaretlerini üst üste getirin, cetveli 50 mm olarak doğrulayın.`;
+    }
+  } catch (e) {
+    /* çevrimdişi ya da CDN engelli: yerleşik PDF üreticisi */
+    const out = buildMountPdf(d);
+    const res = await shareFile(out.text, 'KRAX-1e1-Montaj-Sablonu.pdf', 'application/pdf', 'KRAX 1:1 Montaj Şablonu', 'Sayfaları %100 ölçekte yazdırın.');
+    if (info) {
+      info.className = 'alert-box warn';
+      info.textContent = `${exportResultLabel(res)} ${out.paper} · ${out.pages} sayfa. jsPDF yüklenemedi (çevrimdişi veya CDN engelli); yerleşik PDF üreticisi kullanıldı.`;
+    }
+  }
+}
+
+function updateTileInfo() {
+  const el = $('tileInfo');
+  const sel = $('inpTilePaper');
+  if (!el || !sel) return;
+  const d = getDesign();
+  const L = kxTileLayout(d, sel.value);
+  const lastCode = String.fromCharCode(65 + ((L.rows - 1) % 26)) + L.cols;
+  el.className = 'alert-box ok';
+  el.textContent = `${d.widthCm} × ${d.heightCm} cm tasarım → ${L.paper}: ${L.pages} sayfa (${L.cols} kolon × ${L.rows} satır), kod ${'A1'} … ${lastCode}. Her sayfada 10 mm hizalama artısı ve 50 mm cetvel var.`;
+}
+
+/* =====================================================================
+   v103 · AR / KAMERA CEPHE ÖNİZLEME
+===================================================================== */
+/* Vektör yoksa: metni yüksek çözünürlükte tuvale çiz, marching squares ile
+   kapalı dış hat halkaları üret. Düşük çözünürlüklü üretim maskesi burada kullanılmaz. */
+function kxHiResRings(d) {
+  const W = d.widthCm * 10, H = d.heightCm * 10;
+  const cw = 1000;
+  const ch = Math.max(80, Math.round(cw * H / W));
+  const off = document.createElement('canvas');
+  off.width = cw; off.height = ch;
+  const ctx = off.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = '#fff';
+  let px = Math.round(ch * 0.8);
+  ctx.font = `900 ${px}px "${d.font}", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let guard = 0;
+  while (ctx.measureText(d.text).width > cw * 0.96 && px > 8 && guard++ < 120) {
+    px--;
+    ctx.font = `900 ${px}px "${d.font}", sans-serif`;
+  }
+  ctx.fillText(d.text, cw / 2, ch / 2);
+  const data = ctx.getImageData(0, 0, cw, ch).data;
+  const on = (x, y) => (x >= 0 && y >= 0 && x < cw && y < ch) ? data[(y * cw + x) * 4] > 128 : false;
+
+  /* her hücre için kenar orta noktaları */
+  const T = (x, y) => [x + 0.5, y];
+  const R = (x, y) => [x + 1, y + 0.5];
+  const B = (x, y) => [x + 0.5, y + 1];
+  const L = (x, y) => [x, y + 0.5];
+  const segs = [];
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const a = on(x, y) ? 1 : 0, b = on(x + 1, y) ? 1 : 0;
+      const c = on(x + 1, y + 1) ? 1 : 0, e = on(x, y + 1) ? 1 : 0;
+      const idx = a + b * 2 + c * 4 + e * 8;
+      if (!idx || idx === 15) continue;
+      const t = T(x, y), r = R(x, y), bo = B(x, y), l = L(x, y);
+      switch (idx) {
+        case 1: case 14: segs.push([l, t]); break;
+        case 2: case 13: segs.push([t, r]); break;
+        case 3: case 12: segs.push([l, r]); break;
+        case 4: case 11: segs.push([r, bo]); break;
+        case 6: case 9: segs.push([t, bo]); break;
+        case 7: case 8: segs.push([l, bo]); break;
+        case 5: segs.push([l, t], [r, bo]); break;
+        case 10: segs.push([t, r], [bo, l]); break;
+      }
+    }
+  }
+  if (!segs.length) return [];
+
+  const key = p => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2);
+  const ends = new Map();
+  segs.forEach((s, i) => {
+    [0, 1].forEach(k => {
+      const kk = key(s[k]);
+      if (!ends.has(kk)) ends.set(kk, []);
+      ends.get(kk).push(i);
+    });
+  });
+  const used = new Uint8Array(segs.length);
+  const loops = [];
+  for (let i = 0; i < segs.length; i++) {
+    if (used[i]) continue;
+    used[i] = 1;
+    const start = segs[i][0];
+    const loop = [segs[i][0], segs[i][1]];
+    let cur = segs[i][1];
+    let guard2 = 0;
+    while (key(cur) !== key(start) && guard2++ < segs.length) {
+      const cand = (ends.get(key(cur)) || []).find(j => !used[j]);
+      if (cand == null) break;
+      used[cand] = 1;
+      const s = segs[cand];
+      cur = key(s[0]) === key(cur) ? s[1] : s[0];
+      loop.push(cur);
+    }
+    if (loop.length > 3 && key(cur) === key(start)) loops.push(loop);
+  }
+
+  /* hücre birimi -> mm, kısa halkaları ve gereksiz ara noktaları at */
+  const out = [];
+  loops.forEach(loop => {
+    const pts = loop.map(p => [(p[0] / cw) * W, (1 - p[1] / ch) * H]);
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      area += p[0] * q[1] - q[0] * p[1];
+    }
+    if (Math.abs(area / 2) < 2) return;
+    const simple = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[(i - 1 + pts.length) % pts.length], c = pts[i], n = pts[(i + 1) % pts.length];
+      const cross = (c[0] - p[0]) * (n[1] - c[1]) - (c[1] - p[1]) * (n[0] - c[0]);
+      if (Math.abs(cross) > 1e-4) simple.push(c);
+    }
+    if (simple.length > 2) out.push(simple);
+  });
+  return out;
+}
+
+function kxArOutlineRings(d) {
+  const vec = kxVectorRingsMm(d);
+  if (vec && vec.length) return vec;
+  return kxHiResRings(d);
+}
+
+async function openArFacade(fromGallery) {
+  const d = getDesign();
+  const rings = kxArOutlineRings(d);
+  if (!rings.length) { alert('Cephe önizlemesi için harf dış hattı bulunamadı.'); return; }
+  try {
+    const mod = await import('./js/kx-ar.js');
+    await mod.kxOpenAr({
+      rings,
+      depthMm: d.depthMm,
+      widthMm: d.widthCm * 10,
+      heightMm: d.heightCm * 10,
+      faceColor: d.faceColor,
+      bodyColor: d.bodyColor,
+      ledColor: d.faceColor,
+      title: `${d.text} · ${d.widthCm}×${d.heightCm} cm`,
+      fileName: `KRAX-${kxSlug(d.text)}-Cephe-Onizleme.png`,
+      gallery: !!fromGallery,
+      onShare: (blob, name) => shareFile(blob, name, 'image/png', 'KRAX Cephe Önizleme', `${d.text} cephe görseli`)
+    });
+  } catch (e) {
+    alert('AR / cephe önizleme açılamadı: ' + (e && e.message ? e.message : 'bilinmeyen hata'));
+  }
 }
 
 /* --- TEKLİF PDF: teklif kâğıdı canvas'a çizilip JPEG olarak PDF'e gömülür --- */
