@@ -1,0 +1,27 @@
+name: KRAX lettering studio checks
+
+on:
+  push:
+    branches:
+      - feature/lettering-studio-integration
+  pull_request:
+    branches:
+      - ana
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run regression checks
+        run: npm test
+      - name: Build PWA
+        run: npm run build
