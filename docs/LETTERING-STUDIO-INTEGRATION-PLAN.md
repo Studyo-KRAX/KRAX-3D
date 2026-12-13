@@ -32,7 +32,11 @@ Adapt useful LetraMaker interaction patterns to KRAX 3D's existing application. 
 - [x] Vercel preview build reached READY for the branch commit; no production alias/target was assigned.
 - [ ] Complete phone/tablet/desktop browser QA; preview URL is protected by Vercel Deployment Protection, so TinyFish's unauthenticated visual inspection was blocked. Do not disable protection or sign in without a separate decision.
 - [ ] Add/repair automated tests: package.json points `npm test` to `test-cost.js`, but that file is absent on the production base branch.
+- [x] Verified that the existing hollow STL, plate-piece plan, outline segments and casing cut features consume the shared `rasterizeText` mask, so the new glyph transforms flow into those mask-based outputs.
+- [ ] Verify mounting templates, customer previews and any vector-specific export branches that bypass the raster mask.
 - [ ] Map and regression-test slicer, cost, quote and all export flows with transformed glyphs before declaring manufacturing output ready.
+- [ ] Specific follow-up: the 1:1 mounting template helpers use equal character spacing; verify and align them with glyph transforms before treating mounting templates as final.
+- [ ] Specific follow-up: per-letter side-body colour already exists in production; expose it alongside glyph transform controls and evaluate face/LED per-letter overrides.
 
 ## Integration principles
 
