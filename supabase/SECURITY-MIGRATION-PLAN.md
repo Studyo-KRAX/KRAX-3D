@@ -199,3 +199,18 @@ Ayrıntılı kaynak kod bulguları `supabase/SECURITY-AUTH-TRANSITION.md` dosyas
 Bu nedenle sonraki kod aşaması PIN'leri doğrudan Auth parolası gibi taşımayacak. Mevcut kayıtlar ve dosya yolları korunarak Auth UID eşlemesi, sunucu kontrollü rol kaynağı, sohbet tarafları ve Storage sahipliği tasarlanacak. Bu doğrulamalar tamamlanmadan kesin RLS SQL'i veya Storage policy'si yazılmayacak.
 
 **Canlı sistem durumu değişmedi:** Bu kaynak kod incelemesi herhangi bir canlı Supabase işlemi yapmadı. SQL/GRANT/Storage değişiklikleri için kesin taslak ve geri alma planı ayrıca sunulacak.
+
+## 12. Onaylanan atölye sohbeti görünürlük politikası
+
+Kullanıcı kararı: **Seçenek 3** — aynı atölyenin tüm doğrulanmış çalışanları atölye sohbetindeki mesajları okuyabilir; doğrulanmış yönetici tüm atölye mesajlarını yönetebilir.
+
+Güvenlikte uygulanacak anlamı:
+- Çalışan görünürlüğü yalnızca sunucu tarafından doğrulanmış aynı atölye üyeliğine dayanır; istemcinin gönderdiği atölye/rol bilgisi tek başına yetki vermez.
+- Yönetici yönetim yetkisi yalnızca sunucu tarafında doğrulanmış yönetici rolü ve aynı atölye kapsamıyla verilir.
+- Mesaj oluşturma sırasında gönderen kimliği doğrulanmış Auth oturumundan türetilir; istemcinin başka kullanıcı adına mesaj yazmasına izin verilmez.
+- Okuma yetkisi aynı atölyenin doğrulanmış üyelerine verilir. Yönetme/silme/düzenleme gibi yönetici işlemleri ayrı ve dar kapsamlı policy/işlevlerle korunur; çalışanlara otomatik yönetim yetkisi verilmez.
+- Farklı atölyelerin mesajları birbirinden izole edilir. Atölye üyeliği olmayan kullanıcılar ve anonim istemciler mesajları okuyamaz.
+- krax_chat ile operator_messages tablolarının gerçek kullanım ilişkisi ve mesaj kapsamı doğrulanmadan aynı policy iki tabloya körlemesine uygulanmaz.
+- Eski mesaj kayıtları, kimlikler ve dosya yolları korunur; geçmiş mesajlar için atölye bağlantısı kanıtlanamıyorsa otomatik görünürlük açılmaz.
+
+**Uygulama kapısı:** Bu karar politika gereksinimini belirler; henüz RLS SQL'i uygulanmış değildir. Auth UID eşlemesi, güvenilir atölye üyeliği/rol kaynağı, iki sohbet tablosunun ilişkisi ve Storage dosya sahipliği doğrulanmadan canlı veya test verisine yönelik kesin policy uygulanmayacaktır. Canlı Supabase'e dokunulmayacaktır.
