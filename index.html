@@ -1006,6 +1006,31 @@ body.light .kx-identity { background: #FFFFFF; border-color: #E2E8F0; box-shadow
 .kx-flow-t em { font-style: normal; color: #38bdf8; }
 .kx-flow-d { font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.42; }
 body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
+/* KRAX Studio responsive refinement — controls stay reachable on touch screens */
+.stage-toolbar,
+.step-strip {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+.stage-toolbar { scroll-padding-inline: 6px; }
+.stage-toolbar .tool-btn { scroll-snap-align: start; min-height: 44px; }
+.stage-toolbar .tool-sep { flex: 0 0 1px; }
+.step-strip { scroll-padding-inline: 4px; }
+.step-strip .step-pill { scroll-snap-align: start; min-height: 40px; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .tablet-split { display: block; }
+  .tablet-split > *, .preview-col { min-width: 0; }
+  .preview-card .preview-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+  .stage-toolbar { gap: 6px; }
+  .stage-toolbar .tool-btn.tool-btn { min-width: 56px; min-height: 48px; }
+  .stage-toolbar .tool-lbl { font-size: 9px; }
+  .step-strip { padding-inline: 2px; }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .tablet-split { grid-template-columns: minmax(0, 1fr) minmax(300px, .9fr); }
+}
 </style>
 </head>
 <body>
@@ -9656,8 +9681,8 @@ function renderBodyLetterColors() {
   const cur = bodyLetterColors();
   wrap.innerHTML = chars.map((ch, i) => {
     const col = cur[i] || ($('inpBodyColor') ? $('inpBodyColor').value : '#1e293b');
-    return `<label title="${esc(ch)} harfinin gövde rengi"><span>${esc(ch === ' ' ? '␠' : ch)}</span>
-      <input type="color" value="${col}" data-letter="${i}" oninput="onDesignChanged()"></label>`;
+    return `<label title="Harf ${i + 1}: ${esc(ch)} gövde rengi"><span>${esc(ch === ' ' ? '␠' : ch)}</span>
+      <input type="color" value="${col}" data-letter="${i}" aria-label="Harf ${i + 1}: ${esc(ch)} gövde rengi" oninput="onDesignChanged()"></label>`;
   }).join('');
 }
 function bodyLetterColors() {
