@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [html, sw, schema, atelier, preflight, plan] = await Promise.all([
+  readFile(new URL('../index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../sw.js', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/atolye-setup.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/SECURITY-PREFLIGHT.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/SECURITY-MIGRATION-PLAN.md', import.meta.url), 'utf8')
+]);
+
+// The old in-app SQL installer must not be available to copy or execute.
+assert.equal(html.includes('SUPA_SCHEMA_SQL'), false, 'legacy embedded SQL template must be removed');
+assert.match(html, /Şema Kurulumu Geçici Kapalı/, 'legacy installer UI must be visibly disabled');
+assert.doesNotMatch(html, /^\s*DROP\s+TABLE\b/im, 'application source must not contain executable DROP TABLE');
+assert.doesNotMatch(html, /^\s*TRUNCATE\b/im, 'application source must not contain executable TRUNCATE');
+
+// Legacy setup scripts are intentionally inert until a schema-specific migration is reviewed.
+for (const [name, source] of [['schema.sql', schema], ['atolye-setup.sql', atelier]]) {
+  const executableLines = source.split(/\r?\n/).filter(line => line.trim() && !line.trim().startsWith('--'));
+  assert.equal(executableLines.length, 0, name + ' must remain inert');
+}
+
+// The preflight file may inspect metadata but must never mutate the database.
+assert.match(preflight, /YALNIZCA SELECT/i);
+assert.doesNotMatch(preflight, /^\s*(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|GRANT|REVOKE)\b/im,
+  'preflight SQL must contain no mutating statements');
+for (const table of ['krax_users','krax_jobs','krax_chat','user_profiles','operator_messages']) {
+  assert.ok(preflight.includes(table), 'preflight must inspect ' + table);
+}
+
+// Cache names must match so clients fetch the security-updated HTML.
+const appCache = html.match(/const SW_CACHE = '([^']+)'/);
+const workerCache = sw.match(/const CACHE_NAME = '([^']+)'/);
+assert.ok(appCache && workerCache, 'cache version declarations must exist');
+assert.equal(appCache[1], workerCache[1], 'app and service worker cache versions must match');
+
+// Keep the safety boundary explicit in the committed plan.
+assert.match(plan, /canlı Supabase üzerinde uygulanmış değişiklik değildir/i);
+assert.match(plan, /ayrıca onaylamadan/i);
+
+console.log('KRAX security static checks passed.');
