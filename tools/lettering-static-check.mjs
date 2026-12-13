@@ -131,7 +131,7 @@ assert.match(html, /faceList: JSON\.stringify\(d\.faceLetterColors/, 'per-letter
 assert.match(html, /function updateBodyLetterColor/, 'selected glyph body colour control must be wired');
 assert.match(html, /function updateFaceLetterColor/, 'selected glyph face colour control must be wired');
 assert.match(viewer, /function faceMatFor\(i\)/, '3D face material must support per-letter colours');
-assert.match(viewer, /target === parts\.cap[\s\S]*?faceMatFor\(sourceItem\.charIndex\)/, '3D cap surfaces must use source character face colours');
+assert.match(viewer, /target === parts\.cap[\s\S]*?faceMatFor\(glyphIndex\)/, '3D cap surfaces must use source character face colours');
 assert.match(html, /id="inpLedLetterColors"/, 'per-letter LED colours must be included in project state');
 assert.match(html, /ledList: JSON\.stringify\(d\.ledLetterColors/, 'per-letter LED colours must reach the 3D model');
 assert.match(html, /function updateLedLetterColor/, 'selected glyph LED colour control must be wired');
