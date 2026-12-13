@@ -5,6 +5,18 @@ Target branch: `feature/lettering-studio-integration`
 Base branch: `feature/ui-ux-refresh`  
 Production deployment: unchanged. No Supabase writes, no data migrations, no merge, no deployment.
 
+## 0. Progress log (2026-12-13)
+
+- [x] Read-only source map: root `index.html` owns the current app shell, design controls, state snapshots and parent-to-iframe 3D parameter bridge; root `kanal3d.html` owns the Three.js geometry scene and exports.
+- [x] Confirmed the per-glyph editor is already present in this branch: character chips, X/Y offsets, scale and rotation. Values are captured by the generic input snapshot, passed as `glyphs` through the scene URL and applied to Three.js glyph outlines. This is existing functionality to validate and extend, not a reason to rebuild the editor.
+- [x] Confirmed the existing 3D geometry pipeline supports per-glyph transforms for text/font sources; SVG/vector sources intentionally bypass per-glyph transforms.
+- [x] Added a responsive usability pass for tablet and phone: wider tablet split, taller mobile 3D viewport, larger touch targets, safe-area horizontal padding, and more robust field/grid sizing.
+- [ ] Exact Vercel production deployment commit and source/version reconciliation still need confirmation; do not infer the deployment SHA from the visible app version.
+- [ ] Real-device/browser QA at phone/tablet breakpoints, including WebGL, touch orbit, offline startup and exports, remains pending.
+- [ ] Geometry/export regression tests for per-glyph transforms remain pending.
+
+Latest UI commit: `db7c67c6694bebf2972dcd1b69a55a066e1fc345`.
+
 ## 1. Goal
 
 Improve the existing KRAX 3D Studio by integrating useful interaction patterns from LetraMaker without cloning its product or replacing KRAX's existing design, production, costing, quoting, settings, or PWA workflows.
@@ -71,10 +83,11 @@ The existing KRAX geometry and production pipeline remain the source of truth. U
 - Desktop layout observed at ~1280×960. Phone/tablet direct viewport resize unavailable; CSS inspection confirms stack below 768px, scrollable toolbar/step strip, and mobile 3D height rules. Validate on actual devices before release.
 
 ### Phase B — UI shell (no geometry changes)
-- Implement responsive studio layout and icon/card grouping.
-- Preserve current tab navigation and existing control IDs/events.
-- Add accessibility labels, keyboard focus and touch targets.
-- Regression-test existing workflows.
+- [x] Apply initial responsive tablet/phone layout refinements and larger touch targets.
+- [x] Preserve current tab navigation, existing control IDs/events and geometry code in this pass.
+- [ ] Review icon/card grouping against the user's previously supplied UI reference.
+- [ ] Add/verify keyboard focus and accessibility behaviour.
+- [ ] Complete visual regression testing on phone, tablet and desktop.
 
 ### Phase C — Typography and letter selection
 - Add live 2D outline/dimension preview.
