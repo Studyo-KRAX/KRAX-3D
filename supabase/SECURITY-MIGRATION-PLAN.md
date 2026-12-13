@@ -229,3 +229,41 @@ Kullanıcı onayı:
 Ayrıntılı yetki matrisi, bildirim davranışı, eklemeli veri modeli taslağı ve test kabul ölçütleri `supabase/CHAT-MESSAGING-PLAN.md` dosyasındadır.
 
 **Uygulama sınırı:** Bu onay geliştirme dalında hazırlık yapılmasına yöneliktir. Supabase Auth hesap eşlemesi ve gerçek yönetici rolü güvenli biçimde kurulmadan yalnızca istemci arayüzüyle duyuru yetkisi verilmez. Canlı Supabase, ana dal ve üretim dağıtımı değiştirilmeyecektir.
+
+
+## 14. Yeniden doğrulama — 2026-12-13 (geliştirme dalı)
+
+Bu bölüm yalnızca mevcut durumu yeniden doğrular; canlı sistemde değişiklik yapıldığı anlamına gelmez.
+
+### 14.1 GitHub doğrulaması
+- `security/supabase-hardening` dalı `ana` dalının 24 commit önünde, 0 commit gerisindedir.
+- Son dal commit'i: `a45e41a1751327159ee1a3158ae915e33020b651`.
+- Bu commit için GitHub Actions çalışması başarılıdır. `npm ci`, güvenlik statik kontrolleri (`npm test`) ve PWA derlemesi (`npm run build`) tamamlandı.
+- Dal koruması etkin değildir; required status checks yapılandırılmamıştır. Bu nedenle başarılı workflow tek başına merge koruması sağlamaz.
+- Sonraki geliştirmeler yalnızca bu dalda yapılacaktır. `ana` dalına merge veya production deploy yapılmadı.
+
+### 14.2 Canlı Supabase salt okunur yeniden kontrolü
+- Proje kimliği `ryfbttqqdtvvsljrhqfy` olarak doğrulandı.
+- `public.user_profiles`, `public.krax_users`, `public.krax_chat` ve `public.operator_messages` mevcut; listelenen kolonlar önceki envanterle uyumlu.
+- `public.krax_jobs` bu envanterde de bulunmadı.
+- `storage.buckets` ve `storage.objects` mevcut. Bu sorgu tablo envanteri içindir; bucket görünürlüğü veya nesne erişim politikalarının güvenli hale geldiği anlamına gelmez.
+- Supabase güvenlik danışmanı bu kontrolde lint bulgusu döndürmedi (`lints: []`). Bu sonuç, önceki açık RLS/GRANT bulgularını geçersiz kılmaz; danışman çıktısı tek başına güvenlik kanıtı değildir.
+- Bu yeniden kontrolde veri satırı, mesaj içeriği veya dosya içeriği okunmadı; SQL, Auth kullanıcıları, RLS, GRANT, Storage ayarları veya canlı veri değiştirilmedi.
+
+### 14.3 Uygulama geçişi için kritik gerçek
+- `index.html` hâlâ PIN ile yerel `doLogin()` kullanıyor.
+- PIN senkronu `user_profiles.settings.pin` alanını okuyup yazabiliyor.
+- Kullanıcı/rol bilgisi hâlâ `localStorage` ve istemci nesnesinden türetiliyor.
+- Supabase REST yardımcıları hâlâ publishable anahtarı Bearer olarak kullanıyor; doğrulanmış Auth access token entegrasyonu henüz yok.
+- Dolayısıyla bu sürüm güvenli e-posta/şifre girişi veya sunucu tarafı yetki uygulaması olarak sunulamaz.
+
+### 14.4 Güvenli sonraki adım ve yayın engeli
+Auth ve RLS kodunu yalnızca mevcut canlı projeye bağlanan Vercel preview üzerinde denemek güvenli değildir. İzole Supabase test projesi/branch'i ve sahte test kullanıcıları olmadan giriş kodunu etkinleştirmek mevcut kullanıcıların erişimini kesebilir veya gerçek verileri testlere açabilir. Mevcut bağlı projeler arasında ayrı bir test Supabase projesi doğrulanmadı. Supabase branch oluşturma ek compute maliyeti doğurabileceğinden maliyet ve onay akışı netleşmeden branch oluşturulmadı.
+
+Bir sonraki güvenli teknik teslimat:
+1. İzole test Supabase ortamı hazırlandığında Auth SDK/oturum katmanını eklemek.
+2. Eski kullanıcı kimlikleri için sunucu tarafında doğrulanan eşleme akışını test etmek; e-posta benzerliğini tek başına kanıt saymamak.
+3. Rol/atölye üyeliğini güvenilir sunucu kaynağı ve tablo bazlı RLS ile doğrulamak.
+4. Ancak bundan sonra sohbet, duyuru, bildirim ve Storage signed URL geçişini entegre test etmek.
+
+**Yayın kararı:** Bu aşamada production yayını yapılmayacaktır. Mevcut uygulama hâlâ PIN/anon tabanlı güven sınırına sahip olduğundan, test ortamı ve uçtan uca Auth/RLS testleri tamamlanmadan canlıya geçiş güvenli değildir.
