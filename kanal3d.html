@@ -3288,8 +3288,13 @@ async function loadFont(name) {
   });
 }
 
-loadFont(P.font).then(f => {
+const _initialFont = P.font;
+const _initialFontRequestId = window._kraxFontRequestId || 0;
+loadFont(_initialFont).then(f => {
+  if ((window._kraxFontRequestId || 0) !== _initialFontRequestId || P.font !== _initialFont) return;
   font = f;
+  window._kraxLastFont = _initialFont;
+  window._kraxLastText = P.text;
   _bedCam = !!P.bedOn;
   let svgRaw = null;
   try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (err) { svgRaw = null; }
