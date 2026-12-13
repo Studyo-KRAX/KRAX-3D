@@ -1030,12 +1030,16 @@ let items = [];
 function textItems(text) {
   const out = [];
   let cursor = 0;
+  let charIndex = 0;
   const isThreeFont = !!(font && font.data);
   for (const ch of text) {
+    const currentCharIndex = charIndex++;
     if (ch === ' ') { cursor += 100 * 0.34; continue; }
     let shapes = [];
     try { shapes = font.generateShapes(ch, 100); } catch (e) { shapes = []; }
-    for (const s of shapes) out.push({ shape: s, dx: cursor });
+    // Bir glyph birden fazla kontur/shape üretebilir (ör. i, İ ve noktalı harfler).
+    // Aynı glyph'e ait tüm şekiller aynı kaynak karakter indeksini taşır.
+    for (const s of shapes) out.push({ shape: s, dx: cursor, charIndex: currentCharIndex, char: ch });
     if (isThreeFont) {
       const data = font.data || {};
       const glyphs = data.glyphs || {};
@@ -1582,7 +1586,7 @@ function build() {
         if (s1) {
           const segH = bodyH / nLayers;
           for (let k = 0; k < nLayers; k++) {
-            solid(s1, it.dx, segH, bodyZ + k * segH, bodyMatFor(_i, (k + 0.5) / nLayers), parts.body);
+            solid(s1, it.dx, segH, bodyZ + k * segH, bodyMatFor((Number.isInteger(it.charIndex) ? it.charIndex : _i), (k + 0.5) / nLayers), parts.body);
           }
         }
       } else {
@@ -1594,7 +1598,7 @@ function build() {
           const oS = scalePoints(outer, s);
           const iS = offsetPts(oS, wallU);
           const sh = ringShape(oS, iS);
-          if (sh) solid(sh, it.dx, sliceD, bodyZ + i * sliceD, bodyMatFor(_i, t), parts.body);
+          if (sh) solid(sh, it.dx, sliceD, bodyZ + i * sliceD, bodyMatFor((Number.isInteger(it.charIndex) ? it.charIndex : _i), t), parts.body);
         }
       }
     }
@@ -1602,7 +1606,7 @@ function build() {
       const hp = clean(hole.getPoints(16));
       if (hp.length < 3) continue;
       const s2 = ringShape(offsetPts(hp, -wallU), hp);
-      if (s2) solid(s2, it.dx, bodyH, bodyZ, bodyMatFor(_i, 0.5), parts.body);
+      if (s2) solid(s2, it.dx, bodyH, bodyZ, bodyMatFor((Number.isInteger(it.charIndex) ? it.charIndex : _i), 0.5), parts.body);
     }
 
     /* kapak: ön plaka + geçmeli tırnak çerçevesi */
