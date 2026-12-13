@@ -2504,7 +2504,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
       </div>
       <div class="grid-2" style="margin-bottom:8px;">
         <button type="button" id="chatPrivateTab" class="btn btn-primary" onclick="setChatMode('private')">✉️ Özel Mesajlar</button>
-        <button type="button" id="chatAnnouncementTab" class="btn btn-secondary" data-admin-only onclick="setChatMode('announcement')">📢 Duyurular</button>
+        <button type="button" id="chatAnnouncementTab" class="btn btn-secondary" onclick="setChatMode('announcement')">📢 Duyurular</button>
       </div>
       <div class="field">
         <label id="chatTargetLabel">Kişi seç</label>
@@ -9184,10 +9184,6 @@ async function pullChatFromSupabase() {
 let chatMode = 'private';
 
 function setChatMode(mode) {
-  if (mode === 'announcement' && (!activeUser || activeUser.role !== 'Yönetici')) {
-    alert('Duyuru oluşturma alanı yönetici görünümüne özeldir.');
-    return;
-  }
   chatMode = mode === 'announcement' ? 'announcement' : 'private';
   renderChatTargets();
 }
@@ -9197,10 +9193,9 @@ function renderChatTargets() {
   if (!sel) return;
   const cur = sel.value;
   const admin = !!(activeUser && activeUser.role === 'Yönetici');
-  if (!admin && chatMode === 'announcement') chatMode = 'private';
   const others = KRAX_USERS.filter(u => u.id !== activeUser.id);
   const opts = [];
-  if (chatMode === 'announcement' && admin) opts.push('<option value="__all__">📢 Tüm atölye</option>');
+  if (chatMode === 'announcement') opts.push('<option value="__all__">📢 Tüm atölye duyuruları</option>');
   opts.push(...others.map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.role)}</option>`));
   sel.innerHTML = opts.join('');
   if (opts.some(o => o.includes(`value="${cur}"`))) sel.value = cur;
@@ -9210,10 +9205,14 @@ function renderChatTargets() {
   if (privateTab) privateTab.className = chatMode === 'private' ? 'btn btn-primary' : 'btn btn-secondary';
   if (announcementTab) announcementTab.className = chatMode === 'announcement' ? 'btn btn-primary' : 'btn btn-secondary';
   const label = $('chatTargetLabel'), hint = $('chatModeHint');
-  if (label) label.textContent = chatMode === 'announcement' ? 'Duyuru hedefi' : 'Kişi seç';
+  if (label) label.textContent = chatMode === 'announcement' ? (admin ? 'Duyuru hedefi' : 'Duyuru filtresi') : 'Kişi seç';
   if (hint) hint.textContent = chatMode === 'announcement'
-    ? 'Duyuru seçilen çalışana veya tüm atölyeye iletilir. Bu önizlemede yerel kayıt olarak saklanır.'
+    ? (admin ? 'Duyuru seçilen çalışana veya tüm atölyeye iletilir. Bu önizlemede yerel kayıt olarak saklanır.' : 'Yönetici duyuruları burada görüntülenir. Duyuru yayınlama yalnız yönetici hesabında kullanılabilir.')
     : 'Özel mesaj yalnızca seçtiğiniz kişiyle paylaşılır.';
+  const composerDisabled = chatMode === 'announcement' && !admin;
+  ['inpChatText','inpChatFile'].forEach(id => { const el = $(id); if (el) el.disabled = composerDisabled; });
+  const sendBtn = document.querySelector('button[onclick="sendChatMessage()"]');
+  if (sendBtn) sendBtn.disabled = composerDisabled;
   renderChat();
 }
 
@@ -9224,7 +9223,7 @@ function renderChat() {
   const list = chatMode === 'announcement'
     ? chatMessages.filter(m => m.kind === 'announcement' || m.to === '__all__')
       .filter(m => m.to === '__all__' || m.to === activeUser.id || m.from === activeUser.id)
-      .filter(m => other === '__all__' ? m.to === '__all__' : m.to === other || m.from === other)
+      .filter(m => other === '__all__' ? (m.to === '__all__' || m.to === activeUser.id) : m.to === other || m.from === other)
     : chatMessages.filter(m => m.to !== '__all__' && m.kind !== 'announcement')
       .filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
   box.innerHTML = list.length ? list.map((m, i) => chatBubble(m, i)).join('') : '<div class="card-hint">Henüz mesaj yok.</div>';
@@ -9294,8 +9293,10 @@ function sendChatMessage() {
 function updateChatUnread() {
   const since = chatSeen[activeUser.id] || 0;
   const n = chatMessages.filter(m => (m.to === activeUser.id || m.to === '__all__') && m.from !== activeUser.id && m.at > since).length;
+  const privateCount = chatMessages.filter(m => m.kind !== 'announcement' && m.to !== '__all__' && m.to === activeUser.id && m.from !== activeUser.id && m.at > since).length;
+  const announcementCount = chatMessages.filter(m => (m.kind === 'announcement' || m.to === '__all__') && (m.to === '__all__' || m.to === activeUser.id) && m.from !== activeUser.id && m.at > since).length;
   const el = $('chatUnread');
-  if (el) el.textContent = 'Okunmamış: ' + n;
+  if (el) el.textContent = 'Özel: ' + privateCount + ' · Duyuru: ' + announcementCount;
   updateAppBadge(n);
   return n;
 }
