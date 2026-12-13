@@ -17,6 +17,9 @@ try {
     const blocks = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     let blockIndex = 0;
     for (const match of blocks) {
+      const typeMatch = match[1].match(/type=["']([^"']+)["']/i);
+      const scriptType = typeMatch ? typeMatch[1].toLowerCase() : '';
+      if (scriptType && !['module', 'text/javascript', 'application/javascript'].includes(scriptType)) continue;
       const code = match[2].trim();
       if (!code) continue;
       const file = join(tempDir, name + '-' + blockIndex++ + '.mjs');
