@@ -9228,7 +9228,7 @@ function renderChat() {
       .filter(m => (m.from === activeUser.id && m.to === other) || (m.from === other && m.to === activeUser.id));
   box.innerHTML = list.length ? list.map((m, i) => chatBubble(m, i)).join('') : '<div class="card-hint">Henüz mesaj yok.</div>';
   box.scrollTop = box.scrollHeight;
-  chatSeen[activeUser.id] = Date.now();
+  chatSeen[activeUser.id + ':' + chatMode] = Date.now();
   try { localStorage.setItem('krax-chat-seen-v1', JSON.stringify(chatSeen)); } catch (e) {}
   updateChatUnread();
 }
@@ -9291,10 +9291,12 @@ function sendChatMessage() {
 }
 
 function updateChatUnread() {
-  const since = chatSeen[activeUser.id] || 0;
-  const n = chatMessages.filter(m => (m.to === activeUser.id || m.to === '__all__') && m.from !== activeUser.id && m.at > since).length;
-  const privateCount = chatMessages.filter(m => m.kind !== 'announcement' && m.to !== '__all__' && m.to === activeUser.id && m.from !== activeUser.id && m.at > since).length;
-  const announcementCount = chatMessages.filter(m => (m.kind === 'announcement' || m.to === '__all__') && (m.to === '__all__' || m.to === activeUser.id) && m.from !== activeUser.id && m.at > since).length;
+  const legacySince = chatSeen[activeUser.id] || 0;
+  const privateSince = chatSeen[activeUser.id + ':private'] || legacySince;
+  const announcementSince = chatSeen[activeUser.id + ':announcement'] || legacySince;
+  const privateCount = chatMessages.filter(m => m.kind !== 'announcement' && m.to !== '__all__' && m.to === activeUser.id && m.from !== activeUser.id && m.at > privateSince).length;
+  const announcementCount = chatMessages.filter(m => (m.kind === 'announcement' || m.to === '__all__') && (m.to === '__all__' || m.to === activeUser.id) && m.from !== activeUser.id && m.at > announcementSince).length;
+  const n = privateCount + announcementCount;
   const el = $('chatUnread');
   if (el) el.textContent = 'Özel: ' + privateCount + ' · Duyuru: ' + announcementCount;
   updateAppBadge(n);
