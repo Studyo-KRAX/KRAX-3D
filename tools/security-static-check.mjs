@@ -22,7 +22,7 @@ assert.match(html, /Güvenli geçiş beklemede/,
 
 // Google Fonts are served as WOFF2; decode them before OpenType geometry parsing.
 assert.match(gl, /ensureWoff2Decoder/);
-assert.match(gl, /wOF2/);
+assert.match(gl, /0x77[\s\S]*0x4f[\s\S]*0x46[\s\S]*0x32/);
 assert.match(gl, /decoder\.decompress\(buf\)/);
 assert.match(gl, /wawoff2@2\.0\.1/);
 
