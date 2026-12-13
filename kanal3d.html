@@ -653,6 +653,7 @@ const P = {
   bodyList: String(q.get('bodyList') || '').split(',').map(s => s.trim()).filter(Boolean),
   glyphTransforms: (() => { try { const v = JSON.parse(q.get('glyphs') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   faceColor: q.get('faceC') || '#f4f6fa',
+  faceList: (() => { try { const v = JSON.parse(q.get('faceList') || '[]'); return Array.isArray(v) ? v.slice(0, 24) : []; } catch (e) { return []; } })(),
   ledColor: q.get('led') || '#ff8a3d',
   bodyLayers: Math.max(1, Math.min(10, qNum('bodyLayers', 2))),
   band1: q.get('band1') || q.get('body') || '#c9a227',
@@ -926,6 +927,7 @@ const glowLights = [new THREE.PointLight(0xffb066, 0, 0, 2), new THREE.PointLigh
 scene.add(glowLights[0], glowLights[1]);
 
 /* ---------- malzemeler ---------- */
+const _faceMats = {};
 const MAT = {
   base: new THREE.MeshStandardMaterial({ color: 0x222933, metalness: 0.4, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }),
   body: new THREE.MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.45, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
@@ -961,11 +963,30 @@ function makePrintTexture() {
   return t;
 }
 
+function faceMatFor(i) {
+  const col = Array.isArray(P.faceList) ? P.faceList[i] : '';
+  if (!col || col === P.faceColor) return MAT.cap;
+  const key = 'fm_' + col;
+  if (!_faceMats[key]) {
+    _faceMats[key] = MAT.cap.clone();
+    _faceMats[key].color.set(col);
+  }
+  return _faceMats[key];
+}
+
 function applyCapMaterial() {
   const m = CAP_MATS[P.capMaterial] || CAP_MATS.pleksi;
   MAT.cap.metalness = m.metalness;
   MAT.cap.roughness = m.roughness;
   MAT.cap.needsUpdate = true;
+  Object.values(_faceMats).forEach(face => {
+    face.metalness = MAT.cap.metalness;
+    face.roughness = MAT.cap.roughness;
+    face.transparent = MAT.cap.transparent;
+    face.opacity = MAT.cap.opacity;
+    face.depthWrite = MAT.cap.depthWrite;
+    face.needsUpdate = true;
+  });
 }
 
 /* X-Ray: kapak yarı saydam olur, altındaki LED ve geçme tırnakları görünür */
@@ -975,6 +996,7 @@ function applyXray() {
   MAT.cap.opacity = x ? 0.22 : 0.85;
   MAT.cap.depthWrite = !x;
   MAT.cap.needsUpdate = true;
+  Object.values(_faceMats).forEach(face => { face.transparent = MAT.cap.transparent; face.opacity = MAT.cap.opacity; face.depthWrite = MAT.cap.depthWrite; face.needsUpdate = true; });
   MAT.capDark.transparent = x;
   MAT.capDark.opacity = x ? 0.16 : 1;
   MAT.capDark.depthWrite = !x;
@@ -1166,6 +1188,8 @@ function clearParts() {
 
 /* şekli mm cinsinden katı yapar; birim -> mm ölçeği ve zemin hizası uygulanır */
 function solid(shape, dx, depthMm, zMm, mat, target) {
+  const sourceItem = items[curItem];
+  if (target === parts.cap && sourceItem && Number.isInteger(sourceItem.charIndex) && mat === MAT.cap) mat = faceMatFor(sourceItem.charIndex);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 24, steps: 1 });
   geo.computeVertexNormals();
   geo.scale(scaleUM, scaleUM, depthMm);
@@ -2395,6 +2419,10 @@ function applyKraxParams(p) {
   if (p.bodyMode !== undefined) P.bodyMode = p.bodyMode;
   if (p.body2 !== undefined) P.bodyColor2 = p.body2;
   if (p.bodyList !== undefined) P.bodyList = String(p.bodyList || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (p.faceList !== undefined) {
+    try { const parsed = Array.isArray(p.faceList) ? p.faceList : JSON.parse(String(p.faceList || '[]')); P.faceList = Array.isArray(parsed) ? parsed.slice(0, 24) : []; }
+    catch (e) { P.faceList = []; }
+  }
   if (p.glyphs !== undefined) {
     try {
       const parsed = Array.isArray(p.glyphs) ? p.glyphs : JSON.parse(String(p.glyphs || '[]'));
