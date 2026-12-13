@@ -26,8 +26,13 @@ Adapt useful LetraMaker interaction patterns to KRAX 3D's existing application. 
 - [x] Verified production deployment branch and exact commit SHA from Vercel deployment metadata.
 - [x] Compared the deployed source with the separate UI/security experiment branch; confirmed per-glyph transforms are not in production.
 - [x] Added a first responsive CSS pass on this clean branch: tablet split sizing, taller phone viewport, larger touch targets, safe-area padding and field/grid overflow protection.
-- [ ] Complete phone/tablet/desktop browser QA; automated source checks do not replace visual device testing.
-- [ ] Map and regression-test the production geometry, slicer, cost and export flows before introducing geometry changes.
+- [x] Added an individual glyph editor (per-character selection, X/Y offsets, scale and rotation) and persisted its hidden state through the existing project snapshot mechanism.
+- [x] Passed glyph transforms into both the 2D raster mask pipeline and the Three.js outline/solid geometry pipeline.
+- [x] Added live iframe parameter updates for glyph transforms, so changing a letter while the 3D scene is already open rebuilds the scene.
+- [x] Vercel preview build reached READY for the branch commit; no production alias/target was assigned.
+- [ ] Complete phone/tablet/desktop browser QA; preview URL is protected by Vercel Deployment Protection, so TinyFish's unauthenticated visual inspection was blocked. Do not disable protection or sign in without a separate decision.
+- [ ] Add/repair automated tests: package.json points `npm test` to `test-cost.js`, but that file is absent on the production base branch.
+- [ ] Map and regression-test slicer, cost, quote and all export flows with transformed glyphs before declaring manufacturing output ready.
 
 ## Integration principles
 
@@ -67,11 +72,12 @@ Adapt useful LetraMaker interaction patterns to KRAX 3D's existing application. 
 - [ ] Validate all five primary tabs and 7-step design flow at desktop, tablet and phone widths.
 
 ### Phase C — Typography and individual glyph editor
-- [ ] Add a per-character selection panel for text/font projects.
-- [ ] Support X/Y offsets, scale, rotation and per-letter colour overrides.
-- [ ] Handle Turkish characters, spaces, punctuation, duplicate glyphs and font fallback.
-- [ ] Persist editor state in project snapshots and restore it without changing legacy projects.
-- [ ] Keep SVG/vector imports safe: disable unsupported glyph editing rather than altering imported vector geometry.
+- [x] Add a per-character selection panel for text/font projects.
+- [x] Support X/Y offsets, scale and rotation in the 2D raster mask and 3D outline geometry.
+- [x] Persist editor state in existing project snapshots through the hidden input mechanism.
+- [x] Keep SVG/vector imports safe: unsupported vector sources show a disabled-state explanation instead of altering imported geometry.
+- [ ] Add per-letter face/LED colour overrides and kerning/spacing controls.
+- [ ] Validate Turkish characters, spaces, punctuation, repeated letters and font fallback with actual browser geometry and export fixtures.
 
 ### Phase D — Geometry and 3D layers
 - [ ] Connect glyph overrides to existing Three.js text outline generation.
