@@ -4120,6 +4120,7 @@ function resetSelectedGlyph() {
 }
 function resetGlyphTransforms() {
   if ($('inpGlyphTransforms')) $('inpGlyphTransforms').value = '[]';
+  if ($('inpFaceLetterColors')) $('inpFaceLetterColors').value = '[]';
   selectedGlyphIndex = 0;
   renderGlyphEditor(); onDesignChanged();
 }
