@@ -128,3 +128,58 @@ Bu bölüm yalnızca `security/supabase-hardening` dalındaki kaynak dosyaları 
 4. Uygulama kodunun Auth oturumu ve kısa ömürlü signed URL'lere taşınması.
 5. Test ortamında RLS/Storage izolasyon testleri ve uygulama regresyon testleri.
 6. Ayrı kullanıcı onayı olmadan canlı SQL, bucket ayarı, veri veya ana dal değişikliği yapılmaması.
+
+
+## 9. Canlı salt okunur ön kontrol sonuçları — 2026-12-13
+
+Kullanıcının açık onayıyla Supabase SQL aracı üzerinden yalnızca SELECT sorguları çalıştırıldı. Bu incelemede veri satırları, mesaj içerikleri veya dosya nesneleri okunmadı. Herhangi bir DDL/DML, GRANT/REVOKE, policy veya bucket değişikliği yapılmadı.
+
+### 9.1 Tablo envanteri
+
+| Tablo | Var mı? | RLS | FORCE RLS | Not |
+|---|---:|---:|---:|---|
+| `krax_users` | Evet | Açık | Hayır | UUID PK; email, username, full_name, role, user_settings |
+| `krax_chat` | Evet | Açık | Hayır | text PK; from_user, to_user, at, text, file metadata |
+| `operator_messages` | Evet | Açık | Hayır | `krax_chat` benzeri text tabanlı mesaj alanları |
+| `user_profiles` | Evet | Açık | Hayır | text user_id PK; full_name, role, email, avatar_url, settings JSONB |
+| `krax_jobs` | Hayır | — | — | Canlı public şemada bulunamadı |
+
+Satır sayısı alanı `pg_class.reltuples` tahminidir; gerçek kayıt sayısı değildir. Bu değerler veri bütünlüğü doğrulaması olarak kullanılmamalıdır.
+
+### 9.2 Mevcut açık RLS politikaları
+
+- `krax_chat.krax_chat_all`: `anon` ve `authenticated`, ALL, `USING true`, `WITH CHECK true`.
+- `operator_messages.operator_messages_all`: `anon` ve `authenticated`, ALL, `USING true`, `WITH CHECK true`.
+- `krax_users."Acik erisim krax_users"`: `public`, ALL, `USING true`, `WITH CHECK true`.
+- `user_profiles."Acik erisim user_profiles"`: `public`, ALL, `USING true`, `WITH CHECK true`.
+- `user_profiles.user_profiles_all`: `anon` ve `authenticated`, ALL, `USING true`, `WITH CHECK true`.
+- `storage.objects."Acik erisim storage"`: `public`, ALL, `USING true`, `WITH CHECK true`.
+- `storage.objects.atolye_dosyalar_all`: `anon` ve `authenticated`, ALL; yalnızca `atolye-dosyalar` bucket'ı için.
+
+Bu yapı RLS etkin olmasına rağmen gerçek satır sahipliği/üyelik izolasyonu sağlamıyor. Ayrıca tablo GRANT envanteri `anon` ve `authenticated` rollerinde geniş tablo ayrıcalıkları bulunduğunu gösteriyor. RLS, TRUNCATE gibi tablo seviyesindeki ayrıcalıkların yerine geçmez.
+
+### 9.3 Storage
+
+- `atolye-dosyalar`: public=true.
+- `krax-chat-files`: public=true.
+- Her iki bucket için file_size_limit ve allowed_mime_types boş (sınır tanımlı değil).
+
+Bucket'ları hemen private yapmak eski public URL kullanan istemcileri ve dosya görüntülemeyi bozabilir. Önce uygulama dosya erişimi signed URL/oturum akışına taşınmalı; bucket görünürlüğü daha sonra ayrı kontrollü adım olmalı.
+
+### 9.4 Diğer envanter
+
+- İlgili tablolarda primary key ve sohbet eşleşmesi için indeksler bulundu.
+- İncelenen beş tabloda trigger bulunmadı.
+- Canlı `krax_jobs` tablosu olmadığı için depo SQL'indeki işler tablosu tanımı canlıya doğrudan uygulanmamalı.
+
+## 10. Canlı geçiş tasarımı için güncellenmiş sıra
+
+1. **Yedek ve doğrulama:** Supabase yedeği, tablo dışa aktarımları ve Storage nesne envanteri alınmalı; geri yükleme prosedürü doğrulanmalı. Bu işlemler henüz yapılmadı.
+2. **Kimlik eşlemesi:** Mevcut `krax_users.id` UUID değerleri ve `user_profiles.user_id` text değerleri otomatik olarak aynı kimlik kabul edilmemeli. Uygulamanın gerçek giriş/kimlik üretme kodu incelenip Auth UID ile mevcut kullanıcı arasında ayrı, benzersiz bir eşleme tasarlanmalı.
+3. **Uygulama geçişi:** PIN tabanlı istemci yetkilendirmesi yerine Supabase Auth oturumu; yönetici/atölye rolleri için istemcinin değiştiremeyeceği doğrulanmış yetki kaynağı; sohbet ve dosya isteklerinde oturum kullanılmalı.
+4. **Tablo bazlı RLS:** `krax_users`, `user_profiles`, `krax_chat`, `operator_messages` için ayrı SELECT/INSERT/UPDATE/DELETE kuralları hazırlanmalı. Sohbetin iki tarafı, operatör/atölye yetkisi ve profil sahibi açıkça tanımlanmadan genel politika yazılmamalı.
+5. **GRANT daraltma:** Yalnızca uygulamanın gerekli HTTP işlemlerine izin verilmeli. TRUNCATE, REFERENCES, TRIGGER ve gereksiz DELETE/UPDATE gibi izinler kaldırılmalı; service_role yalnızca güvenilir sunucu tarafında kalmalı.
+6. **Storage geçişi:** Her bucket için mevcut nesne yolundan sahip/sohbet/atölye ilişkisi kurulmalı. Bu ilişki doğrulanamayan dosyalar için erişim politikası uydurulmamalı. Önce signed URL desteği, sonra private bucket geçişi.
+7. **Test ve onay:** Anon erişim reddi, kullanıcılar arası izolasyon, rol yükseltme engeli, dosya erişimi ve eski/yeni PWA uyumluluğu test edilmeli. Canlı SQL taslağı, değişecek policy/grant listesi, geri dönüş planı kullanıcıya gösterilmeden uygulanmamalı.
+
+**Onay sınırı:** Kullanıcının bu aşamadaki onayı salt okunur envanterin alınmasına ilişkindir. Canlı veritabanında policy/GRANT/Storage/şema değişikliği için ayrıca, uygulanacak kesin SQL ve etkileri gösterildikten sonra açık onay gereklidir.
