@@ -135,6 +135,16 @@ assert.match(viewer, /target === parts\.cap[\s\S]*?faceMatFor\(glyphIndex\)/, '3
 assert.match(html, /id="inpLedLetterColors"/, 'per-letter LED colours must be included in project state');
 assert.match(html, /ledList: JSON\.stringify\(d\.ledLetterColors/, 'per-letter LED colours must reach the 3D model');
 assert.match(html, /function updateLedLetterColor/, 'selected glyph LED colour control must be wired');
+assert.match(html, /id="inpGlyphDepths"/, 'per-letter depth must be stored in project state');
+assert.match(html, /depthList: JSON\.stringify\(d\.glyphDepths/, 'per-letter depth must reach the 3D viewer');
+assert.match(html, /function updateGlyphDepth/, 'per-letter depth slider must be wired');
+assert.match(viewer, /function glyphDepthFor\(index\)/, '3D viewer must resolve per-letter depth overrides');
+assert.match(viewer, /geo\.scale\(scaleUM, scaleUM, depthMm \* depthScale\)/, 'glyph solids must use their own depth scale');
+assert.match(viewer, /glyphBodyFront = glyphDepthMm - capT/, 'glyph body and face positions must derive from glyph depth');
+assert.match(viewer, /segZLed = zLed \* segDepthScale/, 'LEDs must follow per-letter depth in the 3D preview');
+assert.doesNotMatch(viewer, /const segZLed = segZLed/, 'LED depth must not self-reference');
+assert.doesNotMatch(viewer, /const glyphDepthMm = [^;]*: glyphDepthMm/, 'glyph depth fallback must not self-reference');
+
 assert.match(viewer, /glyphBounds\.size/, '3D LED generation must split segments by glyph when overrides exist');
 assert.match(viewer, /P\.ledList\[seg\.index\]/, '3D LED segments must use the selected glyph colour');
 assert.match(html, /selectedGlyph: String\(selectedGlyphIndex\)/, 'selected glyph must be synchronized with the 3D viewer');
