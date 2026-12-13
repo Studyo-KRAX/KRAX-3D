@@ -1,0 +1,126 @@
+# KRAX 3D — Lettering Studio Integration Plan
+
+Status: analysis / planning only  
+Target branch: `feature/lettering-studio-integration`  
+Base branch: `feature/ui-ux-refresh`  
+Production deployment: unchanged. No Supabase writes, no data migrations, no merge, no deployment.
+
+## 1. Goal
+
+Improve the existing KRAX 3D Studio by integrating useful interaction patterns from LetraMaker without cloning its product or replacing KRAX's existing design, production, costing, quoting, settings, or PWA workflows.
+
+The existing KRAX geometry and production pipeline remain the source of truth. UI improvements must call existing application state and geometry functions rather than introduce a parallel model.
+
+## 2. Audit findings
+
+### KRAX (live read-only UI audit, observed 2026-12-13)
+
+- Single-page Turkish PWA with five main tabs: Tasarım, Üretim, Maliyet, Teklif, Ayarlar.
+- Design workflow has seven stages: Metin, Stil, Ölçü & Renk, Gövde & Kasa, Kapak & LED, Dış Mekan, Saha.
+- Existing controls include 22+ fonts, font/SVG/STL/3MF upload, dimensions, wall and face thickness, multi-colour modes, LED/body/face colours, and several construction presets.
+- Existing interactive Three.js viewport includes camera presets/view cube, layer/LED/front-cover/day-night toggles, section/exploded views, dimensions, undo/reset, and fullscreen.
+- Production area already exposes slicer, plate layout, printer profiles, STL/G-code/GLB/DXF, production bundles, assembly templates, camera/AR, and client preview.
+- Cost and quote areas already include material/pricing configuration, BOM/cost breakdown, quote preview/PDF, job status and customer revision fields.
+- Mobile-first patterns exist, but dedicated phone/tablet breakpoint and touch validation remains outstanding.
+
+### KRAX source repository (read-only inspection)
+
+- The checked branch stores the app shell at root `index.html` and the Three.js model page at root `kanal3d.html`; `index.html` imports Three.js through `./js/three.module.js`.
+- The 3D page already exposes construction parameters including cap styles, holes/channels, base/body/cap visibility, body/face/LED colours, profiles/patterns, cap material, cable exit, LED type/spacing, tabs/thicknesses, support structures, mounting, joints, screws, feet, font selection, STL/GLB/USDZ export and layer slicing.
+- README paths and package version do not fully match the inspected root layout / live app version. Live UI reported v2.20.32 while the inspected branch package metadata reports v2.20.10. Before implementation, establish the exact deployment commit and reconcile source-of-truth paths/versioning. Do not overwrite or delete files based on README assumptions.
+
+### LetraMaker (public UI audit)
+
+- Text-to-SVG preview with width/height rulers, text input, Google Fonts, height and global spacing controls, SVG upload, and a separate vector Creator.
+- Fourteen visible construction-style presets and a layer panel with visibility and colour controls.
+- File actions (new/open/save/save-as), dark/light mode and a spherical-joint engineering tool with parameter controls and STL/JSON export.
+- Per-character editing was not observed in the public UI; KRAX should treat this as a proposed differentiating capability, not a copied reference feature.
+- Its WebGL canvas failed to initialize in the headless audit environment, so its actual 3D interaction could not be independently verified. Do not treat intended behaviour as confirmed.
+
+## 3. Integration principles
+
+1. Preserve all existing KRAX workflows and persisted user/project data.
+2. Keep current geometry generation and export code as the authority; avoid duplicate geometry implementations.
+3. Separate presentation from geometry/state logic. UI controls must map to explicit, validated model parameters.
+4. Any new parameter must have safe defaults, units, bounds, validation, undo/redo behaviour, and backward-compatible project serialization.
+5. Existing exports must remain byte-for-byte unaffected for unchanged designs where feasible; regression tests should compare geometry bounds and part counts.
+6. No live Supabase schema/policy/storage/auth changes, no production deployment, no merge to `ana` without a separate review and approval.
+
+## 4. Proposed feature mapping
+
+| Area | KRAX integration |
+|---|---|
+| Studio workspace | Organize existing controls into compact icon rail, grouped cards and a persistent 3D viewport; retain the five main workflow tabs. |
+| Text and vector input | Improve text/SVG drop zone, character count, live 2D outline preview and dimension rulers. Reuse existing fonts and upload paths. |
+| Per-character editing (new) | Add selectable glyph/letter objects with individual position, scale, rotation, colour and spacing overrides. Keep a global-text mode as the default. |
+| Typography | Add per-pair kerning/letter spacing and line spacing controls only where the current text-to-outline pipeline can preserve them in exported geometry. |
+| Construction styles | Present existing KRAX styles as visual presets; map each preset to existing body/cap/LED parameters. Add new presets only after geometry and manufacturing validation. |
+| Layers | Expose body, face/acrylic, back, LED and support components with visibility and colour controls, connected to the existing Three.js scene. |
+| Engineering inspector | Group dimensions, tolerances, wall thickness, cap fit, tabs, holes, cable exit, LED spacing and joints with units and validation hints. |
+| 3D stage | Improve camera/view controls, selected-part highlighting, section/exploded mode, dimension rulers and mobile touch affordances using the existing Three.js viewport. |
+| Project workflow | Add clear new/open/save/save-as and unsaved-state affordances only after verifying existing persistence and project serialization. |
+| Production bridge | Pass the exact same geometry/configuration to slicer, plate layout, assembly, costing and quote generation. |
+| Responsive UI | Desktop: tool rail + central stage + inspector. Tablet: stage + collapsible inspector. Phone: stage + bottom tool groups/sheets. Validate at actual viewport sizes. |
+
+## 5. Delivery phases
+
+### Phase A — Source and behaviour baseline
+- Identify the exact commit deployed to Vercel and reconcile live v2.20.32 with repository metadata.
+- Map current app shell, state store, viewer, slicer, cost and export functions.
+- Test existing text changes through geometry, export, cost and quote without saving to production data.
+- Establish phone/tablet/desktop screenshots and interaction baselines.
+
+### Phase B — UI shell (no geometry changes)
+- Implement responsive studio layout and icon/card grouping.
+- Preserve current tab navigation and existing control IDs/events.
+- Add accessibility labels, keyboard focus and touch targets.
+- Regression-test existing workflows.
+
+### Phase C — Typography and letter selection
+- Add live 2D outline/dimension preview.
+- Introduce per-letter selection and transforms behind a feature flag.
+- Serialize per-letter overrides compatibly; test duplicate letters, spaces, punctuation, Turkish characters and font fallback.
+
+### Phase D — Geometry and layers
+- Connect per-letter transforms to the existing geometry generator.
+- Add component/layer visibility and colour controls.
+- Validate wall thickness, cap fit, holes, joints, LED clearance and manifold/export integrity.
+- Do not expose a new manufacturing preset until its exported parts pass tests.
+
+### Phase E — Production integration
+- Verify STL/3MF/GLB/DXF/G-code and assembly templates for the new glyph-level model.
+- Ensure plate nesting, BOM, weight/time and costing consume the same final geometry.
+- Verify quote/client preview matches the saved project version.
+
+### Phase F — Device and release validation
+- Test iPhone-sized, tablet-sized and desktop layouts, touch gestures, offline startup and service-worker cache updates.
+- Run automated tests and manual regression.
+- Present a change list, test evidence, known limitations and rollback plan before any production release.
+
+## 6. Acceptance criteria
+
+- Existing projects load without data loss or changed geometry when no new options are used.
+- Global text editing continues to work as before.
+- A selected letter can be independently moved/scaled/rotated/coloured without affecting other letters.
+- The 3D viewport, dimensions and all production outputs reflect the same model state.
+- Existing cost, quote and project flows remain functional.
+- Phone/tablet controls are usable without horizontal overflow or blocked viewport.
+- All new controls have labels, units, bounds, defaults and undo/reset behaviour.
+- Tests pass; no live data changes or production deployment occur during branch development.
+
+## 7. Open technical risks to resolve before coding
+
+- Live deployment commit/version does not match the inspected package metadata.
+- README references `public/` paths while the inspected branch has root-level `index.html` and `kanal3d.html`.
+- The standalone Three.js page and the embedded viewport may have different state ownership; establish the actual message/state bridge before changing either.
+- Per-letter geometry requires stable glyph segmentation and font metrics, including Turkish glyphs, kerning, holes/counters and SVG paths.
+- Existing exports and slicer may assume a single text mesh or existing part naming; verify before introducing glyph-level objects.
+- Existing project save/load format and offline cache versioning must be preserved.
+
+## 8. Explicit non-goals for this phase
+
+- No clone of LetraMaker.
+- No replacement of KRAX's existing 3D/production engine.
+- No destructive schema or data changes.
+- No live Supabase changes.
+- No merge to `ana`, pull request merge, or Vercel production deployment.
