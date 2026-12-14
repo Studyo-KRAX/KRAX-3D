@@ -1068,7 +1068,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.02</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.03</span>
   </div>
 </header>
 
@@ -2540,6 +2540,30 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
       </div>
     </div>
 
+    <!-- KART 2B: Supabase Auth (v108 güvenlik) -->
+    <div class="card" id="authCard">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">🔐</span> Güvenli Giriş (Supabase Auth)</div>
+        <span class="card-hint" id="authStateText">Güvenli oturum yok (yerel PIN geçerli).</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>E-posta</label>
+          <input type="email" id="inpAuthEmail" autocomplete="username" placeholder="ad@atolye.com">
+        </div>
+        <div class="field">
+          <label>Parola</label>
+          <input type="password" id="inpAuthPass" autocomplete="current-password" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary" onclick="kxAuthDoSignIn()">Güvenli Giriş Yap</button>
+        <button type="button" class="btn btn-secondary" onclick="kxAuthDoSignUp()">E-posta ile Kayıt</button>
+      </div>
+      <button type="button" class="btn btn-secondary" id="authSignOutBtn" onclick="kxAuthDoSignOut()" style="display:none;margin-top:8px;">Güvenli Oturumu Kapat</button>
+      <div id="authMsg" class="card-hint" style="margin-top:6px;">Davet veya sıfırlama bağlantısı açıldıysa oturum kendiliğinden kurulur. Rol yetkisi sunucuda (RLS) doğrulanır.</div>
+    </div>
+
     <!-- KART 3: Atölye Sohbeti -->
     <div class="card">
       <div class="card-head">
@@ -2680,8 +2704,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.02';
-const SW_CACHE = 'krax-3d-v107';
+const APP_VERSION = '2.21.03';
+const SW_CACHE = 'krax-3d-v108';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2715,6 +2739,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.03 — Güvenlik sıkılaştırma hazırlığı: Supabase Auth ile e-posta/parola girişi, davet ve sıfırlama bağlantısı desteği, oturum yenileme ve sunucu rolü (user_profiles) okuma eklendi. Sohbet ve profil istekleri artık oturum JWT si ile gider. Storage yüklemeleri private bucket için 7 günlük imzalı indirme adresi üretir. SQL şema kopyasındaki DROP TABLE CASCADE kaldırıldı. RLS/Auth/Storage geçişi supabase/migrations/20261214_security_hardening.sql dosyasında hazır; canlıya otomatik uygulanmaz.',
   '2.21.02 — Sekme ve tam ekran yerleşimi tamamlandı: Maliyet, Teklif ve Ayarlar sekmelerinde 3B sahne üstte ince mini şeride küçülür; Büyüt düğmesiyle tam ekrana geçer. Tam ekranda altta yüzer kontrol hapları gelir; sekme hapları ve Kartlar bottom sheet paneli aktif sekmenin kartlarını listeler, seçilen kart kapatılıp kaydırılarak açılır. Koyu endüstriyel Slate Glass tema, sabit üst bar, 360° yön küpü, 0-350 mm dikey patlatma çubuğu, katman kaydırıcısı, ikonlu kasa kartları, SVG iç boşluklu ekstrüzyon, TTF/OTF özel font, 1:1 montaj şablonu, AR cephe önizleme, kurumsal teklif PDF ve ?design= paylaşım bağlantısı korunur.',
   '2.20.32 — Maliyet sekmesine Kurumsal Müşteri Teklif PDF paneli geldi: firma adı, telefon, müşteri adı, kâr marjı ve KDV ayarları girilir; jsPDF ile A4 teklif üretilir. Belgede 3B sahnenin anlık görüntüsü, yazı/ölçü/renk/LED ve güç teknik özeti ile birim fiyat, toplam, KDV ve genel toplam yer alır; ham filament ve LED maliyeti gizlenir. Üretim sekmesine Müşteri Önizleme Linki geldi: tasarım metin, font, ölçü, renkler ve LED ayarlarıyla birlikte sıkıştırılmış Base64 olarak ?design= parametresine yazılır. Müşteri linki açınca menüler kapalı sunum modu açılır; 360 derece döndürme ve gece/gündüz LED düğmeleri kalır.',
   '2.20.31 — Üretim sekmesine 1:1 ölçekli bölünmüş montaj şablonu (PDF tiling) ve AR / kamera cephe önizleme geldi. Şablon, harf dış konturunu, vida/dübel delik merkezlerini ve kablo geçişlerini gerçek mm ölçüsünde A4/A3 sayfa ızgarasına bölüp her sayfaya 10 mm hizalama artısı ve 50 mm kalibrasyon cetveli basıyor; jsPDF CDN den yüklenir, çevrimdışıysa yerleşik PDF üreticisi kullanılır. Cephe önizleme arka kamerayı şeffaf sahne üzerinde açar; tek parmak taşır, iki parmak büyütür ve döndürür, tek tuş PNG teklif görseli üretir. Kamera izni yoksa galeri fotoğrafı modu otomatik açılır.',
@@ -9250,13 +9275,22 @@ async function pushChatMessage(msg) {
       const blob = dataUrlToBlob(msg.file.data);
       if (blob) {
         const path = encodeURIComponent(msg.from) + '/' + encodeURIComponent(msg.id) + '/' + encodeURIComponent(fileName || 'dosya');
+        const auth = 'Bearer ' + (kxAuthToken() || key);
         const res = await fetch(`${url}/storage/v1/object/krax-chat-files/${path}`, {
           method: 'POST',
-          headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': fileType || 'application/octet-stream', 'x-upsert': 'true' },
+          headers: { 'apikey': key, 'Authorization': auth, 'Content-Type': fileType || 'application/octet-stream', 'x-upsert': 'true' },
           body: blob
         });
         if (res.ok) {
           fileUrl = `${url}/storage/v1/object/public/krax-chat-files/${path}`;
+          try {
+            const sign = await fetch(`${url}/storage/v1/object/sign/krax-chat-files/${path}`, {
+              method: 'POST',
+              headers: { 'apikey': key, 'Authorization': auth, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ expiresIn: 604800 })
+            });
+            if (sign.ok) { const sj = await sign.json().catch(() => null); if (sj && sj.signedURL) fileUrl = url + '/storage/v1' + sj.signedURL; }
+          } catch (e) {}
         }
       }
     } catch (e) {}
@@ -9272,9 +9306,9 @@ async function pushChatMessage(msg) {
     file_url: fileUrl
   };
   try {
-    await fetch(`${url}/rest/v1/krax_chat`, {
+    await atolyeSupaFetch('/rest/v1/krax_chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(row)
     });
   } catch (e) {}
@@ -9285,9 +9319,7 @@ async function pullChatFromSupabase() {
   const url = supaUrl(), key = supaKey();
   const uid = activeUser.id;
   try {
-    const res = await fetch(`${url}/rest/v1/krax_chat?select=*&or=(from_user.eq.${encodeURIComponent(uid)},to_user.eq.${encodeURIComponent(uid)},to_user.eq.__all__)&order=at.asc&limit=500`, {
-      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
-    });
+    const res = await atolyeSupaFetch(`/rest/v1/krax_chat?select=*&or=(from_user.eq.${encodeURIComponent(uid)},to_user.eq.${encodeURIComponent(uid)},to_user.eq.__all__)&order=at.asc&limit=500`, { method: 'GET' });
     if (!res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows)) return;
@@ -9503,10 +9535,110 @@ function atolyeSupaConfigured() {
   return !!(u && k);
 }
 
+/* --- v108: Supabase Auth (sunucu taraflı kimlik doğrulama) --- */
+const KX_AUTH_KEY = 'krax-auth-session-v1';
+function kxAuthSession() { try { return JSON.parse(localStorage.getItem(KX_AUTH_KEY) || 'null'); } catch (e) { return null; } }
+function kxAuthSave(session) { try { if (session) localStorage.setItem(KX_AUTH_KEY, JSON.stringify(session)); else localStorage.removeItem(KX_AUTH_KEY); } catch (e) {} }
+function kxAuthToken() { const s = kxAuthSession(); return s && s.access_token ? s.access_token : ''; }
+function kxAuthUser() { const s = kxAuthSession(); return s && s.user ? s.user : null; }
+function kxAuthSetMsg(text, ok) { const el = $('authMsg'); if (el) { el.textContent = text; el.style.color = ok ? 'var(--green)' : 'var(--amber)'; } }
+function kxAuthErr(j) { return (j && (j.msg || j.message || j.error_description || j.error)) || 'İşlem başarısız'; }
+async function kxAuthRequest(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({ 'apikey': atolyeSupaKey(), 'Content-Type': 'application/json' }, opts.headers || {});
+  if (kxAuthToken()) headers['Authorization'] = 'Bearer ' + kxAuthToken();
+  try { return await fetch(atolyeSupaUrl() + path, Object.assign({}, opts, { headers })); } catch (e) { return null; }
+}
+async function kxAuthSignIn(email, password) {
+  const res = await kxAuthRequest('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: password }) });
+  const j = res ? await res.json().catch(() => null) : null;
+  if (!res || !res.ok) throw new Error(kxAuthErr(j));
+  kxAuthSave(j); await kxAuthApply();
+  return true;
+}
+async function kxAuthSignUp(email, password, name) {
+  const res = await kxAuthRequest('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email: email, password: password, data: { full_name: name || '' } }) });
+  const j = res ? await res.json().catch(() => null) : null;
+  if (!res || !res.ok) throw new Error(kxAuthErr(j));
+  if (j && j.access_token) { kxAuthSave(j); await kxAuthApply(); return 'session'; }
+  return 'confirm';
+}
+async function kxAuthRefresh() {
+  const s = kxAuthSession();
+  if (!s || !s.refresh_token) return false;
+  const res = await kxAuthRequest('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: s.refresh_token }) });
+  const j = res ? await res.json().catch(() => null) : null;
+  if (!res || !res.ok) { if (res && (res.status === 400 || res.status === 401)) kxAuthSave(null); return false; }
+  kxAuthSave(j); return true;
+}
+async function kxAuthSignOut() {
+  kxAuthSave(null);
+  kxAuthSetMsg('Güvenli oturum kapatıldı. Yerel PIN girişi kullanılabilir.', true);
+  kxAuthRender();
+  try { if (typeof renderLoginOptions === 'function') renderLoginOptions(); } catch (e) {}
+}
+async function kxAuthApply() {
+  const u = kxAuthUser();
+  if (!u) return false;
+  let prof = null;
+  try {
+    const res = await atolyeSupaFetch('/rest/v1/user_profiles?select=user_id,full_name,role,email&auth_id=eq.' + encodeURIComponent(u.id));
+    if (res && res.ok) { const rows = await res.json(); prof = Array.isArray(rows) ? rows[0] : null; }
+  } catch (e) {}
+  const name = (prof && prof.full_name) || (u.user_metadata && u.user_metadata.full_name) || u.email || 'Kullanıcı';
+  const role = (prof && prof.role) || 'Operatör';
+  activeUser = { id: (prof && prof.user_id) || u.id, name: name, role: role, authId: u.id, email: u.email || '' };
+  try { localStorage.setItem('krax-active-user-v1', JSON.stringify(activeUser)); } catch (e) {}
+  appState.role = role;
+  const badge = $('roleBadgeBtn'); if (badge) { badge.textContent = name; badge.className = 'role-badge' + (role === 'Operatör' ? ' op' : ''); }
+  const ab = $('activeUserBadge'); if (ab) { ab.textContent = name + ' · ' + role; ab.className = 'role-badge' + (role === 'Operatör' ? ' op' : ''); }
+  document.body.classList.toggle('op-mode', role === 'Operatör');
+  kxAuthRender();
+  try { if (typeof applyUserSettings === 'function') applyUserSettings(); } catch (e) {}
+  return true;
+}
+function kxAuthRender() {
+  const u = kxAuthUser();
+  const box = $('authStateText');
+  if (box) box.textContent = u ? ('Güvenli oturum: ' + (u.email || u.id)) : 'Güvenli oturum yok (yerel PIN geçerli).';
+  const out = $('authSignOutBtn'); if (out) out.style.display = u ? 'inline-flex' : 'none';
+}
+async function kxAuthInit() {
+  try {
+    const h = location.hash || '';
+    if (h.indexOf('access_token=') >= 0) {
+      const p = new URLSearchParams(h.replace(/^#/, ''));
+      const session = { access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: Number(p.get('expires_in') || 3600), token_type: 'bearer' };
+      const me = await kxAuthRequest('/auth/v1/user', { headers: { 'Authorization': 'Bearer ' + session.access_token } });
+      if (me && me.ok) { session.user = await me.json(); kxAuthSave(session); history.replaceState(null, '', location.pathname + location.search); }
+    }
+    if (!kxAuthToken()) { const s = kxAuthSession(); if (s && s.refresh_token) { const ok = await kxAuthRefresh(); if (!ok) kxAuthSave(null); } }
+    if (kxAuthToken()) await kxAuthApply();
+  } catch (e) {}
+  kxAuthRender();
+}
+window.kxAuthDoSignIn = async function () {
+  const email = ($('inpAuthEmail') || {}).value || '';
+  const pass = ($('inpAuthPass') || {}).value || '';
+  if (!email || !pass) { kxAuthSetMsg('E-posta ve parola gerekli.', false); return; }
+  try { await kxAuthSignIn(email.trim(), pass); kxAuthSetMsg('Giriş başarılı. Sunucu rolü yüklendi.', true); }
+  catch (e) { kxAuthSetMsg(e.message || 'Giriş başarısız.', false); }
+};
+window.kxAuthDoSignUp = async function () {
+  const email = ($('inpAuthEmail') || {}).value || '';
+  const pass = ($('inpAuthPass') || {}).value || '';
+  if (!email || !pass) { kxAuthSetMsg('E-posta ve parola gerekli.', false); return; }
+  try {
+    const r = await kxAuthSignUp(email.trim(), pass, '');
+    kxAuthSetMsg(r === 'session' ? 'Kayıt açıldı ve oturum kuruldu.' : 'Kayıt oluşturuldu. E-postanızdaki onay bağlantısını açın.', true);
+  } catch (e) { kxAuthSetMsg(e.message || 'Kayıt başarısız.', false); }
+};
+window.kxAuthDoSignOut = function () { kxAuthSignOut(); };
+
 async function atolyeSupaFetch(path, opts) {
   opts = opts || {};
   const url = atolyeSupaUrl(), key = atolyeSupaKey();
-  const headers = Object.assign({ 'apikey': key, 'Authorization': 'Bearer ' + key }, opts.headers || {});
+  const headers = Object.assign({ 'apikey': key, 'Authorization': 'Bearer ' + (kxAuthToken() || key) }, opts.headers || {});
   try {
     const res = await fetch(url + path, Object.assign({}, opts, { headers }));
     return res;
@@ -9550,13 +9682,23 @@ async function uploadAtolyeFile(file, path) {
   if (!atolyeSupaConfigured() || !file) return null;
   const url = atolyeSupaUrl(), key = atolyeSupaKey();
   const safePath = (path || (Date.now() + '_' + (file.name || 'dosya'))).replace(/^\/+/, '');
+  const auth = 'Bearer ' + (kxAuthToken() || key);
   try {
     const res = await fetch(`${url}/storage/v1/object/atolye-dosyalar/${encodeURIComponent(safePath).replace(/%2F/g, '/')}`, {
       method: 'POST',
-      headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
+      headers: { 'apikey': key, 'Authorization': auth, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
       body: file
     });
     if (!res.ok) return null;
+    /* v108: private bucket — 7 günlük imzalı indirme adresi üret */
+    try {
+      const sign = await fetch(`${url}/storage/v1/object/sign/atolye-dosyalar/${safePath}`, {
+        method: 'POST',
+        headers: { 'apikey': key, 'Authorization': auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiresIn: 604800 })
+      });
+      if (sign.ok) { const sj = await sign.json().catch(() => null); if (sj && sj.signedURL) return url + '/storage/v1' + sj.signedURL; }
+    } catch (e) {}
     return `${url}/storage/v1/object/public/atolye-dosyalar/${safePath}`;
   } catch (e) { return null; }
 }
@@ -9618,8 +9760,9 @@ async function listOperatorMessages(fromUser, toUser) {
 }
 
 /* --- SUPABASE ATÖLYE BAĞLANTISI SONU --- */
-const SUPA_SCHEMA_SQL = `-- KRAX 3D Studio — Supabase şeması
--- Supabase panelinde: SQL Editor -> New query -> yapıştır -> Run.
+const SUPA_SCHEMA_SQL = `-- UYARI: Bu betik ESKİ şemadır ve geniş anon politikaları içerir.
+-- CANLIYA UYGULAMAYIN. Güvenli geçiş için: supabase/migrations/20261214_security_hardening.sql
+-- KRAX 3D Studio — Supabase şeması (yalnız yeni/boş proje kurulumu)
 -- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
 
 create table if not exists public.krax_users (
@@ -9639,8 +9782,7 @@ create table if not exists public.krax_jobs (
   updated_at timestamptz not null default now()
 );
 
-drop table if exists public.krax_chat cascade;
-create table public.krax_chat (
+create table if not exists public.krax_chat (
   id         text primary key,
   from_user  text not null,
   to_user    text not null,
@@ -10018,6 +10160,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   initNewControls();
   loadAppearance();
+  try { kxAuthInit(); } catch (e) {}
   loadUsers();
   loadChat();
   setActiveUser(activeUser);

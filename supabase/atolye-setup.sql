@@ -1,4 +1,8 @@
--- KRAX Atölye — Supabase kurulum kodu
+-- !!! UYARI: ESKİ ŞEMA — CANLIYA UYGULAMAYIN !!!
+-- Bu dosya geniş anon yetkileri ve USING(true) politikaları içerir.
+-- Güvenli geçiş: supabase/migrations/20261214_security_hardening.sql
+--
+-- KRAX Atölye — Supabase kurulum kodu (yalnız yeni/boş proje)
 -- Supabase panelinde: SQL Editor → New query → bu dosyayı yapıştır → Run.
 -- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
 
