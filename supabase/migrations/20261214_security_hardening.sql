@@ -159,6 +159,8 @@ create trigger on_auth_user_created
   for each row execute function public.krax_handle_new_user();
 
 -- Kullanıcı kendi rolünü yükseltemez.
+-- SQL Editor (postgres) oturumunda auth.uid() boştur; ilk yöneticiyi atayabilmek için
+-- bu durumda trigger rol değişikliğine izin verir.
 create or replace function public.krax_protect_profile_role()
 returns trigger
 language plpgsql
@@ -166,7 +168,9 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
-  if new.role is distinct from old.role and not public.krax_is_admin() then
+  if new.role is distinct from old.role
+     and auth.uid() is not null
+     and not public.krax_is_admin() then
     raise exception 'Rol değiştirme yetkisi yok';
   end if;
   return new;
