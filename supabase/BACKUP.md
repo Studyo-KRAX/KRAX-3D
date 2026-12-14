@@ -1,5 +1,7 @@
 # KRAX 3D — Yedekleme ve Geri Yükleme Planı
 
+> Telefondan yapıyorsan `supabase/TELEFON.md` dosyasını kullan. Adımlar orada tek tek yazılı.
+
 Güvenlik geçişi **uygulanmadan önce** bu adımlar tamamlanmalıdır.
 Hiçbir adım veri silmez.
 
