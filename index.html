@@ -1068,7 +1068,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.03</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.04</span>
   </div>
 </header>
 
@@ -2704,8 +2704,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.03';
-const SW_CACHE = 'krax-3d-v108';
+const APP_VERSION = '2.21.04';
+const SW_CACHE = 'krax-3d-v109';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2739,6 +2739,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.04 — Kalan anon istekler kapatıldı: kullanıcı listesi okuma/yazma ve kullanıcı silme artık oturum JWT si ile gider (RLS uyumlu). Anon anahtar yazma yapmaz.',
   '2.21.03 — Güvenlik sıkılaştırma hazırlığı: Supabase Auth ile e-posta/parola girişi, davet ve sıfırlama bağlantısı desteği, oturum yenileme ve sunucu rolü (user_profiles) okuma eklendi. Sohbet ve profil istekleri artık oturum JWT si ile gider. Storage yüklemeleri private bucket için 7 günlük imzalı indirme adresi üretir. SQL şema kopyasındaki DROP TABLE CASCADE kaldırıldı. RLS/Auth/Storage geçişi supabase/migrations/20261214_security_hardening.sql dosyasında hazır; canlıya otomatik uygulanmaz.',
   '2.21.02 — Sekme ve tam ekran yerleşimi tamamlandı: Maliyet, Teklif ve Ayarlar sekmelerinde 3B sahne üstte ince mini şeride küçülür; Büyüt düğmesiyle tam ekrana geçer. Tam ekranda altta yüzer kontrol hapları gelir; sekme hapları ve Kartlar bottom sheet paneli aktif sekmenin kartlarını listeler, seçilen kart kapatılıp kaydırılarak açılır. Koyu endüstriyel Slate Glass tema, sabit üst bar, 360° yön küpü, 0-350 mm dikey patlatma çubuğu, katman kaydırıcısı, ikonlu kasa kartları, SVG iç boşluklu ekstrüzyon, TTF/OTF özel font, 1:1 montaj şablonu, AR cephe önizleme, kurumsal teklif PDF ve ?design= paylaşım bağlantısı korunur.',
   '2.20.32 — Maliyet sekmesine Kurumsal Müşteri Teklif PDF paneli geldi: firma adı, telefon, müşteri adı, kâr marjı ve KDV ayarları girilir; jsPDF ile A4 teklif üretilir. Belgede 3B sahnenin anlık görüntüsü, yazı/ölçü/renk/LED ve güç teknik özeti ile birim fiyat, toplam, KDV ve genel toplam yer alır; ham filament ve LED maliyeti gizlenir. Üretim sekmesine Müşteri Önizleme Linki geldi: tasarım metin, font, ölçü, renkler ve LED ayarlarıyla birlikte sıkıştırılmış Base64 olarak ?design= parametresine yazılır. Müşteri linki açınca menüler kapalı sunum modu açılır; 360 derece döndürme ve gece/gündüz LED düğmeleri kalır.',
@@ -8785,10 +8786,10 @@ async function pushUserPinsToProfiles() {
 
 async function pullUsersFromSupabase() {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-  const url = supaUrl(), key = supaKey();
   try {
-    const res = await fetch(`${url}/rest/v1/krax_users?select=*`, { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } });
-    if (!res.ok) return;
+    /* anon anahtar değil oturum JWT'si: RLS oturum ister */
+    const res = await atolyeSupaFetch('/rest/v1/krax_users?select=*', { method: 'GET' });
+    if (!res || !res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows) || !rows.length) return;
     let changed = false;
@@ -8835,30 +8836,29 @@ function pushUsersToSupabase() {
   if (_pushUsersTimer) clearTimeout(_pushUsersTimer);
   _pushUsersTimer = setTimeout(async () => {
     if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-    const url = supaUrl(), key = supaKey();
-    const h = { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key };
+    const jsonHeaders = { 'Content-Type': 'application/json' };
     let saved = false;
     try {
       for (const u of KRAX_USERS) {
         if (!u || !u.email) continue; /* e-postasız yerel yönetici buluta yazılmaz */
         const mail = String(u.email).trim();
         /* kimlik: önce bulut id'si, yoksa e-posta ile var olan satır aranır */
-        const sel = await fetch(`${url}/rest/v1/krax_users?select=id&email=eq.${encodeURIComponent(mail)}`, { headers: h });
-        const found = sel.ok ? await sel.json().catch(() => []) : [];
+        const sel = await atolyeSupaFetch('/rest/v1/krax_users?select=id&email=eq.' + encodeURIComponent(mail), { method: 'GET' });
+        const found = (sel && sel.ok) ? await sel.json().catch(() => []) : [];
         if (Array.isArray(found) && found.length) {
           u.cloudId = found[0].id;
-          await fetch(`${url}/rest/v1/krax_users?id=eq.${encodeURIComponent(found[0].id)}`, {
-            method: 'PATCH', headers: h,
+          await atolyeSupaFetch('/rest/v1/krax_users?id=eq.' + encodeURIComponent(found[0].id), {
+            method: 'PATCH', headers: jsonHeaders,
             body: JSON.stringify({ full_name: u.name, role: u.role })
           });
           saved = true;
         } else {
-          const res = await fetch(`${url}/rest/v1/krax_users`, {
+          const res = await atolyeSupaFetch('/rest/v1/krax_users', {
             method: 'POST',
-            headers: Object.assign({ 'Prefer': 'return=representation' }, h),
+            headers: Object.assign({ 'Prefer': 'return=representation' }, jsonHeaders),
             body: JSON.stringify({ email: mail, full_name: u.name, role: u.role })
           });
-          if (res.ok) {
+          if (res && res.ok) {
             const arr = await res.json().catch(() => []);
             if (Array.isArray(arr) && arr[0] && arr[0].id) { u.cloudId = arr[0].id; saved = true; }
           }
@@ -8872,13 +8872,11 @@ function pushUsersToSupabase() {
 
 function removeUserSupa(id) {
   if (typeof supaConfigured !== 'function' || !supaConfigured()) return;
-  const url = supaUrl(), key = supaKey();
   const u = KRAX_USERS.find(x => x.id === id) || {};
-  const h = { 'apikey': key, 'Authorization': 'Bearer ' + key };
   if (u.cloudId) {
-    fetch(`${url}/rest/v1/krax_users?id=eq.${encodeURIComponent(u.cloudId)}`, { method: 'DELETE', headers: h }).catch(() => {});
+    atolyeSupaFetch('/rest/v1/krax_users?id=eq.' + encodeURIComponent(u.cloudId), { method: 'DELETE' }).catch(() => {});
   } else if (u.email) {
-    fetch(`${url}/rest/v1/krax_users?email=eq.${encodeURIComponent(String(u.email).trim())}`, { method: 'DELETE', headers: h }).catch(() => {});
+    atolyeSupaFetch('/rest/v1/krax_users?email=eq.' + encodeURIComponent(String(u.email).trim()), { method: 'DELETE' }).catch(() => {});
   }
 }
 
