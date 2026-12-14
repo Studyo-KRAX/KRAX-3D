@@ -108,6 +108,49 @@ html, body {
 .stage-dock .preview-card { margin: 0; }
 body[data-tab="tab-uretim"] .stage-dock .stage-box { height: 220px; }
 @media (min-width: 768px) { body[data-tab="tab-uretim"] .stage-dock .stage-box { height: 300px; } }
+/* v107: Maliyet / Teklif / Ayarlar sekmelerinde 3B sahne ince mini şerit */
+body[data-tab="tab-maliyet"] .stage-dock .stage-box,
+body[data-tab="tab-teklif"] .stage-dock .stage-box,
+body[data-tab="tab-ayarlar"] .stage-dock .stage-box { height: 108px !important; }
+@media (min-width: 768px) {
+  body[data-tab="tab-maliyet"] .stage-dock .stage-box,
+  body[data-tab="tab-teklif"] .stage-dock .stage-box,
+  body[data-tab="tab-ayarlar"] .stage-dock .stage-box { height: 132px !important; }
+}
+body[data-tab="tab-maliyet"] .stage-dock .stage-toolbar,
+body[data-tab="tab-teklif"] .stage-dock .stage-toolbar,
+body[data-tab="tab-ayarlar"] .stage-dock .stage-toolbar,
+body[data-tab="tab-maliyet"] .stage-dock .stage-layer-pill,
+body[data-tab="tab-teklif"] .stage-dock .stage-layer-pill,
+body[data-tab="tab-ayarlar"] .stage-dock .stage-layer-pill,
+body[data-tab="tab-maliyet"] .stage-dock .viewcube,
+body[data-tab="tab-teklif"] .stage-dock .viewcube,
+body[data-tab="tab-ayarlar"] .stage-dock .viewcube,
+body[data-tab="tab-maliyet"] .stage-dock .stage-dims,
+body[data-tab="tab-teklif"] .stage-dock .stage-dims,
+body[data-tab="tab-ayarlar"] .stage-dock .stage-dims { display: none !important; }
+body[data-tab="tab-maliyet"] .stage-dock .preview-card .card-head,
+body[data-tab="tab-teklif"] .stage-dock .preview-card .card-head,
+body[data-tab="tab-ayarlar"] .stage-dock .preview-card .card-head { margin-bottom: 4px; padding-bottom: 4px; }
+.stage-mini-open { display: none; position: absolute; right: 8px; top: 8px; z-index: 7; border: 1px solid rgba(0,229,255,.55); background: rgba(8,13,22,.86); color: #e2e8f0; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+body[data-tab="tab-maliyet"] .stage-mini-open,
+body[data-tab="tab-teklif"] .stage-mini-open,
+body[data-tab="tab-ayarlar"] .stage-mini-open { display: inline-flex; }
+.stage-box.full .stage-mini-open { display: none !important; }
+/* v107: tam ekranda altta yüzer kontrol hapları + kart bottom sheet */
+#stageSheetBar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 10005; display: none; gap: 6px; padding: 6px; max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; background: rgba(11,15,23,.92); border: 1px solid rgba(0,229,255,.32); border-radius: 999px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+#stageSheetBar::-webkit-scrollbar { display: none; }
+body.stage-full-open #stageSheetBar { display: flex; }
+body.present-mode #stageSheetBar { display: none !important; }
+#stageSheetBar button { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 999px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+#stageSheetBar button.active { border-color: var(--cyan); color: #fff; background: rgba(0,229,255,.16); }
+#stageSheetPanel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10007; display: none; max-height: 58vh; overflow: auto; padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(11,15,23,.97); border-top: 1px solid rgba(0,229,255,.4); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 30px rgba(0,0,0,.5); }
+#stageSheetPanel.open { display: block; }
+#stageSheetPanel .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; font-weight: 800; color: var(--text); }
+#stageSheetPanel .sheet-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+#stageSheetPanel .sheet-item { text-align: left; border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+#stageSheetPanel .sheet-item small { display: block; font-weight: 500; color: var(--muted); font-size: 10px; margin-top: 2px; }
+.kx-card-flash { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .prod-stage-slot { display: none; }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
@@ -1025,7 +1068,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.20.32</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.02</span>
   </div>
 </header>
 
@@ -1080,6 +1123,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
             </div>
             <div class="stage-layer-pill" id="layerPill">Katman 300 / 300 · 60.0 mm</div>
             <div class="stage-dims" id="previewDims">G: 120 cm · Y: 30 cm · D: 6 cm</div>
+            <button type="button" class="stage-mini-open" onclick="toggleStageFull(this)">Büyüt</button>
           </div>
 
           <!-- Ön izleme araç çubuğu: tuvalin üstünde değil, altında -->
@@ -2636,8 +2680,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.20.32';
-const SW_CACHE = 'krax-3d-v104';
+const APP_VERSION = '2.21.02';
+const SW_CACHE = 'krax-3d-v107';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2671,6 +2715,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.02 — Sekme ve tam ekran yerleşimi tamamlandı: Maliyet, Teklif ve Ayarlar sekmelerinde 3B sahne üstte ince mini şeride küçülür; Büyüt düğmesiyle tam ekrana geçer. Tam ekranda altta yüzer kontrol hapları gelir; sekme hapları ve Kartlar bottom sheet paneli aktif sekmenin kartlarını listeler, seçilen kart kapatılıp kaydırılarak açılır. Koyu endüstriyel Slate Glass tema, sabit üst bar, 360° yön küpü, 0-350 mm dikey patlatma çubuğu, katman kaydırıcısı, ikonlu kasa kartları, SVG iç boşluklu ekstrüzyon, TTF/OTF özel font, 1:1 montaj şablonu, AR cephe önizleme, kurumsal teklif PDF ve ?design= paylaşım bağlantısı korunur.',
   '2.20.32 — Maliyet sekmesine Kurumsal Müşteri Teklif PDF paneli geldi: firma adı, telefon, müşteri adı, kâr marjı ve KDV ayarları girilir; jsPDF ile A4 teklif üretilir. Belgede 3B sahnenin anlık görüntüsü, yazı/ölçü/renk/LED ve güç teknik özeti ile birim fiyat, toplam, KDV ve genel toplam yer alır; ham filament ve LED maliyeti gizlenir. Üretim sekmesine Müşteri Önizleme Linki geldi: tasarım metin, font, ölçü, renkler ve LED ayarlarıyla birlikte sıkıştırılmış Base64 olarak ?design= parametresine yazılır. Müşteri linki açınca menüler kapalı sunum modu açılır; 360 derece döndürme ve gece/gündüz LED düğmeleri kalır.',
   '2.20.31 — Üretim sekmesine 1:1 ölçekli bölünmüş montaj şablonu (PDF tiling) ve AR / kamera cephe önizleme geldi. Şablon, harf dış konturunu, vida/dübel delik merkezlerini ve kablo geçişlerini gerçek mm ölçüsünde A4/A3 sayfa ızgarasına bölüp her sayfaya 10 mm hizalama artısı ve 50 mm kalibrasyon cetveli basıyor; jsPDF CDN den yüklenir, çevrimdışıysa yerleşik PDF üreticisi kullanılır. Cephe önizleme arka kamerayı şeffaf sahne üzerinde açar; tek parmak taşır, iki parmak büyütür ve döndürür, tek tuş PNG teklif görseli üretir. Kamera izni yoksa galeri fotoğrafı modu otomatik açılır.',
   '2.20.30 — SVG vektör logo ve özel TTF/OTF font gerçek kutu harf geometrisine dönüşür: SVGLoader ile path/polygon/rect/circle/ellipse ve iç boşluklar (hole) okunur, toplam genişlik ve harf yüksekliğine ölçeklenir; duvar kalınlığı, arka kapak, geçme tırnağı ve toleranslı ön kapak bu şekle uygulanır. Özel font Türkçe karakterlerle 3B harfe çevrilir ve listede “Özel Font: dosya adı” görünür. SVG/font yüzey alanı ile dış/iç çevresi ASES gramajına, süreye, LED sayısına ve STL/DXF/SVG çıktısına yansır.',
@@ -2971,7 +3016,8 @@ function switchTab(tabId, btn) {
   dockStage();
   /* Sekme değişince içerik en baştan görünsün */
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  if (tabId === 'tab-tasarim') resizeCadCanvas();
+  resizeCadCanvas();
+  setTimeout(() => { try { resizeCadCanvas(); } catch (e) {} }, 140);
   if (tabId === 'tab-uretim') {
     /* Yalnız tabla ayarları hazırlanır; 3B sahne yeniden yüklenmez */
     renderProdPlateBar();
@@ -2980,6 +3026,7 @@ function switchTab(tabId, btn) {
   if (tabId === 'tab-maliyet') { try { recalcAll(); } catch (e) {} }
   if (tabId === 'tab-teklif') renderQuote();
   if (tabId === 'tab-ayarlar') { renderJobs(); renderSettingsTab(); }
+  try { kxUpdateStageSheetBar(); } catch (e) {}
 }
 
 /* 3B sahneyi tek sabit yuvaya al: sekmeler arasında taşınmaz, iframe yeniden yüklenmez */
@@ -3590,14 +3637,99 @@ function toggleStageFull(btn) {
     _stageHome = null;
   }
   if (btn) btn.textContent = on ? 'Kapat' : 'Tam Ekran';
+  try { kxUpdateStageSheetBar(); if (!on) kxCloseStageSheet(); } catch (e) {}
   const fr = $('glFrame');
   if (box.classList.contains('gl') && fr) fr.src = glSceneUrl();
   requestAnimationFrame(resizeCadCanvas);
   setTimeout(resizeCadCanvas, 160);
 }
+/* =====================================================================
+   v107 · TAM EKRAN ALT KONTROL ŞERİDİ (BOTTOM SHEET)
+   Tam ekranda altta yüzer haplar; Kartlar paneli aktif sekmenin
+   kartlarını listeler, seçilince kart kapatılıp kaydırılarak açılır.
+===================================================================== */
+const KX_SHEET_TABS = [
+  ['tab-tasarim', 'Tasarım'],
+  ['tab-uretim', 'Üretim'],
+  ['tab-maliyet', 'Maliyet'],
+  ['tab-teklif', 'Teklif'],
+  ['tab-ayarlar', 'Ayarlar']
+];
+let _kxSheetCards = [];
+function kxInitStageSheet() {
+  if (!$('stageSheetBar')) {
+    const bar = document.createElement('div');
+    bar.id = 'stageSheetBar';
+    bar.innerHTML = KX_SHEET_TABS.map(([id, label]) =>
+      `<button type="button" data-sheet-tab="${id}" onclick="kxStageSheetTab('${id}')">${label}</button>`
+    ).join('') + '<button type="button" id="stageSheetCardsBtn" onclick="kxToggleStageSheet()">Kartlar</button>';
+    document.body.appendChild(bar);
+  }
+  if (!$('stageSheetPanel')) {
+    const panel = document.createElement('div');
+    panel.id = 'stageSheetPanel';
+    panel.innerHTML = '<div class="sheet-head"><span id="stageSheetTitle">Kartlar</span><button type="button" class="icon-btn" onclick="kxCloseStageSheet()">Kapat</button></div><div class="sheet-grid" id="stageSheetGrid"></div>';
+    document.body.appendChild(panel);
+  }
+  kxUpdateStageSheetBar();
+}
+function kxUpdateStageSheetBar() {
+  const bar = $('stageSheetBar');
+  if (!bar) return;
+  const tab = document.body.dataset.tab || 'tab-tasarim';
+  bar.querySelectorAll('button[data-sheet-tab]').forEach(b => b.classList.toggle('active', b.dataset.sheetTab === tab));
+}
+function kxStageSheetTab(tabId) {
+  kxCloseStageSheet();
+  const box = $('stageBox');
+  if (box && box.classList.contains('full')) toggleStageFull();
+  switchTab(tabId);
+}
+function kxToggleStageSheet() {
+  const panel = $('stageSheetPanel');
+  if (!panel) return;
+  if (panel.classList.contains('open')) { kxCloseStageSheet(); return; }
+  const tab = document.body.dataset.tab || 'tab-tasarim';
+  const panelEl = $(tab);
+  _kxSheetCards = panelEl ? [...panelEl.querySelectorAll('.card')] : [];
+  const grid = $('stageSheetGrid');
+  if (grid) {
+    grid.innerHTML = _kxSheetCards.length
+      ? _kxSheetCards.map((c, i) => {
+          const t = c.querySelector('.card-title');
+          const h = c.querySelector('.card-hint');
+          return `<button type="button" class="sheet-item" onclick="kxStageSheetPick(${i})">${esc((t ? t.textContent : 'Kart').trim())}`
+            + (h ? `<small>${esc(h.textContent.trim().slice(0, 52))}</small>` : '') + '</button>';
+        }).join('')
+      : '<div class="card-hint">Bu sekmede kart yok.</div>';
+  }
+  panel.classList.add('open');
+}
+function kxCloseStageSheet() {
+  const panel = $('stageSheetPanel');
+  if (panel) panel.classList.remove('open');
+}
+function kxStageSheetPick(i) {
+  const card = _kxSheetCards[i];
+  const tab = document.body.dataset.tab || 'tab-tasarim';
+  kxCloseStageSheet();
+  const box = $('stageBox');
+  if (box && box.classList.contains('full')) toggleStageFull();
+  switchTab(tab);
+  if (!card) return;
+  setTimeout(() => {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('kx-card-flash');
+    setTimeout(() => card.classList.remove('kx-card-flash'), 1600);
+  }, 180);
+}
 window.addEventListener('keydown', e => {
   const box = $('stageBox');
-  if (e.key === 'Escape' && box && box.classList.contains('full')) toggleStageFull();
+  if (e.key === 'Escape') {
+    const panel = $('stageSheetPanel');
+    if (panel && panel.classList.contains('open')) { kxCloseStageSheet(); return; }
+    if (box && box.classList.contains('full')) toggleStageFull();
+  }
 });
 window.addEventListener('resize', () => {
   const box = $('stageBox');
@@ -9911,6 +10043,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initDesignLayout();
   /* Sahne iframe'i yüklenmeden önce sabit üst yuvaya taşınır */
   dockStage();
+  try { kxInitStageSheet(); } catch (e) {}
   onBodyModeChanged();
   onDesignChanged();
   updateNestInfo();
