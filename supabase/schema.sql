@@ -1,4 +1,9 @@
--- KRAX 3D Studio — Supabase şeması
+-- !!! UYARI: ESKİ ŞEMA — CANLIYA UYGULAMAYIN !!!
+-- Bu dosya geniş anon yetkileri ve USING(true) politikaları içerir.
+-- Güvenli geçiş: supabase/migrations/20261214_security_hardening.sql
+-- Yedek planı: supabase/BACKUP.md
+--
+-- KRAX 3D Studio — Supabase şeması (yalnız yeni/boş proje kurulumu)
 -- Supabase panelinde: SQL Editor -> New query -> bu dosyayı yapıştır -> Run.
 -- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
 
