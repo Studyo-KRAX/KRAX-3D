@@ -822,7 +822,7 @@ body.vitrin-mode .no-print { display: none !important; }
 body.vitrin-mode input, body.vitrin-mode select, body.vitrin-mode textarea { pointer-events: none; opacity: 0.9; }
 body.light { --bg: #F7F8FA; --surface: #FFFFFF; --surface2: #F0F2F5; --surface3: #E4E7EB;
   --border: #E4E7EB; --text: #1F2933; --muted: #52606D;
-  --cyan: #2F6FED; --green: #2FA84F; --amber: #E4A11B; --red: #D64545; }
+  --cyan: #2563EB; --green: #2FA84F; --amber: #E4A11B; --red: #D64545; }
 body.light .topbar { background: rgba(247,248,250,0.95); }
 body.light .brand-title { color: #1F2933; }
 body.light .card { box-shadow: 0 4px 14px rgba(15,23,42,0.08); }
@@ -1049,6 +1049,311 @@ body.light .kx-identity { background: #FFFFFF; border-color: #E2E8F0; box-shadow
 .kx-flow-t em { font-style: normal; color: #38bdf8; }
 .kx-flow-d { font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.42; }
 body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
+
+/* ===== v112 — Premium arayüz cilası (yalnız CSS; JS, 3B motoru ve düzen değişmez) =====
+   Açık tema: tek vurgu rengi (--cyan), sakin yüzeyler, ince kenarlar, yumuşak gölge.
+   Mor/neon karışıklığı kaldırıldı; seçilen vurgu rengi tüm bileşenlere uyar. */
+body.light {
+  --bg: #F4F6FB;
+  --surface: #FFFFFF;
+  --surface2: #F7F9FC;
+  --surface3: #EEF2F8;
+  --border: #E4E9F2;
+  --text: #0B1220;
+  --muted: #5F6F86;
+  --radius: 16px;
+  background:
+    radial-gradient(1100px 480px at 6% -12%, rgba(37, 99, 235, 0.09), transparent 60%),
+    radial-gradient(900px 400px at 100% 0%, rgba(14, 165, 233, 0.07), transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html:has(body.light) { background: #F4F6FB; }
+
+/* Üst çubuk */
+body.light .topbar {
+  background: rgba(255,255,255,0.88);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid rgba(15,23,42,0.06);
+  padding: 10px 14px 8px;
+  gap: 10px;
+}
+body.light .brand-home .brand-logo {
+  background: #FFFFFF;
+  border: 1px solid #E7ECF4;
+  border-radius: 12px;
+  height: 34px;
+  box-shadow: 0 2px 6px rgba(15,23,42,0.06);
+}
+body.light .brand-title { color: #0B1220; font-size: 15px; font-weight: 800; letter-spacing: 0.2px; }
+body.light .brand-title span {
+  background: linear-gradient(90deg, var(--cyan), color-mix(in srgb, var(--cyan) 50%, #0B1220));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+body.light .brand-home .brand-title small { color: #8493A8; letter-spacing: 2.2px; font-weight: 700; }
+body.light .role-badge {
+  background: var(--cyan-dim); color: var(--cyan);
+  border: 1px solid color-mix(in srgb, var(--cyan) 28%, transparent);
+  border-radius: 999px; padding: 6px 12px; font-weight: 700; letter-spacing: 0.2px;
+}
+body.light .role-badge.op { background: #F1F5F9; color: #475569; border-color: #E2E8F0; }
+body.light .kx-identity {
+  background: rgba(246,248,252,0.9);
+  border: 1px solid #E4E9F2;
+  box-shadow: none;
+  padding: 5px 8px 5px 10px;
+  gap: 7px;
+}
+body.light .kx-op-dot { background: #16A34A; box-shadow: 0 0 0 3px rgba(22,163,74,0.14); }
+body.light .kx-op-avatar {
+  width: 20px; height: 20px; font-size: 8.5px;
+  background: linear-gradient(135deg, #1E293B, #0B1220);
+  color: #FFFFFF;
+  box-shadow: 0 2px 5px rgba(15,23,42,0.2);
+}
+body.light .kx-op-name { color: #1E293B; font-weight: 600; font-size: 11px; letter-spacing: 0.1px; }
+body.light .kx-op-role { color: #64748B; background: #EEF2F8; border-color: #E2E8F0; letter-spacing: 0.5px; }
+body.light .kx-ver-badge {
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 8%, #FFFFFF);
+  border: 1px solid color-mix(in srgb, var(--cyan) 22%, transparent);
+  font-weight: 700;
+}
+
+/* Ana yerleşim ve bölüm başlıkları */
+body.light .main-wrap { padding: 14px 14px calc(108px + var(--safe-bottom)); }
+@media (min-width: 768px) { body.light .main-wrap { padding-left: 20px; padding-right: 20px; } }
+body.light .group-title {
+  color: #7A879B; font-size: 10.5px; font-weight: 800;
+  letter-spacing: 1.5px; border-left: none; padding-left: 0;
+  margin: 20px 4px 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+body.light .group-title::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 12%, transparent);
+}
+
+/* Kartlar */
+body.light .card,
+body.light .modal-card,
+body.light .kpi {
+  background: #FFFFFF;
+  border: 1px solid #E6EBF3;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 12px 28px -18px rgba(15,23,42,0.22);
+}
+body.light .card { padding: 16px; }
+body.light .card::before { display: none; }
+body.light .card.acc { padding: 11px 13px; }
+body.light .card-head { border-bottom: 1px solid #EDF1F6; padding-bottom: 11px; margin-bottom: 12px; }
+body.light .card-title { color: #0B1220; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; }
+body.light .card-hint { color: #8493A8; font-size: 10.5px; font-weight: 600; }
+body.light .card.acc > .card-head { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+body.light .card.acc.open > .card-head { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #EDF1F6; }
+body.light .step-num {
+  width: 22px; height: 22px; border-radius: 7px;
+  background: color-mix(in srgb, var(--cyan) 10%, #FFFFFF);
+  border: 1px solid color-mix(in srgb, var(--cyan) 22%, transparent);
+  color: var(--cyan);
+  font-size: 10px; font-weight: 800;
+}
+body.light .card.preview-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FBFCFF 100%);
+  border-color: #E6EBF3;
+  padding: 12px;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.04), 0 18px 36px -22px rgba(15,23,42,0.28);
+}
+@media (max-width: 767px) { body.light .card.preview-card { padding: 10px; } }
+body.light .stage-box {
+  border-radius: 14px;
+  border: 1px solid rgba(15,23,42,0.10);
+  background: radial-gradient(circle at 50% 35%, #1B2638 0%, #0A0F18 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+body.light .stage-mini-open {
+  background: rgba(255,255,255,0.92);
+  border: 1px solid color-mix(in srgb, var(--cyan) 30%, #E2E8F0);
+  color: #0B1220;
+  box-shadow: 0 4px 12px rgba(15,23,42,0.14);
+}
+
+/* Ön izleme araçları */
+body.light .tool-btn {
+  background: #FFFFFF; border: 1px solid #E4E9F2; color: #475569;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+body.light .tool-btn.active,
+body.light .tool-btn.xray {
+  color: var(--cyan);
+  border-color: color-mix(in srgb, var(--cyan) 40%, transparent);
+  background: color-mix(in srgb, var(--cyan) 8%, #FFFFFF);
+  box-shadow: none;
+}
+body.light .tool-sep { background: #E4E9F2; }
+body.light .orca-bar { background: #F8FAFC; border: 1px solid #EAF0F6; border-radius: 12px; }
+body.light .orca-head { color: #64748B; }
+body.light .orca-title { color: var(--cyan); font-weight: 800; }
+body.light .orca-legend { color: #8493A8; }
+body.light .stage-meta span {
+  background: #F8FAFC; border: 1px solid #EAF0F6; color: #64748B;
+  border-radius: 8px; padding: 3px 8px;
+}
+body.light input[type="range"] { accent-color: var(--cyan); }
+
+/* Form alanları */
+body.light input[type="text"], body.light input[type="number"], body.light input[type="password"],
+body.light select, body.light textarea {
+  background: #FFFFFF;
+  border: 1px solid #DDE4EE;
+  border-radius: 10px;
+  color: #0B1220;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+body.light input::placeholder, body.light textarea::placeholder { color: #98A6B8; }
+body.light input:focus, body.light select:focus, body.light textarea:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 14%, transparent);
+  outline: none;
+}
+body.light .field label { color: #475569; font-size: 11.5px; font-weight: 600; letter-spacing: 0.1px; }
+body.light .field label strong { color: var(--cyan); font-weight: 700; }
+
+/* Butonlar, çipler, adım hapları */
+body.light .btn { border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.1px; }
+body.light .btn-primary,
+body.light .btn-purple {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cyan) 86%, #FFFFFF) 0%, var(--cyan) 55%, color-mix(in srgb, var(--cyan) 86%, #000000) 100%);
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.14), 0 8px 18px -10px color-mix(in srgb, var(--cyan) 70%, transparent);
+}
+body.light .btn-secondary {
+  background: #FFFFFF; color: #1E293B; border: 1px solid #DDE4EE;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.05);
+}
+body.light .btn-success { background: #EFFAF2; color: #1F7A3F; border: 1px solid #BFE7CC; }
+body.light .btn-danger { background: #FEF1F1; color: #B42318; border: 1px solid #F5C6C6; }
+body.light .icon-btn, body.light .collapse-btn {
+  background: #FFFFFF; color: #334155; border: 1px solid #E1E8F1;
+  border-radius: 10px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+body.light .collapse-btn { border-radius: 8px; padding: 4px 10px; }
+body.light .chip {
+  background: #FFFFFF; border: 1px solid #E2E8F0; color: #526079;
+  border-radius: 10px; padding: 7px 12px; font-weight: 600;
+}
+body.light .chip.active,
+body.light .chip.purple.active {
+  background: color-mix(in srgb, var(--cyan) 9%, #FFFFFF);
+  border-color: color-mix(in srgb, var(--cyan) 36%, transparent);
+  color: var(--cyan); font-weight: 700;
+}
+body.light .chip.sel { background: var(--cyan); border-color: var(--cyan); color: #FFFFFF; font-weight: 700; }
+body.light .step-pill {
+  background: #FFFFFF; border: 1px solid #E4E9F2; color: #64748B;
+  border-radius: 999px; padding: 8px 13px; font-weight: 600; font-size: 11.5px;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+}
+body.light .step-pill.active {
+  background: #0B1220; border-color: #0B1220; color: #FFFFFF; font-weight: 700;
+  box-shadow: 0 6px 14px -8px rgba(15,23,42,0.55);
+}
+body.light .style-tile, body.light .case-tile, body.light .kpi {
+  background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+}
+body.light .style-tile.active, body.light .case-tile.active {
+  border-color: color-mix(in srgb, var(--cyan) 45%, transparent);
+  background: color-mix(in srgb, var(--cyan) 6%, #FFFFFF);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+body.light .style-tile .style-thumb { border-radius: 9px; box-shadow: none; }
+body.light .case-tile .case-val { color: var(--cyan); }
+body.light .kpi { padding: 12px; }
+body.light .kpi .k-lbl { color: #7A879B; font-weight: 600; }
+body.light .kpi .k-val { color: #0B1220; }
+body.light .kpi .k-sub { color: var(--cyan); font-weight: 700; }
+
+/* Anahtarlar */
+body.light .switch-row {
+  background: #F8FAFC; border: 1px solid #EAF0F6; border-radius: 12px;
+  color: #334155; padding: 8px 10px;
+}
+body.light .switch-ui { background: #E2E8F0; border-color: #D5DEEA; }
+body.light .switch-ui::after { background: #FFFFFF; box-shadow: 0 1px 2px rgba(15,23,42,0.2); }
+body.light .switch-row input:checked + .switch-ui {
+  background: color-mix(in srgb, var(--cyan) 82%, #FFFFFF);
+  border-color: var(--cyan);
+}
+body.light .switch-row input:checked + .switch-ui::after { background: #FFFFFF; }
+
+/* Atölye akışı */
+body.light .kx-flow-n {
+  color: #FFFFFF; background: linear-gradient(135deg, #1E293B, #0B1220);
+  border-radius: 8px; box-shadow: 0 4px 10px -4px rgba(15,23,42,0.45);
+}
+body.light .kx-flow-t { color: #0B1220; }
+body.light .kx-flow-t em { color: var(--cyan); }
+body.light .kx-flow-d { color: #64748B; }
+
+/* Alt menü: yüzen cam kapsül */
+body.light .bottom-nav {
+  left: 10px; right: 10px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255,255,255,0.90);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(15,23,42,0.07);
+  border-radius: 26px;
+  box-shadow: 0 18px 40px -18px rgba(15,23,42,0.35), 0 2px 6px rgba(15,23,42,0.05);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px) * 0.35);
+  gap: 2px;
+}
+body.light .nav-item {
+  border-radius: 18px; padding: 6px 2px 5px; color: #8493A8; font-weight: 600;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+body.light .nav-item svg { width: 21px; height: 21px; stroke-width: 1.8; }
+body.light .nav-item.active {
+  color: var(--cyan); font-weight: 700;
+  background: color-mix(in srgb, var(--cyan) 8%, #FFFFFF);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan) 16%, transparent);
+}
+
+/* Tablo, uyarı, sohbet, modal */
+body.light th {
+  color: #7A879B; font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.6px; font-weight: 700; border-bottom-color: #E6EBF3;
+}
+body.light td { border-bottom-color: #EEF2F7; color: #1E293B; }
+body.light .alert-box { border-radius: 12px; background: #FFF8E8; border: 1px solid #F4DFAE; color: #8A5A00; }
+body.light .alert-box.ok { background: #EFFAF2; border-color: #BFE7CC; color: #1F7A3F; }
+body.light .alert-box.err { background: #FEF1F1; border-color: #F5C6C6; color: #B42318; }
+body.light .alert-box.warn { background: #FFF8E8; border-color: #F4DFAE; color: #8A5A00; }
+body.light .modal-backdrop { background: rgba(15,23,42,0.42); }
+body.light .modal-card {
+  background: #FFFFFF; border: 1px solid #E6EBF3; border-radius: 20px; padding: 20px;
+  box-shadow: 0 24px 64px -20px rgba(15,23,42,0.4);
+}
+body.light .chat-msg { background: #F8FAFC; border: 1px solid #E7ECF4; border-radius: 14px; color: #1E293B; }
+body.light .chat-msg.mine {
+  background: color-mix(in srgb, var(--cyan) 6%, #FFFFFF);
+  border-color: color-mix(in srgb, var(--cyan) 30%, transparent);
+}
+body.light .palette button { border-radius: 10px; }
+body.light .palette button.sel {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px color-mix(in srgb, var(--cyan) 35%, transparent);
+}
 </style>
 </head>
 <body>
@@ -1068,7 +1373,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.04</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.07</span>
   </div>
 </header>
 
@@ -2704,8 +3009,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.06';
-const SW_CACHE = 'krax-3d-v111';
+const APP_VERSION = '2.21.07';
+const SW_CACHE = 'krax-3d-v112';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -9099,8 +9404,9 @@ function applyAppearance() {
   const light = a.mode === 'light';
   document.body.classList.toggle('light', light);
   const accent = a.accent || '#00e5ff';
-  document.documentElement.style.setProperty('--cyan', light && accent === '#00e5ff' ? '#2F6FED' : accent);
-  document.documentElement.style.setProperty('--cyan-dim', ACCENT_DIMS[accent] || 'rgba(0,229,255,.14)');
+  const softAccent = light && accent === '#00e5ff';
+  document.documentElement.style.setProperty('--cyan', softAccent ? '#2563EB' : accent);
+  document.documentElement.style.setProperty('--cyan-dim', softAccent ? 'rgba(37,99,235,.10)' : (ACCENT_DIMS[accent] || 'rgba(0,229,255,.14)'));
   if (a.bg && a.bg !== 'auto') {
     document.documentElement.style.setProperty('--bg', a.bg);
     document.body.style.background = a.bg;
@@ -9109,7 +9415,7 @@ function applyAppearance() {
     document.body.style.background = '';
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', a.bg && a.bg !== 'auto' ? a.bg : (light ? '#f4f6f9' : '#0b0f17'));
+  if (meta) meta.setAttribute('content', a.bg && a.bg !== 'auto' ? a.bg : (light ? '#F4F6FB' : '#0b0f17'));
   const themeBtn = $('themeBtn');
   if (themeBtn) themeBtn.textContent = light ? 'Koyu Tema' : 'Açık Tema';
   document.querySelectorAll('#themeModeRow .chip').forEach(c => c.classList.toggle('sel', c.dataset.mode === (light ? 'light' : 'dark')));
@@ -10125,6 +10431,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setActiveUser(activeUser);
   syncNotifyUI();
   applyAppearance();
+  const _verBadge = $('kxVerBadge'); if (_verBadge) _verBadge.textContent = 'v' + APP_VERSION;
   renderSettingsTab();
   applyAdminLocks();
   startCloudSync();
