@@ -324,6 +324,20 @@ grant select, insert, update, delete on public.krax_chat        to authenticated
 grant select, insert, update, delete on public.operator_messages to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- 9b) Operatör görünümü: oturum açan herkes ad/rol listesini okur.
+--     settings (PIN) ve auth_id sütunları DIŞARIDA kalır.
+--     Görünüm postgres sahibinde olduğu için RLS'i atlar; bu bilinçlidir.
+--     anon yetkisi yoktur; authenticated yalnız SELECT yapabilir.
+-- ---------------------------------------------------------------------------
+create or replace view public.krax_operators
+with (security_barrier = true) as
+  select user_id, full_name, role, email, avatar_url, updated_at
+    from public.user_profiles;
+
+revoke all on public.krax_operators from public, anon, authenticated;
+grant select on public.krax_operators to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- 10) Storage: bucket'ları private yap ve nesne politikalarını sıkılaştır
 --     (Nesneler silinmez; yalnızca erişim kuralı değişir.)
 -- ---------------------------------------------------------------------------
@@ -345,12 +359,18 @@ create policy krax_files_select on storage.objects
          or (storage.foldername(name))[1] = any(public.krax_my_ids()))
   );
 
+-- Klasörsüz (kök) yüklemeler de kabul edilir: uploadAtolyeFile yol vermezse
+-- dosya kökte kalabilir. Kökteki dosyayı yalnız sahibi ve yönetici okur.
 drop policy if exists krax_files_insert on storage.objects;
 create policy krax_files_insert on storage.objects
   for insert to authenticated
   with check (
     bucket_id in ('atolye-dosyalar', 'krax-chat-files')
-    and (storage.foldername(name))[1] = any(public.krax_my_ids())
+    and (
+      (storage.foldername(name))[1] is null
+      or (storage.foldername(name))[1] = any(public.krax_my_ids())
+      or public.krax_is_admin()
+    )
   );
 
 drop policy if exists krax_files_update on storage.objects;

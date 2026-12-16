@@ -14,7 +14,7 @@ select tablename, policyname, cmd, roles::text as roller
 select table_name, privilege_type
   from information_schema.role_table_grants
  where table_schema = 'public' and grantee = 'anon'
-   and table_name in ('krax_users','user_profiles','krax_chat','operator_messages','krax_jobs')
+   and table_name in ('krax_users','user_profiles','krax_chat','operator_messages','krax_jobs','krax_operators')
  order by table_name, privilege_type;
 
 -- C) Bucket'lar: public sütunu false olmalı.
@@ -45,3 +45,9 @@ select policyname, cmd
   from pg_policies
  where schemaname = 'storage' and tablename = 'objects'
  order by policyname;
+
+-- H) Operatör görünümü: sütunlarda settings ve auth_id OLMAMALI.
+select column_name
+  from information_schema.columns
+ where table_schema = 'public' and table_name = 'krax_operators'
+ order by ordinal_position;

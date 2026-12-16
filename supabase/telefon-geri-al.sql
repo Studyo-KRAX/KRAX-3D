@@ -23,6 +23,9 @@ create policy krax_chat_files_all on storage.objects
   using (bucket_id = 'krax-chat-files')
   with check (bucket_id = 'krax-chat-files');
 
+-- 2b) Operatör görünümünü kaldır (eski hâlde yoktu).
+drop view if exists public.krax_operators;
+
 -- 3) Tablolarda anon yetkisini geri ver.
 grant select, insert, update, delete on public.krax_users        to anon;
 grant select, insert, update, delete on public.user_profiles     to anon;

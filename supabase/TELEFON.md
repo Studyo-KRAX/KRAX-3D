@@ -6,7 +6,7 @@ Toplam süre: yaklaşık 15 dakika.
 ## Önce oku: sıra önemli
 
 1. **Site güncel olmalı.** Migration, uygulamanın **v108 veya üstü** sürümüyle çalışır.
-   Canlı site artık **v2.21.04 (v109)**. Kontrol: siteyi aç, Ayarlar → sürüm yazısı.
+   Canlı site artık **v2.21.05 (v110)**. Kontrol: siteyi aç, Ayarlar → sürüm yazısı.
 2. **SQL sonra.** Migration'ı site eski sürümdeyken çalıştırırsan sohbet, ayar ve
    dosya senkronu herkes için durur.
 3. **Bugünkü açık:** anon anahtarla `user_profiles` tablosu okunabiliyor.
@@ -51,7 +51,7 @@ kapsamaz. Asıl yedek için bilgisayarda `pg_dump` kullan (BACKUP.md).
 
 1. Şu adresi aç:
    `https://raw.githubusercontent.com/Studyo-KRAX/KRAX-3D/ana/supabase/migrations/20261214_security_hardening.sql`
-2. Sayfada tümünü seç, kopyala (yaklaşık 385 satır).
+2. Sayfada tümünü seç, kopyala (yaklaşık 410 satır).
 3. SQL Editor'de **yeni sorgu** aç, yapıştır → **RUN**.
 
 Dosya `begin;` ile başlar, `commit;` ile biter. Hata olursa hiçbir şey değişmez.
@@ -75,6 +75,8 @@ Dosya `begin;` ile başlar, `commit;` ile biter. Hata olursa hiçbir şey deği�
 - **F)** `trg_krax_protect_profile_role` trigger'ı görünmeli.
 - **G)** Depo politikaları: `krax_files_select`, `krax_files_insert`,
   `krax_files_update`, `krax_files_delete` görünmeli.
+- **H)** Operatör görünümü: 6 sütun görünmeli (`user_id`, `full_name`, `role`,
+  `email`, `avatar_url`, `updated_at`). `settings` ve `auth_id` olmamalı.
 
 ## ADIM 4 — Yönetici hesabı (yeni adım, atlanmaz)
 
@@ -108,7 +110,8 @@ Dosya indirme adresi 7 gün geçerlidir (imzalı adres). Süresi geçerse yenide
 
 ## Sorun olursa — geri alma
 
-Şu dosyayı çalıştır, eski açık kurallar geri gelir. Veri silinmez:
+Şu dosyayı çalıştır, eski açık kurallar geri gelir ve operatör görünümü
+kaldırılır. Veri silinmez:
 `https://raw.githubusercontent.com/Studyo-KRAX/KRAX-3D/ana/supabase/telefon-geri-al.sql`
 
 ## Bittiğinde

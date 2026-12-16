@@ -2704,8 +2704,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.04';
-const SW_CACHE = 'krax-3d-v109';
+const APP_VERSION = '2.21.05';
+const SW_CACHE = 'krax-3d-v110';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2739,6 +2739,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.05 — Private bucket düzeltmesi: dosya yükleme varsayılan olarak kullanıcı klasörüne gider; imzalı adres üretilemezse bozuk public adres dönmez, boş döner. Sunucu tarafında kök yüklemeye izin veren kural ve PIN içermeyen operatör görünümü (krax_operators) geçiş dosyasına eklendi.',
   '2.21.04 — Kalan anon istekler kapatıldı: kullanıcı listesi okuma/yazma ve kullanıcı silme artık oturum JWT si ile gider (RLS uyumlu). Anon anahtar yazma yapmaz.',
   '2.21.03 — Güvenlik sıkılaştırma hazırlığı: Supabase Auth ile e-posta/parola girişi, davet ve sıfırlama bağlantısı desteği, oturum yenileme ve sunucu rolü (user_profiles) okuma eklendi. Sohbet ve profil istekleri artık oturum JWT si ile gider. Storage yüklemeleri private bucket için 7 günlük imzalı indirme adresi üretir. SQL şema kopyasındaki DROP TABLE CASCADE kaldırıldı. RLS/Auth/Storage geçişi supabase/migrations/20261214_security_hardening.sql dosyasında hazır; canlıya otomatik uygulanmaz.',
   '2.21.02 — Sekme ve tam ekran yerleşimi tamamlandı: Maliyet, Teklif ve Ayarlar sekmelerinde 3B sahne üstte ince mini şeride küçülür; Büyüt düğmesiyle tam ekrana geçer. Tam ekranda altta yüzer kontrol hapları gelir; sekme hapları ve Kartlar bottom sheet paneli aktif sekmenin kartlarını listeler, seçilen kart kapatılıp kaydırılarak açılır. Koyu endüstriyel Slate Glass tema, sabit üst bar, 360° yön küpü, 0-350 mm dikey patlatma çubuğu, katman kaydırıcısı, ikonlu kasa kartları, SVG iç boşluklu ekstrüzyon, TTF/OTF özel font, 1:1 montaj şablonu, AR cephe önizleme, kurumsal teklif PDF ve ?design= paylaşım bağlantısı korunur.',
@@ -9679,31 +9680,30 @@ async function loadUserProfiles() {
 async function uploadAtolyeFile(file, path) {
   if (!atolyeSupaConfigured() || !file) return null;
   const url = atolyeSupaUrl(), key = atolyeSupaKey();
-  const safePath = (path || (Date.now() + '_' + (file.name || 'dosya'))).replace(/^\/+/, '');
+  const authUser = (typeof kxAuthUser === 'function') ? kxAuthUser() : null;
+  const ownerId = (authUser && authUser.id) || (activeUser && activeUser.id) || 'user';
+  const safePath = (path || (ownerId + '/' + Date.now() + '_' + (file.name || 'dosya'))).replace(/^\/+/, '');
+  const encPath = encodeURIComponent(safePath).replace(/%2F/g, '/');
   const auth = 'Bearer ' + (kxAuthToken() || key);
   try {
-    const res = await fetch(`${url}/storage/v1/object/atolye-dosyalar/${encodeURIComponent(safePath).replace(/%2F/g, '/')}`, {
+    const res = await fetch(`${url}/storage/v1/object/atolye-dosyalar/${encPath}`, {
       method: 'POST',
       headers: { 'apikey': key, 'Authorization': auth, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
       body: file
     });
     if (!res.ok) return null;
-    /* v108: private bucket — 7 günlük imzalı indirme adresi üret */
+    /* v108: private bucket — 7 günlük imzalı indirme adresi üret.
+       Public adres private bucket'ta çalışmaz; imza üretilemezse null döner. */
     try {
-      const sign = await fetch(`${url}/storage/v1/object/sign/atolye-dosyalar/${safePath}`, {
+      const sign = await fetch(`${url}/storage/v1/object/sign/atolye-dosyalar/${encPath}`, {
         method: 'POST',
         headers: { 'apikey': key, 'Authorization': auth, 'Content-Type': 'application/json' },
         body: JSON.stringify({ expiresIn: 604800 })
       });
       if (sign.ok) { const sj = await sign.json().catch(() => null); if (sj && sj.signedURL) return url + '/storage/v1' + sj.signedURL; }
     } catch (e) {}
-    return `${url}/storage/v1/object/public/atolye-dosyalar/${safePath}`;
+    return null;
   } catch (e) { return null; }
-}
-
-function atolyeFilePublicUrl(path) {
-  if (!path) return '';
-  return `${atolyeSupaUrl()}/storage/v1/object/public/atolye-dosyalar/${String(path).replace(/^\/+/, '')}`;
 }
 
 async function sendOperatorMessage(msg) {
