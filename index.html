@@ -1373,7 +1373,7 @@ body.light .palette button.sel {
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.07</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.08</span>
   </div>
 </header>
 
@@ -3009,8 +3009,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.07';
-const SW_CACHE = 'krax-3d-v112';
+const APP_VERSION = '2.21.08';
+const SW_CACHE = 'krax-3d-v113';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -9405,8 +9405,13 @@ function applyAppearance() {
   document.body.classList.toggle('light', light);
   const accent = a.accent || '#00e5ff';
   const softAccent = light && accent === '#00e5ff';
-  document.documentElement.style.setProperty('--cyan', softAccent ? '#2563EB' : accent);
-  document.documentElement.style.setProperty('--cyan-dim', softAccent ? 'rgba(37,99,235,.10)' : (ACCENT_DIMS[accent] || 'rgba(0,229,255,.14)'));
+  const effCyan = softAccent ? '#2563EB' : accent;
+  const effDim = softAccent ? 'rgba(37,99,235,.10)' : (ACCENT_DIMS[accent] || 'rgba(0,229,255,.14)');
+  document.documentElement.style.setProperty('--cyan', effCyan);
+  document.documentElement.style.setProperty('--cyan-dim', effDim);
+  /* body.light içindeki varsayılan --cyan kuralını seçilen vurgu rengi ezsin */
+  document.body.style.setProperty('--cyan', effCyan);
+  document.body.style.setProperty('--cyan-dim', effDim);
   if (a.bg && a.bg !== 'auto') {
     document.documentElement.style.setProperty('--bg', a.bg);
     document.body.style.background = a.bg;
