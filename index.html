@@ -2615,7 +2615,7 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
       </div>
       <div id="supaReadyMsg" style="font-size:11px;margin-top:6px;display:none;"></div>
       <div class="card-hint" style="margin-top:6px;">Her kullanıcının kendi ayarları buluta yazılır; cihaz değişince aynı hesapla geri gelir.</div>
-      <div class="card-hint" style="margin-top:4px;">İlk kurulum: Şemayı Kopyala → Supabase panelinde SQL Editor → New query → yapıştır → Run. Sonra Tabloları Kontrol Et.</div>
+      <div class="card-hint" style="margin-top:4px;">Kurulum veya güvenli geçiş: Şemayı Kopyala → Supabase panelinde SQL Editor → New query → yapıştır → Run. Telefondan adımlar: supabase/TELEFON.md. Sonra Tabloları Kontrol Et.</div>
     </div>
 
     <!-- KART 5: Yedekleme (yalnız yönetici) -->
@@ -2704,8 +2704,8 @@ body.light .kx-flow-step { border-bottom-color: rgba(15,23,42,0.08); }
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.05';
-const SW_CACHE = 'krax-3d-v110';
+const APP_VERSION = '2.21.06';
+const SW_CACHE = 'krax-3d-v111';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -2739,6 +2739,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.06 — Bulut güvenliği tamamlandı: Şemayı Kopyala artık eski açık şemayı değil, güncel güvenlik geçiş SQL metnini kopyalar. Tablo kontrolü, yetkisi kapanmış tablolara "tablo var, oturum gerekli" yanıtı verir. Operatör ad/rol listesi krax_operators görünümünden okunur (görünüm yoksa eski tabloya düşer). Oturum yokken bulut uyarısı görünür; sohbet dosyasındaki bozuk public adres yedeği kaldırıldı.',
   '2.21.05 — Private bucket düzeltmesi: dosya yükleme varsayılan olarak kullanıcı klasörüne gider; imzalı adres üretilemezse bozuk public adres dönmez, boş döner. Sunucu tarafında kök yüklemeye izin veren kural ve PIN içermeyen operatör görünümü (krax_operators) geçiş dosyasına eklendi.',
   '2.21.04 — Kalan anon istekler kapatıldı: kullanıcı listesi okuma/yazma ve kullanıcı silme artık oturum JWT si ile gider (RLS uyumlu). Anon anahtar yazma yapmaz.',
   '2.21.03 — Güvenlik sıkılaştırma hazırlığı: Supabase Auth ile e-posta/parola girişi, davet ve sıfırlama bağlantısı desteği, oturum yenileme ve sunucu rolü (user_profiles) okuma eklendi. Sohbet ve profil istekleri artık oturum JWT si ile gider. Storage yüklemeleri private bucket için 7 günlük imzalı indirme adresi üretir. SQL şema kopyasındaki DROP TABLE CASCADE kaldırıldı. RLS/Auth/Storage geçişi supabase/migrations/20261214_security_hardening.sql dosyasında hazır; canlıya otomatik uygulanmaz.',
@@ -9281,7 +9282,7 @@ async function pushChatMessage(msg) {
           body: blob
         });
         if (res.ok) {
-          fileUrl = `${url}/storage/v1/object/public/krax-chat-files/${path}`;
+          /* Private bucket: yalnız imzalı adres kullanılır; imza olmazsa boş kalır. */
           try {
             const sign = await fetch(`${url}/storage/v1/object/sign/krax-chat-files/${path}`, {
               method: 'POST',
@@ -9305,11 +9306,15 @@ async function pushChatMessage(msg) {
     file_url: fileUrl
   };
   try {
-    await atolyeSupaFetch('/rest/v1/krax_chat', {
+    const res = await atolyeSupaFetch('/rest/v1/krax_chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(row)
     });
+    if (res && (res.status === 401 || res.status === 403)) {
+      const sm = $('supaStatusMsg');
+      if (sm) { sm.textContent = 'Mesaj buluta yazılamadı (HTTP ' + res.status + '). Ayarlar → Güvenli Giriş ile oturum açın.'; sm.style.color = 'var(--amber, #f59e0b)'; }
+    }
   } catch (e) {}
 }
 
@@ -9507,7 +9512,10 @@ function startCloudSync() {
   if (!appState.supaUrl) appState.supaUrl = SUPA_URL_DEFAULT;
   if (!appState.supaKey) appState.supaKey = SUPA_KEY_DEFAULT;
   const msg = $('supaStatusMsg');
-  if (msg) { msg.textContent = 'Bulut senkronizasyonu aktif.'; msg.style.color = 'var(--ok, #22c55e)'; }
+  if (msg) {
+    if (kxAuthToken()) { msg.textContent = 'Bulut senkronizasyonu aktif.'; msg.style.color = 'var(--ok, #22c55e)'; }
+    else { msg.textContent = 'Oturum yok: bulut için Ayarlar → Güvenli Giriş ile e-posta ve parola ile giriş yapın. Yerel PIN çalışır.'; msg.style.color = 'var(--amber, #f59e0b)'; }
+  }
   if (!supaConfigured()) return;
   if (Date.now() - _cloudSyncAt < 30000) return;
   _cloudSyncAt = Date.now();
@@ -9573,6 +9581,8 @@ async function kxAuthRefresh() {
 async function kxAuthSignOut() {
   kxAuthSave(null);
   kxAuthSetMsg('Güvenli oturum kapatıldı. Yerel PIN girişi kullanılabilir.', true);
+  const smsg0 = $('supaStatusMsg');
+  if (smsg0) { smsg0.textContent = 'Oturum kapandı: bulut için Güvenli Giriş gerekli.'; smsg0.style.color = 'var(--amber, #f59e0b)'; }
   kxAuthRender();
   try { if (typeof renderLoginOptions === 'function') renderLoginOptions(); } catch (e) {}
 }
@@ -9592,8 +9602,11 @@ async function kxAuthApply() {
   const badge = $('roleBadgeBtn'); if (badge) { badge.textContent = name; badge.className = 'role-badge' + (role === 'Operatör' ? ' op' : ''); }
   const ab = $('activeUserBadge'); if (ab) { ab.textContent = name + ' · ' + role; ab.className = 'role-badge' + (role === 'Operatör' ? ' op' : ''); }
   document.body.classList.toggle('op-mode', role === 'Operatör');
+  const smsg = $('supaStatusMsg');
+  if (smsg) { smsg.textContent = 'Güvenli oturum açık. Bulut senkronizasyonu aktif.'; smsg.style.color = 'var(--ok, #22c55e)'; }
   kxAuthRender();
   try { if (typeof applyUserSettings === 'function') applyUserSettings(); } catch (e) {}
+  try { if (typeof syncOperatorDirectoryFromSupabase === 'function') syncOperatorDirectoryFromSupabase().catch(() => {}); } catch (e) {}
   return true;
 }
 function kxAuthRender() {
@@ -9677,6 +9690,44 @@ async function loadUserProfiles() {
   } catch (e) { return []; }
 }
 
+/* v111: Operatör ad/rol listesi PIN içermeyen görünümden okunur (krax_operators).
+   Görünüm yoksa (migration henüz uygulanmadıysa) eski tabloya düşer. */
+async function loadOperatorDirectory() {
+  if (!atolyeSupaConfigured()) return [];
+  if (typeof kxAuthToken === 'function' && !kxAuthToken()) return [];
+  try {
+    const res = await atolyeSupaFetch('/rest/v1/krax_operators?select=*&order=updated_at.desc&limit=500', { method: 'GET' });
+    if (res && res.ok) { const rows = await res.json(); return Array.isArray(rows) ? rows : []; }
+    if (res && res.status !== 404 && res.status !== 400) return [];
+  } catch (e) {}
+  return loadUserProfiles();
+}
+
+/* Sunucudaki ad/rol değişikliklerini yerel kullanıcı listesine işler.
+   Yerelde olmayan hesabı eklemez; PIN alanına dokunmaz. */
+async function syncOperatorDirectoryFromSupabase() {
+  const rows = await loadOperatorDirectory();
+  if (!Array.isArray(rows) || !rows.length) return false;
+  let changed = false;
+  for (const row of rows) {
+    if (!row) continue;
+    const key = String(row.user_id || '');
+    const mail = String(row.email || '').trim().toLowerCase();
+    const u = KRAX_USERS.find(x => x.email && mail && String(x.email).trim().toLowerCase() === mail)
+      || KRAX_USERS.find(x => x.cloudId && String(x.cloudId) === key)
+      || KRAX_USERS.find(x => String(x.id) === key);
+    if (!u) continue;
+    if (row.full_name && u.name !== row.full_name) { u.name = row.full_name; changed = true; }
+    if (row.role && u.role !== row.role) { u.role = row.role; changed = true; }
+  }
+  if (!changed) return false;
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(KRAX_USERS)); } catch (e) {}
+  if (typeof renderUserList === 'function') renderUserList();
+  if (typeof renderLoginOptions === 'function') renderLoginOptions();
+  if (typeof renderChatTargets === 'function') renderChatTargets();
+  return true;
+}
+
 async function uploadAtolyeFile(file, path) {
   if (!atolyeSupaConfigured() || !file) return null;
   const url = atolyeSupaUrl(), key = atolyeSupaKey();
@@ -9758,119 +9809,18 @@ async function listOperatorMessages(fromUser, toUser) {
 }
 
 /* --- SUPABASE ATÖLYE BAĞLANTISI SONU --- */
-const SUPA_SCHEMA_SQL = `-- UYARI: Bu betik ESKİ şemadır ve geniş anon politikaları içerir.
--- CANLIYA UYGULAMAYIN. Güvenli geçiş için: supabase/migrations/20261214_security_hardening.sql
--- KRAX 3D Studio — Supabase şeması (yalnız yeni/boş proje kurulumu)
--- Betik tekrar çalıştırılabilir (IF NOT EXISTS).
-
-create table if not exists public.krax_users (
-  user_id    text primary key,
-  full_name  text not null default '',
-  role       text not null default 'Operatör',
-  settings   jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
-);
-
-create table if not exists public.krax_jobs (
-  job_id     text primary key,
-  title      text not null default '',
-  client     text not null default '',
-  status     text not null default 'Taslak',
-  payload    jsonb not null default '{}'::jsonb,
-  updated_at timestamptz not null default now()
-);
-
-create table if not exists public.krax_chat (
-  id         text primary key,
-  from_user  text not null,
-  to_user    text not null,
-  at         timestamptz not null default now(),
-  text       text not null default '',
-  file_name  text,
-  file_type  text,
-  file_url   text
-);
-
-alter table public.krax_users enable row level security;
-alter table public.krax_jobs  enable row level security;
-alter table public.krax_chat  enable row level security;
-
-drop policy if exists krax_users_all on public.krax_users;
-create policy krax_users_all on public.krax_users
-  for all to anon, authenticated using (true) with check (true);
-
-drop policy if exists krax_jobs_all on public.krax_jobs;
-create policy krax_jobs_all on public.krax_jobs
-  for all to anon, authenticated using (true) with check (true);
-
-drop policy if exists krax_chat_all on public.krax_chat;
-create policy krax_chat_all on public.krax_chat
-  for all to anon, authenticated using (true) with check (true);
-
-grant select, insert, update, delete on public.krax_users to anon, authenticated;
-grant select, insert, update, delete on public.krax_jobs  to anon, authenticated;
-grant select, insert, update, delete on public.krax_chat  to anon, authenticated;
-
-create index if not exists krax_jobs_updated_idx on public.krax_jobs (updated_at desc);
-create index if not exists krax_chat_to_idx on public.krax_chat (to_user, at desc);
-create index if not exists krax_chat_pair_idx on public.krax_chat (from_user, to_user, at);
-
--- Atölye kullanıcı profilleri
-create table if not exists public.user_profiles (
-  user_id     text primary key,
-  full_name   text not null default '',
-  role        text not null default 'Operatör',
-  email       text,
-  avatar_url  text,
-  settings    jsonb not null default '{}'::jsonb,
-  updated_at  timestamptz not null default now()
-);
-
--- Operatör mesajlaşma
-create table if not exists public.operator_messages (
-  id          text primary key,
-  from_user   text not null,
-  to_user     text not null,
-  at          timestamptz not null default now(),
-  text        text not null default '',
-  file_name   text,
-  file_type   text,
-  file_url    text,
-  created_at  timestamptz not null default now()
-);
-
-alter table public.user_profiles enable row level security;
-alter table public.operator_messages enable row level security;
-
-drop policy if exists user_profiles_all on public.user_profiles;
-create policy user_profiles_all on public.user_profiles
-  for all to anon, authenticated using (true) with check (true);
-
-drop policy if exists operator_messages_all on public.operator_messages;
-create policy operator_messages_all on public.operator_messages
-  for all to anon, authenticated using (true) with check (true);
-
-grant select, insert, update, delete on public.user_profiles to anon, authenticated;
-grant select, insert, update, delete on public.operator_messages to anon, authenticated;
-
-create index if not exists user_profiles_updated_idx on public.user_profiles (updated_at desc);
-create index if not exists operator_messages_to_idx on public.operator_messages (to_user, at desc);
-create index if not exists operator_messages_pair_idx on public.operator_messages (from_user, to_user, at);
-
-insert into storage.buckets (id, name, public)
-values ('krax-chat-files', 'krax-chat-files', true)
-on conflict (id) do nothing;
-
-insert into storage.buckets (id, name, public)
-values ('atolye-dosyalar', 'atolye-dosyalar', true)
-on conflict (id) do nothing;
-
-drop policy if exists krax_chat_files_all on storage.objects;
-create policy krax_chat_files_all on storage.objects
-  for all to anon, authenticated
-  using (bucket_id = 'krax-chat-files')
-  with check (bucket_id = 'krax-chat-files');
-`;
+/* v111: Eski açık şema kaldırıldı. Düğme güncel güvenlik geçiş SQL metnini indirip kopyalar. */
+const SUPA_SCHEMA_URL = 'https://raw.githubusercontent.com/Studyo-KRAX/KRAX-3D/ana/supabase/migrations/20261214_security_hardening.sql';
+let SUPA_SCHEMA_SQL = '';
+async function loadSchemaSql() {
+  if (SUPA_SCHEMA_SQL) return SUPA_SCHEMA_SQL;
+  const res = await fetch(SUPA_SCHEMA_URL);
+  if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'yok'));
+  const txt = await res.text();
+  if (txt.indexOf('begin') < 0 || txt.indexOf('krax_operators') < 0) throw new Error('beklenmeyen içerik');
+  SUPA_SCHEMA_SQL = txt;
+  return txt;
+}
 
 function supaFormValues() {
   return {
@@ -9882,20 +9832,28 @@ function supaFormValues() {
 async function copySupabaseSchema() {
   const note = $('supaStatusMsg');
   try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(SUPA_SCHEMA_SQL);
-    } else {
+    const sql = await loadSchemaSql();
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(sql); copied = true; }
+    } catch (e) {}
+    if (!copied) {
       const ta = document.createElement('textarea');
-      ta.value = SUPA_SCHEMA_SQL;
+      ta.value = sql;
       ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand('copy');
+      try { copied = document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
     }
-    if (note) { note.textContent = 'Şema kopyalandı. Supabase → SQL Editor → New query → yapıştır → Run.'; note.style.color = 'var(--ok, #22c55e)'; }
+    if (note) {
+      note.textContent = copied
+        ? 'Güvenli geçiş SQL metni kopyalandı (' + sql.split('\n').length + ' satır). Supabase → SQL Editor → New query → yapıştır → RUN. Adımlar: supabase/TELEFON.md.'
+        : 'Kopyalama olmadı. Adresi açıp tümünü kopyalayın: ' + SUPA_SCHEMA_URL;
+      note.style.color = copied ? 'var(--ok, #22c55e)' : '#f59e0b';
+    }
   } catch (e) {
-    if (note) { note.textContent = 'Kopyalama olmadı: ' + e.message; note.style.color = '#f59e0b'; }
+    if (note) { note.textContent = 'İndirilemedi (' + e.message + '). Adresi açıp tümünü kopyalayın: ' + SUPA_SCHEMA_URL; note.style.color = '#f59e0b'; }
   }
 }
 
@@ -9907,14 +9865,16 @@ async function checkSupabaseTables() {
   show('Tablolar kontrol ediliyor...', 'var(--muted)');
   const missing = [];
   let tableError = '';
+  let needsSession = false;
   for (const t of ['krax_users', 'krax_jobs', 'krax_chat', 'user_profiles', 'operator_messages']) {
     try {
-      const res = await fetch(`${url}/rest/v1/${t}?select=*&limit=1`, {
-        headers: { 'apikey': key, 'Authorization': 'Bearer ' + key }
-      });
+      const res = await atolyeSupaFetch(`/rest/v1/${t}?select=*&limit=1`, { method: 'GET' });
+      if (!res) { show('Bağlantı hatası.', '#ef4444'); return; }
       const body = await res.text();
       if (res.ok) continue;
       if (res.status === 404 || res.status === 400 || /42P01|does not exist|Could not find the table/i.test(body)) { missing.push(t); continue; }
+      /* v111: tablo var ama anon yetkisi kapanmış: oturum gerekli */
+      if (/permission denied|42501/i.test(body)) { needsSession = true; continue; }
       tableError = t + ': HTTP ' + res.status;
     } catch (e) {
       show('Bağlantı hatası: ' + e.message, '#ef4444');
@@ -9922,12 +9882,17 @@ async function checkSupabaseTables() {
     }
   }
   if (missing.length) {
-    show('Uyarı: ' + missing.join(', ') + ' tablosu yok. Şemayı Kopyala düğmesi ile SQL\'i kopyalayıp Supabase SQL Editor\'de çalıştırın.', '#f59e0b');
+    show('Uyarı: ' + missing.join(', ') + ' tablosu yok. Şemayı Kopyala düğmesi ile geçiş SQL metnini kopyalayıp Supabase SQL Editor içinde çalıştırın.', '#f59e0b');
     return;
   }
   if (tableError) { show('Uyarı: ' + tableError, '#f59e0b'); return; }
   const note = $('supaStatusMsg');
-  if (note) { note.style.color = 'var(--ok, #22c55e)'; note.textContent = 'krax_users ve krax_jobs hazır. ' + new Date().toLocaleTimeString('tr-TR'); }
+  if (needsSession || !kxAuthToken()) {
+    if (note) { note.style.color = '#f59e0b'; note.textContent = 'Tablolar hazır. Bulut için Ayarlar → Güvenli Giriş ile oturum açın.'; }
+    show('Tablolar hazır. Okuma/yazma için güvenli oturum gerekli.', '#f59e0b');
+    return;
+  }
+  if (note) { note.style.color = 'var(--ok, #22c55e)'; note.textContent = 'Tablolar hazır. ' + new Date().toLocaleTimeString('tr-TR'); }
   show('Tablolar hazır. Bulut senkronizasyonu kullanılabilir.', 'var(--ok, #22c55e)');
 }
 
@@ -9935,27 +9900,23 @@ async function pushJobsToSupabase() {
   if (!supaConfigured()) { alert('Supabase URL ve Anon Key girin.'); return; }
   saveCurrentJob();
   try {
-    const res = await fetch(`${supaUrl()}/rest/v1/krax_jobs?on_conflict=job_id`, {
+    const res = await atolyeSupaFetch('/rest/v1/krax_jobs?on_conflict=job_id', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': supaKey(),
-        'Authorization': 'Bearer ' + supaKey(),
         'Prefer': 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify(appState.jobs.map(j => ({ job_id: j.id, title: j.title, client: j.client, status: j.status, payload: j.snap, updated_at: new Date().toISOString() })))
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'yok'));
     $('supaStatusMsg').textContent = 'Buluta gönderildi (birleştirildi): ' + new Date().toLocaleTimeString('tr-TR');
   } catch (e) { alert('Bulut hatası: ' + e.message + '\nNot: jobs tablosunda id birincil anahtar olmalı.'); }
 }
 async function pullJobsFromSupabase() {
   if (!supaConfigured()) { alert('Supabase URL ve Anon Key girin.'); return; }
   try {
-    const res = await fetch(`${supaUrl()}/rest/v1/krax_jobs?select=*`, {
-      headers: { 'apikey': supaKey(), 'Authorization': 'Bearer ' + supaKey() }
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const res = await atolyeSupaFetch('/rest/v1/krax_jobs?select=*', { method: 'GET' });
+    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'yok'));
     const rows = await res.json();
     if (Array.isArray(rows)) {
       // Yerel işler silinmez: aynı id varsa güncellenir, yoksa eklenir
