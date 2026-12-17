@@ -626,6 +626,12 @@ const P = {
   price: q.get('price') || '',
   qty: q.get('qty') || '1',
   order: q.get('order') || 'layer',
+  planKey: q.get('planKey') || '',
+  layerH: Math.max(0.08, qNum('layerH', 0.2)),
+  exportPart: q.get('exportPart') || 'both',
+  printer: q.get('printer') || '',
+  support: q.get('support') || 'brim',
+  overhang: qNum('overhang', 55),
   bedSize: qNum('bedSize', 320),
   keepout: qNum('keepout', 10),
   bedRot: q.get('bedRot') === '1',
@@ -1522,6 +1528,14 @@ function build() {
   const wallU = P.wall / scaleUM;
   const ciB = caseInfo(P.caseType);
   if (ciB.profile && P.profile === 'flat') P.profile = ciB.profile;
+  /* Tek plan: ana uygulamadaki kxPiecePlan sonucu (3B parça bölme = STL/3MF) */
+  let prodPlan = null;
+  try {
+    if (P.bedOn && P.pack && window.parent && window.parent !== window && typeof window.parent.kxTrianglesForPart === 'function') {
+      const raw = sessionStorage.getItem('krax-piece-plan');
+      if (raw) prodPlan = JSON.parse(raw);
+    }
+  } catch (e) { prodPlan = null; }
   const baseT = ciB.backMm > 0 ? Math.max(0.6, ciB.backMm) : 0;
   const capT = Math.max(1.2, P.face);
   const rim = Math.min(P.tooth, P.depth * 0.25);
@@ -1769,12 +1783,24 @@ function build() {
     root.scale.set(sxPack, 1, 1);
     root.rotation.x = -Math.PI / 2;
     root.position.set(0, 0, 0);
-    renderPlates(plateLayout);
+    if (prodPlan && prodPlan.pieces && prodPlan.pieces.length) {
+      /* 3B parça bölme: STL/3MF ile aynı plan ve aynı üçgen ağı */
+      prodMode = true;
+      clearGroup(layoutGrp);
+      const pl = renderProdPlates(prodPlan);
+      plateLayout = { parts: prodPlan.pieces, plates: pl.plates, bed: prodPlan.bed, kp: prodPlan.keepout, usable: prodPlan.usable, sx: 1 };
+    } else {
+      prodMode = false;
+      clearGroup(prodGrp);
+      renderPlates(plateLayout);
+    }
     if (!_camInit) { try { fitCamera(true); setView('top', false); frameBedView(); } catch (e) {} }
 
   } else {
+    prodMode = false;
     clearGroup(layoutGrp);
     clearGroup(bedGrp);
+    clearGroup(prodGrp);
     root.scale.y = 1;
     root.scale.z = 1;
   }
@@ -1819,7 +1845,10 @@ function build() {
   requestRender();
   $('#loading').classList.add('done');
   $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${countTris().toLocaleString('tr-TR')} üçgen`;
-  if (packMode && plateLayout) $('#dimInfo').textContent += ` · ${plateLayout.parts.length} parça · ${plateLayout.plates} plaka`;
+  if (packMode && plateLayout) {
+    $('#dimInfo').textContent = `Model: ${Math.round(modelW)} × ${Math.round(modelH)} × ${Math.round(P.depth)} mm · ${(prodMode ? prodTriCount : countTris()).toLocaleString('tr-TR')} üçgen`;
+    $('#dimInfo').textContent += ` · ${plateLayout.parts.length} parça · ${plateLayout.plates} plaka${prodMode ? ' · üretim dosyasıyla aynı' : ''}`;
+  }
   /* tabla sayısını ana uygulamaya bildir (tabla seçici doğru sayıyı göstersin) */
   try {
     if (window.parent && window.parent !== window) {
@@ -1870,6 +1899,7 @@ function applyVisibility() {
   parts.base.visible = P.show.base;
   parts.body.visible = P.show.body;
   parts.cap.visible = P.show.cap;
+  if (prodGrp) prodGrp.visible = !!packMode;
   extras.feet.visible = P.show.base;
   extras.mount.visible = P.show.base;
   extras.belt.visible = P.show.body;
@@ -1964,9 +1994,10 @@ function applySection() { applyClipping(); }
 function updateLayerLabel() {
   const el = document.getElementById('lyrv');
   if (!el) return;
-  const total = Math.max(10, Math.round(P.depth / 0.2));
+  const lh = Math.max(0.08, P.layerH || 0.2);
+  const total = Math.max(1, Math.round(P.depth / lh));
   const cur = Math.max(1, Math.round(total * viewState.layer));
-  el.textContent = `Katman ${cur} / ${total} · ${(P.depth * viewState.layer).toFixed(1)} mm`;
+  el.textContent = `Katman ${cur} / ${total} · ${(P.depth * viewState.layer).toFixed(1)} mm · ${lh} mm katman`;
 }
 
 /* ---------- baskı tablası, ölçü çizgileri ---------- */
@@ -1977,6 +2008,11 @@ const layoutGrp = new THREE.Group();
 root.add(layoutGrp);
 const bedGrp = new THREE.Group();
 scene.add(bedGrp);
+/* üretim parçaları: STL/3MF ile aynı üçgen ağı, tabla düzlemi (kök ölçeğinden bağımsız) */
+const prodGrp = new THREE.Group();
+scene.add(prodGrp);
+let prodMode = false, prodTriCount = 0;
+const splitPalette = [0x00e5ff, 0xf59e0b, 0x22c55e, 0xff5252, 0xb400ff, 0x38bdf8];
 
 function makeLabel(text) {
   const pad = 14;
@@ -2175,6 +2211,106 @@ function renderPlates(layout) {
   });
 }
 
+/* ---------- üretim parçaları: STL/3MF ile birebir aynı üçgen ağı ---------- */
+function trisToGeometry(tris) {
+  const pos = new Float32Array(tris.length * 9);
+  for (let i = 0; i < tris.length; i++) {
+    const v = tris[i].v;
+    for (let k = 0; k < 3; k++) {
+      pos[i * 9 + k * 3] = v[k][0];
+      pos[i * 9 + k * 3 + 1] = v[k][1];
+      pos[i * 9 + k * 3 + 2] = v[k][2];
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function renderProdPlates(plan) {
+  clearGroup(layoutGrp);
+  clearGroup(bedGrp);
+  clearGroup(prodGrp);
+  prodTriCount = 0;
+  prodGrp.rotation.set(-Math.PI / 2, 0, 0);
+  prodGrp.position.set(0, 0, 0);
+  prodGrp.scale.set(1, 1, 1);
+  prodGrp.visible = true;
+  const bed = plan.bed, kp = plan.keepout;
+  const plates = Math.max(1, plan.plates || 1);
+  const active = Math.max(0, Math.min(plates - 1, P.activePlate || 0));
+  const showAll = plates <= 1;
+  const cols = Math.max(1, Math.ceil(Math.sqrt(plates)));
+  const rows = Math.ceil(plates / cols);
+  const step = bed + 80;
+  const platePos = [];
+  for (let i = 0; i < plates; i++) {
+    const c = i % cols, r = Math.floor(i / cols);
+    platePos.push({ x: (c - (cols - 1) / 2) * step, z: (r - (rows - 1) / 2) * step });
+  }
+  if (!showAll) platePos[active] = { x: 0, z: 0 };
+  const bedMat = new THREE.MeshStandardMaterial({ color: 0x1b2431, roughness: 0.85, metalness: 0.15 });
+  for (let i = 0; i < plates; i++) {
+    if (!showAll && i !== active) continue;
+    const px = platePos[i].x, pz = platePos[i].z;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(bed, 8, bed), bedMat);
+    plate.position.set(px, -4, pz);
+    plate.receiveShadow = true;
+    bedGrp.add(plate);
+    const gh = new THREE.GridHelper(bed, Math.max(4, Math.round(bed / 32)), 0x2a4054, 0x1b2a38);
+    gh.position.set(px, 0.4, pz);
+    bedGrp.add(gh);
+    const frame = [[-bed / 2 + kp, -bed / 2 + kp], [bed / 2 - kp, -bed / 2 + kp], [bed / 2 - kp, bed / 2 - kp], [-bed / 2 + kp, bed / 2 - kp], [-bed / 2 + kp, -bed / 2 + kp]]
+      .map(([x, z]) => new THREE.Vector3(px + x, 0.7, pz + z));
+    bedGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(frame), new THREE.LineBasicMaterial({ color: 0xff5252 })));
+    const lb = makeLabel(`Plaka ${i + 1}/${plates}`);
+    lb.position.set(px, 8, pz + bed / 2 + 30);
+    lb.scale.multiplyScalar(0.85);
+    bedGrp.add(lb);
+  }
+  const modes = P.exportPart === 'cap' ? ['cap'] : P.exportPart === 'body' ? ['body'] : ['body', 'cap'];
+  const bodyMat = MAT.body, capMat = MAT.cap;
+  (plan.pieces || []).forEach((p, idx) => {
+    if (!showAll && (p.plate - 1) !== active) return;
+    const pp = platePos[p.plate - 1] || platePos[0];
+    const cx = pp.x - bed / 2 + kp + p.slotX + p.w / 2;
+    const cz = pp.z - bed / 2 + kp + p.slotZ + p.h / 2;
+    const split = p.nx > 1 || p.ny > 1;
+    const splitCol = splitPalette[idx % splitPalette.length];
+    modes.forEach(mode => {
+      if (mode === 'cap' && !plan.hasCap) return;
+      let tris = null;
+      try { tris = window.parent.kxTrianglesForPart(plan, p, mode); } catch (e) { tris = null; }
+      if (!tris || !tris.length) return;
+      prodTriCount += tris.length;
+      const geo = trisToGeometry(tris);
+      geo.translate(-p.w / 2, -p.h / 2, 0);
+      let mat = mode === 'body' ? bodyMat : capMat;
+      if (split) {
+        mat = mat.clone();
+        try { mat.emissive = new THREE.Color(splitCol); mat.emissiveIntensity = 0.35; } catch (e) {}
+        mat.clippingPlanes = null;
+        mat.needsUpdate = true;
+      }
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(cx, -cz, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.strip = true;
+      mesh.userData.prod = true;
+      prodGrp.add(mesh);
+    });
+    if (split || P.order === 'object') {
+      const num = makeLabel(String(idx + 1));
+      num.position.set(cx, -cz, 45);
+      num.scale.multiplyScalar(0.5);
+      prodGrp.add(num);
+    }
+  });
+  return { plates, parts: (plan.pieces || []).length, totalW: cols * bed + (cols - 1) * 80, totalD: rows * bed + (rows - 1) * 80 };
+}
+
 function buildStage() {
   clearGroup(plateGrp);
   clearGroup(dimsGrp);
@@ -2310,11 +2446,13 @@ function renderData() {
     ['Profil', P.profile + ' (%' + P.profileEffect + ')'],
     ['Desen', P.pattern + ' · ' + P.patternDepth + ' mm'],
     ['Gövde rengi', P.bodyColor], ['Yüz rengi', P.faceColor], ['LED rengi', P.ledColor],
-    ['Katman', Math.round(P.depth / 0.2) + ' adet (0.2 mm)'],
+    ['Katman', Math.max(1, Math.round(P.depth / Math.max(0.08, P.layerH || 0.2))) + ' adet (' + Math.max(0.08, P.layerH || 0.2) + ' mm)'],
+    ['Yazıcı', P.printer || '-'], ['Destek', P.support + ' · sarkma ' + P.overhang + '°'],
+    ['Dışa aktarma', P.exportPart === 'cap' ? 'Kapak' : P.exportPart === 'body' ? 'Gövde' : 'Gövde + Kapak'],
     ['Adet', String(P.qty || 1)], ['Arka kapak', P.backMode === 'separate' ? 'Ayrı' : 'Birlikte'],
     ['Harfe delik/kanal', P.holes ? 'Açık' : 'Kapalı'],
     ['Hacim (kutu)', ((modelW * modelH * P.depth) / 1000).toFixed(0) + ' cm³'],
-    ['Üçgen', countTris().toLocaleString('tr-TR')]
+    ['Üçgen', (packMode && prodMode ? prodTriCount : countTris()).toLocaleString('tr-TR')]
   ];
   box.innerHTML = rows.map(r => `<div class="drow"><span>${r[0]}</span><b>${String(r[1])}</b></div>`).join('');
 }
@@ -2334,7 +2472,7 @@ function capturePng() {
 
 /* ---------- KRAX'tan anlık parametre güncellemesi (iframe yenilemeden) ---------- */
 /* Geometriyi etkileyen alanlar: bunlar değişmedikçe model yeniden kurulmaz (renk/ışık/kesit anında uygulanır) */
-const GEO_KEYS = ['text','width','height','depth','wall','face','tooth','toothCount','toothThick','capMaterial','ledType','cableExit','holes','baseThick','acrylicThick','clearance','lining','drawBridge','ledSpacing','ledWatt','jointType','feetCount','screwSize','footHeight','belt','wallRing','caseType','mountType','bedOn','bedSize','keepout','bedRot','pack','activePlate','order','caseBackMm','caseSupports','caseChannel','capStyle','profile','profileEffect','conicAngle','flangeWidth','pattern','patternDepth','patternScale','outdoor','bodyColor','bodyMode','bodyColor2','bodyLayers','band1','band2','band3','band4','band5','band6','band7','band8','band9','band10','bodyList','pieceColor','backMode','caseTol'];
+const GEO_KEYS = ['planKey','exportPart','text','width','height','depth','wall','face','tooth','toothCount','toothThick','capMaterial','ledType','cableExit','holes','baseThick','acrylicThick','clearance','lining','drawBridge','ledSpacing','ledWatt','jointType','feetCount','screwSize','footHeight','belt','wallRing','caseType','mountType','bedOn','bedSize','keepout','bedRot','pack','activePlate','order','caseBackMm','caseSupports','caseChannel','capStyle','profile','profileEffect','conicAngle','flangeWidth','pattern','patternDepth','patternScale','outdoor','bodyColor','bodyMode','bodyColor2','bodyLayers','band1','band2','band3','band4','band5','band6','band7','band8','band9','band10','bodyList','pieceColor','backMode','caseTol'];
 function kraxGeoSignature() {
   return GEO_KEYS.map(k => String(P[k])).join('|');
 }
@@ -2401,6 +2539,10 @@ function applyKraxParams(p) {
   if (p.faceC !== undefined) P.faceColor = p.faceC;
   if (p.led !== undefined) P.ledColor = p.led;
   if (p.order !== undefined) P.order = p.order;
+  if (p.planKey !== undefined) P.planKey = String(p.planKey || '');
+  if (p.exportPart !== undefined) P.exportPart = p.exportPart;
+  if (p.printer !== undefined) P.printer = p.printer;
+  if (p.support !== undefined) P.support = p.support;
   if (p.pieceColor !== undefined) P.pieceColor = p.pieceColor;
   if (p.backMode !== undefined) P.backMode = p.backMode;
   if (p.client !== undefined) P.client = p.client;
@@ -2414,7 +2556,8 @@ function applyKraxParams(p) {
     ledSpacing: 'ledSpacing', ledWatt: 'ledWatt', feet: 'feetCount', footH: 'footHeight',
     bedSize: 'bedSize', keepout: 'keepout', profEff: 'profileEffect', conicAng: 'conicAngle', flangeW: 'flangeWidth',
     patDepth: 'patternDepth', patScale: 'patternScale', backMm: 'caseBackMm',
-    supports: 'caseSupports', channel: 'caseChannel', caseTol: 'caseTol'
+    supports: 'caseSupports', channel: 'caseChannel', caseTol: 'caseTol',
+    layerH: 'layerH', overhang: 'overhang'
   };
   Object.keys(numFields).forEach(src => {
     if (p[src] !== undefined) {
@@ -2657,7 +2800,7 @@ function updateLights() {
 }
 
 function fitCamera(force) {
-  let bb = new THREE.Box3().setFromObject(packMode && layoutGrp.children.length ? layoutGrp : parts.body);
+  let bb = new THREE.Box3().setFromObject(packMode && (layoutGrp.children.length || prodGrp.children.length) ? (prodGrp.children.length ? prodGrp : layoutGrp) : parts.body);
   if (bb.isEmpty()) bb = new THREE.Box3().setFromObject(root);
   if (packMode && bedGrp.children.length) bb.union(new THREE.Box3().setFromObject(bedGrp));
   /* ölçü çizgileri açıksa kadraja onları da kat */

@@ -1350,7 +1350,7 @@ body.light .palette button.sel {
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.10</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.11</span>
   </div>
 </header>
 
@@ -2989,8 +2989,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.10';
-const SW_CACHE = 'krax-3d-v115';
+const APP_VERSION = '2.21.11';
+const SW_CACHE = 'krax-3d-v116';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3183,19 +3183,11 @@ function dockPreview(tabId) {
 
 /* Üretim sekmesinde 3B sahneyi yeniler (tabla/yerleşim ayarları değişince) */
 let prodPlate = 0;
+/* Tek hesap: 2B tabla, 3B parça bölme ve STL/3MF aynı kxPiecePlan sonucunu kullanır */
 function prodBedInfo() {
-  const d = getDesign();
-  const customBed = numVal('inpCustomBed', 0);
-  const bedMm = customBed > 0 ? customBed : numVal('inpBedSize', 320);
-  const keepout = numVal('inpKeepout', 10);
-  const chars = d.text.split('');
-  const usable = Math.max(60, bedMm - keepout * 2);
-  const charW = (d.widthCm * 10) / Math.max(1, chars.length);
-  const charH = d.heightCm * 10;
-  const rotateBed = $('inpBedRotate') ? $('inpBedRotate').checked : false;
-  const layout = packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotateBed);
-  const plates = Math.max(1, ...layout.map(o => o.plate + 1));
-  return { layout, plates, bedMm, keepout };
+  const plan = kxPiecePlan();
+  const layout = plan.pieces.map(p => ({ plate: p.plate - 1, x: p.slotX, y: p.slotZ, w: p.w, h: p.h, piece: p }));
+  return { layout, plates: Math.max(1, plan.plates), bedMm: plan.bed, keepout: plan.keepout, plan };
 }
 function renderProdPlateBar() {
   const bar = $('prodPlateBar');
@@ -3721,6 +3713,32 @@ function jumpToStep(btn, id) {
   }
 }
 
+/* Tek parça planı: 3B iframe aynı origin'de sessionStorage'dan okur */
+let _kxPlanSig = '', _kxPlanKey = '';
+function storeKxPlan() {
+  let svg = '';
+  try { svg = sessionStorage.getItem('krax-svg-logo') || ''; } catch (e) {}
+  const d = getDesign();
+  const customBed = numVal('inpCustomBed', 0);
+  const sig = [d.text, d.font, d.widthCm, d.heightCm, d.depthMm, d.jointType, d.caseType, d.caseBackMm, d.caseSupports, d.caseChannelMm, d.toothLength, d.toothCount, d.toothThick, d.wallMm, d.faceMm, customBed, numVal('inpBedSize', 320), numVal('inpKeepout', 10), numVal('inpTolerance', 0.25), svg.length, svg.slice(0, 60)].join('|');
+  if (sig === _kxPlanSig) return _kxPlanKey;
+  try {
+    const plan = kxPiecePlan();
+    const mini = {
+      bed: plan.bed, keepout: plan.keepout, usable: plan.usable, tol: plan.tol, snIx: plan.nx, snIy: plan.ny,
+      nx: plan.nx, ny: plan.ny, isDovetail: plan.isDovetail, jkind: plan.jkind, hasCap: plan.hasCap, plates: plan.plates, depth: plan.d.depthMm,
+      pieces: plan.pieces.map(p => ({ letter: p.letter, x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1, w: p.w, h: p.h, nx: p.nx, ny: p.ny, ix: p.ix, iy: p.iy, plate: p.plate, slotX: p.slotX, slotZ: p.slotZ, ex: p.ex, ey: p.ey, ew: p.ew, eh: p.eh, tenons: p.tenons, sockets: p.sockets }))
+    };
+    const json = JSON.stringify(mini);
+    let h = 0;
+    for (let i = 0; i < json.length; i++) h = (h * 31 + json.charCodeAt(i)) >>> 0;
+    _kxPlanKey = `${plan.plates}|${plan.pieces.length}|${plan.bed}|${plan.tol}|${h.toString(36)}`;
+    try { sessionStorage.setItem('krax-piece-plan', json); } catch (e) {}
+    _kxPlanSig = sig;
+  } catch (e) { _kxPlanKey = 'err'; }
+  return _kxPlanKey;
+}
+
 /* Gerçek 3B sahne: kanal3d.html aynı kutu içinde açılır */
 function glSceneParams() {
   const d = getDesign();
@@ -3779,6 +3797,13 @@ function glSceneParams() {
     bed: appState.flags.table ? '1' : '0',
     bedSize: String(numVal('inpCustomBed', 0) > 0 ? numVal('inpCustomBed', 0) : numVal('inpBedSize', 320)),
     keepout: String(numVal('inpKeepout', 10)),
+    planKey: storeKxPlan(),
+    layerH: String(Math.max(0.08, numVal('inpLayerHeight', 0.2))),
+    layerHeight: String(Math.max(0.08, numVal('inpLayerHeight', 0.2))),
+    exportPart: $('inpExportPart') ? $('inpExportPart').value : 'both',
+    printer: $('inpPrinter') ? $('inpPrinter').value : '',
+    support: $('inpSupport') ? $('inpSupport').value : 'brim',
+    overhang: String(numVal('inpOverhangAngle', 55)),
     bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? '1' : '0',
     pack: ($('inpAutoPack') && $('inpAutoPack').checked) ? '1' : '0',
     plateNo: String(prodPlate),
@@ -5583,19 +5608,10 @@ function drawOrcaBed() {
   ctx.strokeRect(bx + kpPx, by + kpPx, size - kpPx * 2, size - kpPx * 2);
   ctx.setLineDash([]);
 
-  const chars = d.text.split('');
-  const usable = Math.max(60, bedMm - keepout * 2);
-  const charW = (d.widthCm * 10) / Math.max(1, chars.length);
-  const charH = d.heightCm * 10;
-
-  const rotateBed = $('inpBedRotate') ? $('inpBedRotate').checked : false;
-  const key = `${d.text}|${bedMm}|${keepout}|${d.heightCm}|${d.widthCm}|${rotateBed}`;
-  if (!bedLayout || bedLayout.key !== key) {
-    bedLayout = packBedLayout(chars, charW, charH, usable, bedMm, keepout, rotateBed);
-    bedLayout.key = key;
-  }
-
-  const plateCount = Math.max(1, ...bedLayout.map(o => o.plate + 1));
+  /* Tek hesap: plaka yerleşimi kxPiecePlan'dan gelir (3B ve STL/3MF ile aynı) */
+  const plan = kxPiecePlan();
+  const plateCount = Math.max(1, plan.plates);
+  const fullW = d.widthCm * 10, fullH = d.heightCm * 10;
   /* tablalar yan yana çizilir */
   const pgap = 10;
   let ps = size;
@@ -5625,29 +5641,28 @@ function drawOrcaBed() {
     ctx.strokeRect(o0 + kpPx, y0 + kpPx, ps - kpPx * 2, ps - kpPx * 2);
     ctx.setLineDash([]);
 
-    bedLayout.forEach(o => {
-      if (o.plate !== pi) return;
-      const x = o0 + (keepout + o.x) * m2p;
-      const y = y0 + (keepout + o.y) * m2p;
+    plan.pieces.forEach(o => {
+      if (o.plate - 1 !== pi) return;
+      const x = o0 + (keepout + o.slotX) * m2p;
+      const y = y0 + (keepout + o.slotZ) * m2p;
       const w = o.w * m2p, h = o.h * m2p;
       ctx.fillStyle = 'rgba(0, 229, 255, 0.18)';
       ctx.strokeStyle = '#00e5ff';
       ctx.lineWidth = 1.2;
       ctx.fillRect(x, y, w, h);
       ctx.strokeRect(x, y, w, h);
-      /* bölünmüş parçada harfin tamamı kırpılarak çizilir */
+      /* parça kutusu kırpılır, harfin tamamı doğru konumdan çizilir */
       ctx.save();
       ctx.beginPath();
       ctx.rect(x, y, w, h);
       ctx.clip();
-      const lx = x - (o.ix || 0) * w;
-      const ly = y - (o.iy || 0) * h;
-      const lw = (o.nx || 1) * w, lh = (o.ny || 1) * h;
+      const lx = x - o.x0 * m2p;
+      const ly = y - (fullH - o.y1) * m2p;
       ctx.fillStyle = '#eaf2ff';
-      ctx.font = `800 ${Math.max(10, Math.min(lh * 0.72, 40))}px "${d.font}", sans-serif`;
+      ctx.font = `800 ${Math.max(10, Math.min(fullH * m2p * 0.62, 40))}px "${d.font}", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(o.ch, lx + lw * 0.5, ly + lh * 0.5);
+      ctx.fillText(d.text, lx + fullW * m2p * 0.5, ly + fullH * m2p * 0.5);
       ctx.restore();
     });
 
@@ -6726,14 +6741,17 @@ function kxPiecePlan() {
     p.letter = i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(65 + (i % 26)) + (Math.floor(i / 26) + 1);
   });
 
-  const isDovetail = d.jointType !== 'pin';
+  const jkind = d.jointType === 'pin' ? 'pin' : (d.jointType === 'lap' ? 'lap' : 'dovetail');
+  const isDovetail = jkind !== 'pin';
   /* Diş, kesim yüzündeki duvar penceresine oturur; yuva toleranslı açılır */
-  const tipH = isDovetail ? Math.max(6, Math.min(24, d.depthMm * 0.6)) : 2 * KX_JOINT_PIN_R;
+  const tipH = jkind === 'pin' ? 2 * KX_JOINT_PIN_R : jkind === 'lap' ? Math.max(4, Math.min(10, d.depthMm * 0.5)) : Math.max(6, Math.min(24, d.depthMm * 0.6));
   const jointZ = d.depthMm / 2;
-  const w0x = isDovetail ? Math.max(3, cellH * 0.55) : 2 * KX_JOINT_PIN_R;
-  const w1x = isDovetail ? Math.max(5, cellH - tol) : 2 * KX_JOINT_PIN_R;
-  const w0y = isDovetail ? Math.max(3, cellW * 0.55) : 2 * KX_JOINT_PIN_R;
-  const w1y = isDovetail ? Math.max(5, cellW - tol) : 2 * KX_JOINT_PIN_R;
+  const lapWx = Math.max(5, Math.min(12, cellH * 0.6));
+  const lapWy = Math.max(5, Math.min(12, cellW * 0.6));
+  const w0x = jkind === 'pin' ? 2 * KX_JOINT_PIN_R : jkind === 'lap' ? lapWx : Math.max(3, cellH * 0.55);
+  const w1x = jkind === 'pin' ? 2 * KX_JOINT_PIN_R : jkind === 'lap' ? lapWx : Math.max(5, cellH - tol);
+  const w0y = jkind === 'pin' ? 2 * KX_JOINT_PIN_R : jkind === 'lap' ? lapWy : Math.max(3, cellW * 0.55);
+  const w1y = jkind === 'pin' ? 2 * KX_JOINT_PIN_R : jkind === 'lap' ? lapWy : Math.max(5, cellW - tol);
   /* Diş, duvar kalınlığına (hücre boyu) göre ölçülür */
   const lenX = Math.max(3, Math.min(12, cellW * 0.8));
   const lenY = Math.max(3, Math.min(12, cellH * 0.8));
@@ -6744,12 +6762,12 @@ function kxPiecePlan() {
     const col = Math.max(0, colEdges[ix] - 1);
     pieces.filter(p => p.ix === ix - 1).forEach(left => {
       kxColRunCenters(g, col, left.cy0, left.cy1, cellH, g.gH).slice(0, 2).forEach(yc => {
-        left.tenons.push({ axis: 'x', at: bx, sign: 1, yc, zc: jointZ, len: lenX, w0: w0x, w1: w1x, h: tipH, type: isDovetail ? 'dovetail' : 'pin' });
+        left.tenons.push({ axis: 'x', at: bx, sign: 1, yc, zc: jointZ, len: lenX, w0: w0x, w1: w1x, h: tipH, type: jkind });
       });
     });
     pieces.filter(p => p.ix === ix).forEach(right => {
       kxColRunCenters(g, col, right.cy0, right.cy1, cellH, g.gH).slice(0, 2).forEach(yc => {
-        right.sockets.push({ axis: 'x', at: bx, len: lenX, yc, w0: w0x, w1: w1x, h: tipH, zc: jointZ });
+        right.sockets.push({ axis: 'x', at: bx, len: lenX, yc, w0: w0x, w1: w1x, h: tipH, zc: jointZ, type: jkind });
       });
     });
   }
@@ -6760,33 +6778,47 @@ function kxPiecePlan() {
     /* Satır 0 en üsttedir: küçük indeks üst parça (yuva), büyük indeks alt parça (diş) */
     pieces.filter(p => p.iy === iy).forEach(bottom => {
       kxRowRunCenters(g, row, bottom.cx0, bottom.cx1, cellW).slice(0, 2).forEach(xc => {
-        bottom.tenons.push({ axis: 'y', at: by, sign: 1, xc, zc: jointZ, len: lenY, w0: w0y, w1: w1y, h: tipH, type: isDovetail ? 'dovetail' : 'pin' });
+        bottom.tenons.push({ axis: 'y', at: by, sign: 1, xc, zc: jointZ, len: lenY, w0: w0y, w1: w1y, h: tipH, type: jkind });
       });
     });
     pieces.filter(p => p.iy === iy - 1).forEach(top => {
       kxRowRunCenters(g, row, top.cx0, top.cx1, cellW).slice(0, 2).forEach(xc => {
-        top.sockets.push({ axis: 'y', at: by, len: lenY, xc, w0: w0y, w1: w1y, h: tipH, zc: jointZ });
+        top.sockets.push({ axis: 'y', at: by, len: lenY, xc, w0: w0y, w1: w1y, h: tipH, zc: jointZ, type: jkind });
       });
     });
   }
 
-  /* Plakalara raf yerleşimi */
+  /* Plakalara raf yerleşimi: diş taşmaları da ayrılan boşluğa sığar, parçalar tabla üzerinde çakışmaz */
+  pieces.forEach(p => {
+    p.ex = Math.max(0, ...p.tenons.filter(t => t.axis === 'x').map(t => t.at + t.len - p.x1));
+    p.ey = Math.max(0, ...p.tenons.filter(t => t.axis === 'y').map(t => t.at + t.len - p.y1));
+    p.ew = p.w + p.ex;
+    p.eh = p.h + p.ey;
+  });
   const gap = 6;
   let px = 0, pz = 0, rowH = 0, plate = 1;
   pieces.forEach(p => {
-    if (px + p.w > usable + 0.01) { px = 0; pz += rowH + gap; rowH = 0; }
-    if (pz + p.h > usable + 0.01) { plate++; px = 0; pz = 0; rowH = 0; }
+    if (px + p.ew > usable + 0.01) { px = 0; pz += rowH + gap; rowH = 0; }
+    if (pz + p.eh > usable + 0.01) { plate++; px = 0; pz = 0; rowH = 0; }
     p.plate = plate;
     p.slotX = px;
     p.slotZ = pz;
-    px += p.w + gap;
-    rowH = Math.max(rowH, p.h);
+    px += p.ew + gap;
+    rowH = Math.max(rowH, p.eh);
   });
+  for (let pi = 1; pi <= plate; pi++) {
+    const ps = pieces.filter(p => p.plate === pi);
+    if (!ps.length) continue;
+    const mnX = Math.min(...ps.map(p => p.slotX)), mxX = Math.max(...ps.map(p => p.slotX + p.ew));
+    const mnZ = Math.min(...ps.map(p => p.slotZ)), mxZ = Math.max(...ps.map(p => p.slotZ + p.eh));
+    const dxc = (usable - (mxX - mnX)) / 2 - mnX, dzc = (usable - (mxZ - mnZ)) / 2 - mnZ;
+    ps.forEach(p => { p.slotX += dxc; p.slotZ += dzc; });
+  }
 
   return {
     d, g, bed, keepout, usable, tol, nx, ny, pieces,
     plates: pieces.length ? plate : 0,
-    isDovetail, tipH,
+    isDovetail, jkind, tipH,
     hasCap: !((CASE_TYPES[d.caseType] || CASE_TYPES.printedBack).groove)
   };
 }
@@ -6844,7 +6876,7 @@ function kxPlateNote(plan, parts) {
     `Metin: ${plan.d.text}`,
     `Tabla: ${plan.bed} × ${plan.bed} mm, yasak kenar ${plan.keepout} mm, net alan ${plan.usable.toFixed(1)} mm`,
     `Bölme: ${plan.nx} × ${plan.ny} = ${plan.pieces.length} parça, ${plan.plates} plaka`,
-    `Geçme: ${plan.isDovetail ? 'kırlangıç diş + yuva' : '4 mm silindirik pim + yuva'} · tolerans ${plan.tol} mm`,
+    `Geçme: ${plan.jkind === 'pin' ? '4 mm silindirik pim + yuva' : plan.jkind === 'lap' ? 'bindirme dili + kanal' : 'kırlangıç diş + yuva'} · tolerans ${plan.tol} mm`,
     ''
   ];
   for (let i = 1; i <= plan.plates; i++) {
@@ -6903,20 +6935,54 @@ function generateHollowChannelTriangles(opts) {
     return cx >= clip.x0 - 0.001 && cx <= clip.x1 + 0.001 && cy >= clip.y0 - 0.001 && cy <= clip.y1 + 0.001;
   };
   const kept = (x, y) => filled(x, y) && inClip(x, y);
-  /* Yuva: kesim yüzündeki tek hücre, dişin geçebileceği yatay pencereyle bölünür */
+  /* Yuva: kesim yüzünden başlayıp parçanın içine uzanan gerçek kanal (pim: silindir, kırlangıç: genişleyen kanal) */
   const socketSpec = (cx, cy) => {
     if (!clip) return null;
     const sockets = (clip.sockets && clip.sockets.length) ? clip.sockets : (opts.sockets || []);
     if (!sockets.length) return null;
+    const perpCell = cellW < cellH ? cellW : cellH;
     for (const s of sockets) {
       const along = s.axis === 'x' ? cx - s.at : cy - s.at;
-      if (along < -0.02 || along > s.len + 0.02) continue;
+      if (along < -0.001 || along > s.len + tol + 0.001) continue;
       const perp = s.axis === 'x' ? cy : cx;
       const center = s.axis === 'x' ? s.yc : s.xc;
-      const perpCell = s.axis === 'x' ? cellH : cellW;
-      if (Math.abs(perp - center) <= perpCell / 2 + 0.001) return s;
+      const pc = s.axis === 'x' ? cellH : cellW;
+      const u = s.len > 0 ? Math.max(0, Math.min(1, along / s.len)) : 0;
+      const half = (s.w0 + (s.w1 - s.w0) * u) / 2 + tol / 2;
+      if (Math.abs(perp - center) <= half + pc * 0.3 + (perpCell < 0 ? 0 : 0)) return s;
     }
     return null;
+  };
+  /* Hücrenin katı z aralıkları: yuva hücresinde kanal boşluğu çıkarılır */
+  const sockAt = (cx, cy) => socketSpec(cx, cy);
+  const cellSolid = (x, y) => {
+    if (!kept(x, y)) return [];
+    if (isWallHole(x, y)) return [];
+    const top = isLip(x, y) ? lipH : hBody(x, y);
+    if (top <= 0.01) return [];
+    const s = sockAt((x + 0.5) * cellW, (gH - y - 0.5) * cellH);
+    if (s) {
+      const zA = Math.max(0, s.zc - (s.h + tol) / 2);
+      const zB = Math.min(top, s.zc + (s.h + tol) / 2);
+      const out = [];
+      if (zA > 0.05) out.push([0, zA]);
+      if (zB < top - 0.05) out.push([zB, top]);
+      return out;
+    }
+    return [[0, top]];
+  };
+  const subIntervals = (own, nei) => {
+    let segs = own.map(v => v.slice());
+    for (const n of nei) {
+      const next = [];
+      for (const s of segs) {
+        if (n[1] <= s[0] + 1e-6 || n[0] >= s[1] - 1e-6) { next.push(s); continue; }
+        if (n[0] > s[0] + 1e-6) next.push([s[0], n[0]]);
+        if (n[1] < s[1] - 1e-6) next.push([n[1], s[1]]);
+      }
+      segs = next;
+    }
+    return segs.filter(s => s[1] - s[0] > 1e-4);
   };
   const tris = [];
   const addQuad = (p1, p2, p3, p4, n) => {
@@ -6971,23 +7037,23 @@ function generateHollowChannelTriangles(opts) {
       const y0 = (gH - 1 - y) * cellH, y1 = (gH - y) * cellH;
       const sock = (partMode === 'body' || partMode === 'both') ? socketSpec(x0 + cellW / 2, y0 + cellH / 2) : null;
       if (partMode === 'body' || partMode === 'both') {
-        if (sock) {
-          /* Yuva hücresi: diş yüksekliğinde pencere, kesim yüzü açık */
-          const top = isLip(x, y) ? lipH : hBody(x, y);
-          const zA = Math.max(0, sock.zc - (sock.h + tol) / 2);
-          const zB = Math.min(top, sock.zc + (sock.h + tol) / 2);
-          const skip = sock.axis === 'x'
-            ? (Math.abs(sock.at - x0) <= Math.abs(x1 - sock.at) ? 'x0' : 'x1')
-            : (Math.abs(sock.at - y0) <= Math.abs(y1 - sock.at) ? 'y0' : 'y1');
-          if (zA > 0.05) openBox(x0, x1, y0, y1, 0, zA, skip);
-          if (zB < top - 0.05) openBox(x0, x1, y0, y1, zB, top, skip);
-        } else if (!isWallHole(x, y)) {
-          const top = isLip(x, y) ? lipH : hBody(x, y);
-          box(x0, x1, y0, y1, 0, top, top,
-            kept(x - 1, y) ? hBody(x - 1, y) : 0,
-            kept(x + 1, y) ? hBody(x + 1, y) : 0,
-            kept(x, y - 1) ? hBody(x, y - 1) : 0,
-            kept(x, y + 1) ? hBody(x, y + 1) : 0);
+        const own = cellSolid(x, y);
+        if (own.length) {
+          for (const [za, zb] of own) {
+            addQuad([x0, y0, zb], [x1, y0, zb], [x1, y1, zb], [x0, y1, zb], [0, 0, 1]);
+            addQuad([x0, y1, za], [x1, y1, za], [x1, y0, za], [x0, y0, za], [0, 0, -1]);
+          }
+          /* Yan yüz: komşunun katı aralıkları çıkarılır; yuva kanalının duvarı ve ağzı kendiliğinden oluşur */
+          const sideFace = (nx, ny, mkQuad, n) => {
+            const nei = cellSolid(nx, ny);
+            for (const [za, zb] of own) {
+              for (const [sa, sb] of subIntervals([[za, zb]], nei)) mkQuad(sa, sb, n);
+            }
+          };
+          sideFace(x - 1, y, (a, b, n) => addQuad([x0, y1, a], [x0, y0, a], [x0, y0, b], [x0, y1, b], n), [-1, 0, 0]);
+          sideFace(x + 1, y, (a, b, n) => addQuad([x1, y0, a], [x1, y1, a], [x1, y1, b], [x1, y0, b], n), [1, 0, 0]);
+          sideFace(x, y - 1, (a, b, n) => addQuad([x1, y1, a], [x0, y1, a], [x0, y1, b], [x1, y1, b], n), [0, 1, 0]);
+          sideFace(x, y + 1, (a, b, n) => addQuad([x0, y0, a], [x1, y0, a], [x1, y0, b], [x0, y0, b], n), [0, -1, 0]);
         }
       }
       /* Neon kanal tipinde ön pleksi yok: kanal yuvası gövdede basılır */
@@ -7301,8 +7367,11 @@ async function exportRealZip3mf() {
     for (const t of tris) triXml.push(`<triangle v1="${getIdx(t.v[0])}" v2="${getIdx(t.v[1])}" v3="${getIdx(t.v[2])}" />`);
     objects.push(`<object id="${i + 1}" type="model" name="${esc(pt.name)}"><mesh><vertices>${verts.join('')}</vertices><triangles>${triXml.join('')}</triangles></mesh></object>`);
     /* Plaka içinde parçaları X ekseninde yan yana koy */
-    const tx = -plan.bed / 2 + plan.keepout + pt.piece.slotX;
-    items.push(`<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${tx.toFixed(2)} 0 0" />`);
+    const pi = pt.piece.plate - 1;
+    const offX = pi * (plan.bed + 80);
+    const tx = offX - plan.bed / 2 + plan.keepout + pt.piece.slotX;
+    const ty = -plan.bed / 2 + plan.keepout + pt.piece.slotZ;
+    items.push(`<item objectid="${i + 1}" transform="1 0 0 0 1 0 0 0 1 ${tx.toFixed(2)} ${ty.toFixed(2)} 0" />`);
     stlFiles.push({ name: 'STL/' + pt.file, content: kxStlBytes(tris) });
   });
 
