@@ -3050,8 +3050,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.19';
-const SW_CACHE = 'krax-3d-v124';
+const APP_VERSION = '2.21.20';
+const SW_CACHE = 'krax-3d-v125';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3085,6 +3085,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.20 — getDesign ve kanal3d numVal/qNum fallback değerleri yeni varsayılan 0 ile hizalandı.',
   '2.21.19 — Fog (sis) kamera uzaklığına göre zoom sırasında da güncellenir.',
   '2.21.18 — Varsayılan butonlar (plaka, katman, LED) kapalı; filament (3D baskı) kapak stili eklendi; tasarım/üretim varsayılanları güncellendi.',
   '2.21.17 — Özel font 3D görünümü düzeltildi; uzaklaştırınca beyazlaşma/fog azaltıldı; gövde renk sayısı girişi düzeltildi.',
@@ -3315,7 +3316,7 @@ function tableDesignParams() {
     bed: 1,
     pack: ($('inpAutoPack') && $('inpAutoPack').checked) ? 1 : 0,
     bedSize: customBed > 0 ? customBed : numVal('inpBedSize', 320),
-    keepout: numVal('inpKeepout', 10),
+    keepout: numVal('inpKeepout', 0),
     bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? 1 : 0,
     plateNo: prodPlate
   };
@@ -3819,7 +3820,7 @@ function storeKxPlan() {
   try { svg = sessionStorage.getItem('krax-svg-logo') || ''; } catch (e) {}
   const d = getDesign();
   const customBed = numVal('inpCustomBed', 0);
-  const sig = [d.text, d.font, d.widthCm, d.heightCm, d.depthMm, d.jointType, d.caseType, d.caseBackMm, d.caseSupports, d.caseChannelMm, d.toothLength, d.toothCount, d.toothThick, d.wallMm, d.faceMm, customBed, numVal('inpBedSize', 320), numVal('inpKeepout', 10), numVal('inpTolerance', 0.25), svg.length, svg.slice(0, 60)].join('|');
+  const sig = [d.text, d.font, d.widthCm, d.heightCm, d.depthMm, d.jointType, d.caseType, d.caseBackMm, d.caseSupports, d.caseChannelMm, d.toothLength, d.toothCount, d.toothThick, d.wallMm, d.faceMm, customBed, numVal('inpBedSize', 320), numVal('inpKeepout', 0), numVal('inpTolerance', 0), svg.length, svg.slice(0, 60)].join('|');
   if (sig === _kxPlanSig) return _kxPlanKey;
   try {
     const plan = kxPiecePlan();
@@ -3897,14 +3898,14 @@ function glSceneParams() {
     qty: String(d.qty),
     bed: appState.flags.table ? '1' : '0',
     bedSize: String(numVal('inpCustomBed', 0) > 0 ? numVal('inpCustomBed', 0) : numVal('inpBedSize', 320)),
-    keepout: String(numVal('inpKeepout', 10)),
+    keepout: String(numVal('inpKeepout', 0)),
     planKey: storeKxPlan(),
     layerH: String(Math.max(0.08, numVal('inpLayerHeight', 0.2))),
     layerHeight: String(Math.max(0.08, numVal('inpLayerHeight', 0.2))),
     exportPart: $('inpExportPart') ? $('inpExportPart').value : 'both',
     printer: $('inpPrinter') ? $('inpPrinter').value : '',
     support: $('inpSupport') ? $('inpSupport').value : 'brim',
-    overhang: String(numVal('inpOverhangAngle', 55)),
+    overhang: String(numVal('inpOverhangAngle', 0)),
     bedRot: ($('inpBedRotate') && $('inpBedRotate').checked) ? '1' : '0',
     pack: ($('inpAutoPack') && $('inpAutoPack').checked) ? '1' : '0',
     plateNo: String(prodPlate),
@@ -4410,7 +4411,7 @@ function handleFieldCalibClick(ev) {
       ctx.strokeStyle = '#ffaa00'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       const pxDist = Math.hypot(b.x - a.x, b.y - a.y);
-      const refCm = parseFloat(($('inpFieldRefCm') && $('inpFieldRefCm').value) || '100');
+      const refCm = parseFloat(($('inpFieldRefCm') && $('inpFieldRefCm').value) || '0');
       const cmPerPx = refCm / pxDist;
       try { appState.fieldScale = cmPerPx; } catch (e) {}
       const info = $('fieldScaleInfo');
@@ -4495,7 +4496,7 @@ function getDesign() {
     bodyColor: $('inpBodyColor').value,
     bodyMode: $('inpBodyMode') ? $('inpBodyMode').value : 'single',
     bodyColor2: $('inpBodyColor2') ? $('inpBodyColor2').value : '#334155',
-    bodyLayers: clamp(Math.round(numVal('inpBodyLayers', 2)), 1, 10),
+    bodyLayers: clamp(Math.round(numVal('inpBodyLayers', 0)), 1, 10),
     bandColors: Array.from({ length: 10 }, (_, i) => $('inpBand' + (i + 1)) ? $('inpBand' + (i + 1)).value : '#c9a227'),
     letterColors: typeof bodyLetterColors === 'function' ? bodyLetterColors() : [],
     faceColor: $('inpFaceColor').value,
@@ -4509,17 +4510,17 @@ function getDesign() {
     profile: $('inpBodyProfile') ? $('inpBodyProfile').value : 'flat',
     profileEffect: clamp(numVal('rngProfileEffect', 100), 0, 100),
     conicAngle: clamp(numVal('rngConicAngle', 40), 0, 60),
-    flangeWidth: clamp(numVal('inpFlangeWidth', 8), 0, 30),
+    flangeWidth: clamp(numVal('inpFlangeWidth', 0), 0, 30),
     pattern: $('inpPattern') ? $('inpPattern').value : 'none',
-    patternDepth: clamp(numVal('inpPatternDepth', 0.8), 0, 2.5),
-    patternScale: clamp(numVal('inpPatternScale', 14), 4, 60),
+    patternDepth: clamp(numVal('inpPatternDepth', 0), 0, 2.5),
+    patternScale: clamp(numVal('inpPatternScale', 0), 4, 60),
     capMaterial: $('inpCapMaterial') ? $('inpCapMaterial').value : 'pleksi',
-    toothCount: clamp(Math.round(numVal('inpToothCount', 4)), 0, 8),
-    toothLength: clamp(numVal('inpToothLength', 5), 2, 12),
-    toothThick: clamp(numVal('inpToothThick', 2.4), 1, 4),
-    feetCount: clamp(Math.round(numVal('inpFeetCount', 2)), 0, 6),
+    toothCount: clamp(Math.round(numVal('inpToothCount', 0)), 0, 8),
+    toothLength: clamp(numVal('inpToothLength', 0), 2, 12),
+    toothThick: clamp(numVal('inpToothThick', 0), 1, 4),
+    feetCount: clamp(Math.round(numVal('inpFeetCount', 0)), 0, 6),
     screwSize: $('inpScrewSize') ? $('inpScrewSize').value : 'M4',
-    footHeight: clamp(numVal('inpFootHeight', 18), 8, 80),
+    footHeight: clamp(numVal('inpFootHeight', 0), 8, 80),
     belt: $('inpBelt') ? $('inpBelt').checked : true,
     wallRing: $('inpWallRing') ? $('inpWallRing').checked : false,
     jointType: $('inpJointType') ? $('inpJointType').value : 'dovetail',
@@ -4532,12 +4533,12 @@ function getDesign() {
     lining: $('inpLining') ? $('inpLining').checked : false,
     drawBridge: $('inpDrawBridge') ? $('inpDrawBridge').checked : false,
     pieceColor: $('inpPieceColor') ? $('inpPieceColor').value : '#00e5ff',
-    ledSpacing: clamp(numVal('inpLedSpacing', 12), 4, 40),
-    ledWattEach: clamp(numVal('inpLedWatt', 1.2), 0.24, 3),
-    caseBackMm: clamp(numVal('inpCaseBack', 2.0), 0, 8),
+    ledSpacing: clamp(numVal('inpLedSpacing', 0), 4, 40),
+    ledWattEach: clamp(numVal('inpLedWatt', 0), 0.24, 3),
+    caseBackMm: clamp(numVal('inpCaseBack', 0), 0, 8),
     caseSupports: clamp(Math.round(numVal('inpCaseSupport', 0)), 0, 6),
-    caseChannelMm: clamp(numVal('inpCaseChannel', 6), 0, 30),
-    caseTolMm: clamp(numVal('inpCaseTol', 0.25), 0, 1)
+    caseChannelMm: clamp(numVal('inpCaseChannel', 0), 0, 30),
+    caseTolMm: clamp(numVal('inpCaseTol', 0), 0, 1)
   };
 }
 
@@ -5697,7 +5698,7 @@ function drawOrcaBed() {
 
   const customBed = numVal('inpCustomBed', 0);
   const bedMm = customBed > 0 ? customBed : numVal('inpBedSize', 320);
-  const keepout = numVal('inpKeepout', 10);
+  const keepout = numVal('inpKeepout', 0);
   const d = getDesign();
   const size = Math.min(W - 24, H - 20);
   const bx = (W - size) * 0.5, by = (H - size) * 0.5;
@@ -6217,7 +6218,7 @@ function recalcAll() {
   } catch (e) {}
   const customBed = numVal('inpCustomBed', 0);
   const bedMm = customBed > 0 ? customBed : numVal('inpBedSize', 320);
-  const keepout = numVal('inpKeepout', 10);
+  const keepout = numVal('inpKeepout', 0);
   const usable = Math.max(120, bedMm - keepout * 2);
 
   const charCount = Math.max(1, d.text.replace(/\s+/g, '').length);
@@ -6493,7 +6494,7 @@ function recalcAll() {
 
 /* Sarkma / üretim risk haritası (destek açısı, katman, profil) */
 function computeOverhangRisk(d, profF, layerH) {
-  const angle = numVal('inpOverhangAngle', 55);
+  const angle = numVal('inpOverhangAngle', 0);
   const items = [];
   let score = 0;
 
@@ -6788,12 +6789,12 @@ function kxSlug(s) {
 function kxBedSettings() {
   const customBed = numVal('inpCustomBed', 0);
   const bed = customBed > 0 ? customBed : numVal('inpBedSize', 320);
-  const keepout = Math.max(0, Math.min(30, numVal('inpKeepout', 10)));
+  const keepout = Math.max(0, Math.min(30, numVal('inpKeepout', 0)));
   return {
     bed,
     keepout,
     usable: Math.max(40, bed - keepout * 2),
-    tol: Math.max(0.1, numVal('inpTolerance', 0.25))
+    tol: Math.max(0.1, numVal('inpTolerance', 0))
   };
 }
 
@@ -7025,7 +7026,7 @@ function generateHollowChannelTriangles(opts) {
   opts = opts || {};
   const d = getDesign();
   const partMode = opts.partMode || $('inpExportPart').value;
-  const tol = numVal('inpTolerance', 0.25);
+  const tol = numVal('inpTolerance', 0);
   const clip = opts.clip || null;
   const { gW, gH, filled } = rasterizeText(d);
   const isBoundary = (x, y) => kept(x, y) && (!kept(x - 1, y) || !kept(x + 1, y) || !kept(x, y - 1) || !kept(x, y + 1));
