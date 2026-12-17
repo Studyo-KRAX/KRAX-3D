@@ -1350,7 +1350,7 @@ body.light .palette button.sel {
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.12</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.13</span>
   </div>
 </header>
 
@@ -1456,6 +1456,10 @@ body.light .palette button.sel {
             <button type="button" class="tool-btn js-flag active" data-flag="dims" onclick="toggleFlag('dims',this)" title="Ölçü çizgileri" aria-label="Ölçü">
               <svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16"/><path d="M7 9v6M17 9v6"/></svg>
               <span class="tool-lbl">Ölçü</span>
+            </button>
+            <button type="button" class="tool-btn js-flag active" data-flag="plate" onclick="toggleFlag('plate',this)" title="Taban plakası: aç / kapa" aria-label="Plaka">
+              <svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="5" rx="1"/><path d="M7 15V9M17 15V9"/></svg>
+              <span class="tool-lbl">Plaka</span>
             </button>
 
             <span class="tool-sep"></span>
@@ -2989,8 +2993,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.12';
-const SW_CACHE = 'krax-3d-v117';
+const APP_VERSION = '2.21.13';
+const SW_CACHE = 'krax-3d-v118';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -6796,10 +6800,12 @@ function kxPiecePlan() {
     p.eh = p.h + p.ey;
   });
   const gap = 6;
+  /* Sığma kontrolü parça gövdesine göre: diş taşması (ex/ey) boşluk payına taşar.
+     Böylece ilk parça boş plakaya atılmaz, 1. plaka dolu kalır. */
   let px = 0, pz = 0, rowH = 0, plate = 1;
   pieces.forEach(p => {
-    if (px + p.ew > usable + 0.01) { px = 0; pz += rowH + gap; rowH = 0; }
-    if (pz + p.eh > usable + 0.01) { plate++; px = 0; pz = 0; rowH = 0; }
+    if (px > 0 && px + p.w > usable + 0.01) { px = 0; pz += rowH + gap; rowH = 0; }
+    if (pz > 0 && pz + p.h > usable + 0.01) { plate++; px = 0; pz = 0; rowH = 0; }
     p.plate = plate;
     p.slotX = px;
     p.slotZ = pz;
@@ -6811,7 +6817,10 @@ function kxPiecePlan() {
     if (!ps.length) continue;
     const mnX = Math.min(...ps.map(p => p.slotX)), mxX = Math.max(...ps.map(p => p.slotX + p.ew));
     const mnZ = Math.min(...ps.map(p => p.slotZ)), mxZ = Math.max(...ps.map(p => p.slotZ + p.eh));
-    const dxc = (usable - (mxX - mnX)) / 2 - mnX, dzc = (usable - (mxZ - mnZ)) / 2 - mnZ;
+    /* Ortala; taşan dişler plaka kenarından (keepout içinden) dışarı çıkmasın */
+    const dx0 = (usable - (mxX - mnX)) / 2 - mnX, dz0 = (usable - (mxZ - mnZ)) / 2 - mnZ;
+    const dxc = Math.max(-mnX - keepout, Math.min(usable + keepout - mxX, dx0));
+    const dzc = Math.max(-mnZ - keepout, Math.min(usable + keepout - mxZ, dz0));
     ps.forEach(p => { p.slotX += dxc; p.slotZ += dzc; });
   }
 

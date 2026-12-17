@@ -1923,7 +1923,6 @@ function applyLayFlat() {
   _shadowDirty = true;
   if (packMode) {
     root.rotation.x = -Math.PI / 2;
-    controls.maxPolarAngle = Math.PI * 0.49;
     const btnP = document.getElementById('btnLay');
     if (btnP) btnP.classList.remove('on');
     return;
@@ -1931,8 +1930,8 @@ function applyLayFlat() {
   root.rotation.x = viewState.layFlat ? -Math.PI / 2 : 0;
   /* arka kapak Y = 0 tabla yüzeyine tam temas eder, harf dik durmaz */
   root.position.y = 0;
-  /* kamera taban plakasının altına inmez */
-  controls.maxPolarAngle = Math.PI * 0.49;
+  /* 360° serbest görünüm: yatıkta alt dahil tam küre */
+  controls.maxPolarAngle = viewState.layFlat ? Math.PI : Math.PI * 0.53;
   const btn = document.getElementById('btnLay');
   if (btn) btn.classList.toggle('on', viewState.layFlat);
   // kamera açısı/zoom korunur: burada kamera taşınmaz
@@ -2668,7 +2667,21 @@ window.addEventListener('message', e => {
       if (expEl) expEl.value = String(on ? 100 : 0);
       applyExplode();
     }
-    else if (d.cmd === 'orbit') { try { controls.rotateLeft((Number(d.dx)||0)*0.012); controls.rotateUp((Number(d.dy)||0)*0.012); controls.update(); saveCam(); } catch (e) {} }
+    else if (d.cmd === 'orbit') {
+      /* görünüm küpünü sürükleyince 360° dönüş: küresel koordinatla doğrudan döndür */
+      try {
+        const off = camera.position.clone().sub(controls.target);
+        const sph = new THREE.Spherical().setFromVector3(off);
+        sph.theta -= (Number(d.dx) || 0) * 0.012;
+        sph.phi -= (Number(d.dy) || 0) * 0.012;
+        sph.phi = Math.max(0.05, Math.min(Math.PI - 0.05, sph.phi));
+        off.setFromSpherical(sph);
+        camera.position.copy(controls.target).add(off);
+        controls.update();
+        saveCam();
+        requestRender();
+      } catch (e) {}
+    }
     else if (d.cmd === 'layer') {
       const v = Number(d.value);
       viewState.orcaOn = Number.isFinite(v) ? v < 99.5 : false;
