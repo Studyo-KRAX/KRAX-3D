@@ -19,6 +19,10 @@
     { "id": "clip", "name": "Montaj klipsi", "unitPrice": 2.5 },
     { "id": "hanger", "name": "Askı", "unitPrice": 6.0 }
   ],
+  "suppliers": [
+    { "id": "yerel", "name": "Yerel Tedarikçi", "leadDays": 2 },
+    { "id": "ithal", "name": "İthal Tedarikçi", "leadDays": 10 }
+  ],
   "plates": [
     { "id": "akrilik", "name": "Akrilik", "pricePerM2": 900, "cutFee": 30, "factor": 1.22 },
     { "id": "pleksi", "name": "Pleksi", "pricePerM2": 900, "cutFee": 30, "factor": 1.0 },

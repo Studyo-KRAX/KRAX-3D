@@ -1350,7 +1350,7 @@ body.light .palette button.sel {
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.13</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.14</span>
   </div>
 </header>
 
@@ -1466,6 +1466,10 @@ body.light .palette button.sel {
             <button type="button" class="tool-btn js-undo" onclick="undoDesign()" title="Son tasarım değişikliğini geri al" aria-label="Geri Al">
               <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
               <span class="tool-lbl">Geri Al</span>
+            </button>
+            <button type="button" class="tool-btn js-redo" onclick="redoDesign()" title="Geri alınan değişikliği yinele" aria-label="Yinele">
+              <svg viewBox="0 0 24 24"><path d="M15 14 20 9l-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h3"/></svg>
+              <span class="tool-lbl">Yinele</span>
             </button>
             <button type="button" class="tool-btn js-reset" onclick="resetSceneView()" title="Kamera, zoom ve patlatmayı başlangıca döndür" aria-label="Sıfırla">
               <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.4 5.7"/><path d="M4 5v6h6"/></svg>
@@ -2136,6 +2140,7 @@ body.light .palette button.sel {
         <button type="button" class="btn btn-secondary" onclick="exportLaserSvg()">Lazer Kesim .SVG</button>
         <button type="button" class="btn btn-secondary" onclick="exportCncDxf()">CNC Kesim .DXF</button>
         <button type="button" class="btn btn-purple" onclick="exportFullZip()">Tam Export ZIP (Klasörlü)</button>
+        <button type="button" class="btn btn-secondary" onclick="validateMachineCut()">Makine Testi</button>
       </div>
       <div id="exportInfoBox" class="alert-box ok" style="display:none;"></div>
     </div>
@@ -2934,6 +2939,20 @@ body.light .palette button.sel {
       <div id="cacheInfo" style="font-size:10.5px;color:var(--muted);margin-top:4px;"></div>
     </div>
 
+    <!-- KART 7: Tasarım Sürüm Geçmişi -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="step-num">7</span> Tasarım Sürüm Geçmişi</div>
+        <span class="card-hint">Yerel</span>
+      </div>
+      <div class="slider-row" style="gap:8px;">
+        <input type="text" id="inpVersionName" placeholder="Sürüm adı (ör. v1)" style="flex:1;">
+        <button type="button" class="btn btn-primary" onclick="saveDesignVersion()">Kaydet</button>
+      </div>
+      <div id="designVersionList" style="margin-top:8px;"></div>
+      <div class="card-hint" style="margin-top:6px;">Tasarım ayarlarının anlık kopyasını yerel olarak saklar. Geri yüklemek için listeden seçin.</div>
+    </div>
+
   </section>
 
 </main>
@@ -2994,7 +3013,7 @@ body.light .palette button.sel {
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
 const APP_VERSION = '2.21.13';
-const SW_CACHE = 'krax-3d-v118';
+const SW_CACHE = 'krax-3d-v119';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3028,6 +3047,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.14 — Geri Al/Yinele birlikte; tasarım sürüm kaydet/geri yükle; makine testi kontrolü; tedarikçi listesi BOM; otomatik kaydetme ve paylaşım linki korunur.',
   '2.21.06 — Bulut güvenliği tamamlandı: Şemayı Kopyala artık eski açık şemayı değil, güncel güvenlik geçiş SQL metnini kopyalar. Tablo kontrolü, yetkisi kapanmış tablolara "tablo var, oturum gerekli" yanıtı verir. Operatör ad/rol listesi krax_operators görünümünden okunur (görünüm yoksa eski tabloya düşer). Oturum yokken bulut uyarısı görünür; sohbet dosyasındaki bozuk public adres yedeği kaldırıldı.',
   '2.21.05 — Private bucket düzeltmesi: dosya yükleme varsayılan olarak kullanıcı klasörüne gider; imzalı adres üretilemezse bozuk public adres dönmez, boş döner. Sunucu tarafında kök yüklemeye izin veren kural ve PIN içermeyen operatör görünümü (krax_operators) geçiş dosyasına eklendi.',
   '2.21.04 — Kalan anon istekler kapatıldı: kullanıcı listesi okuma/yazma ve kullanıcı silme artık oturum JWT si ile gider (RLS uyumlu). Anon anahtar yazma yapmaz.',
@@ -5976,6 +5996,7 @@ function onExplodeSlider(v) {
 }
 /* Geri Al: tasarım/ölçü alanlarının adım adım geçmişi */
 const _undoStack = [];
+const _redoStack = [];
 let _undoLast = null, _undoTimer = null, _undoLock = false;
 function designSnapshot() {
   const root = $('tab-tasarim');
@@ -6022,6 +6043,7 @@ function undoTrack() {
     if (s === _undoLast) return;
     _undoStack.push(_undoLast);
     if (_undoStack.length > 80) _undoStack.shift();
+    _redoStack.length = 0;
     _undoLast = s;
   }, 300);
 }
@@ -6029,7 +6051,20 @@ function undoDesign() {
   clearTimeout(_undoTimer);
   if (!_undoStack.length) return;
   _undoLock = true;
+  _redoStack.push(_undoLast);
   _undoLast = _undoStack.pop();
+  applyDesignSnapshot(JSON.parse(_undoLast));
+  onBodyModeChanged();
+  syncBodyColorUI();
+  onDesignChanged();
+  _undoLock = false;
+}
+function redoDesign() {
+  clearTimeout(_undoTimer);
+  if (!_redoStack.length) return;
+  _undoLock = true;
+  _undoStack.push(_undoLast);
+  _undoLast = _redoStack.pop();
   applyDesignSnapshot(JSON.parse(_undoLast));
   onBodyModeChanged();
   syncBodyColorUI();
@@ -6045,6 +6080,7 @@ function resetDesignAll() {
   onDesignChanged();
   _undoLock = false;
   _undoStack.length = 0;
+  _redoStack.length = 0;
   _undoLast = JSON.stringify(designSnapshot());
 }
 /* Sıfırla: tasarım/ölçü ayarları, kamera açısı, zoom ve patlatma başlangıca döner */
@@ -7253,6 +7289,21 @@ function downloadBlob(data, filename, mime) {
   const a = document.createElement('a');
   a.href = u; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1500);
+}
+
+function validateMachineCut() {
+  const d = getDesign();
+  const plan = kxPiecePlan();
+  const bed = plan.bed;
+  const msgs = [];
+  const w = d.widthCm * 10, h = d.heightCm * 10;
+  if (w > bed || h > bed) msgs.push('Tasarım ölçüleri tabla boyutunu aşıyor; parça bölme kullanılacak.');
+  if (d.wallMm < 1.2) msgs.push('Duvar kalınlığı 1.2 mm altı; baskıda kırılabilir.');
+  if (d.depthMm < 25) msgs.push('Derinlik 25 mm altı; LED sığmayabilir.');
+  if (plan.pieces.length > 1) msgs.push(plan.pieces.length + ' parça, ' + plan.plates + ' plaka üretilecek.');
+  if (msgs.length === 0) msgs.push('Tasarım tabla ve temel ölçü kontrollerini geçti.');
+  const info = $('exportInfoBox');
+  if (info) { info.style.display = 'block'; info.className = msgs.some(m=>m.includes('aşıyor')||m.includes('alt')) ? 'alert-box err' : 'alert-box ok'; info.innerHTML = msgs.map(m=>esc(m)).join('<br>'); }
 }
 
 async function exportHollowStl() {
@@ -8974,6 +9025,40 @@ function renderJobs() {
   `).join('');
 }
 
+const DESIGN_VERSIONS_KEY = 'KRAX_DESIGN_VERSIONS';
+function loadDesignVersions() { try { return JSON.parse(localStorage.getItem(DESIGN_VERSIONS_KEY) || '[]'); } catch (e) { return []; } }
+function saveDesignVersions(list) { try { localStorage.setItem(DESIGN_VERSIONS_KEY, JSON.stringify(list)); } catch (e) {} }
+function saveDesignVersion() {
+  const name = ($('inpVersionName') ? $('inpVersionName').value : '').trim() || ('Sürüm ' + new Date().toLocaleString('tr-TR'));
+  const list = loadDesignVersions();
+  list.unshift({ id: String(Date.now()), name, date: new Date().toISOString(), snap: designSnapshot() });
+  if (list.length > 20) list.length = 20;
+  saveDesignVersions(list);
+  if ($('inpVersionName')) $('inpVersionName').value = '';
+  renderDesignVersions();
+}
+function restoreDesignVersion(id) {
+  const v = loadDesignVersions().find(x => x.id === id);
+  if (!v) return;
+  _undoLock = true;
+  applyDesignSnapshot(v.snap);
+  onBodyModeChanged();
+  syncBodyColorUI();
+  onDesignChanged();
+  _undoLock = false;
+}
+function deleteDesignVersion(id) {
+  saveDesignVersions(loadDesignVersions().filter(x => x.id !== id));
+  renderDesignVersions();
+}
+function renderDesignVersions() {
+  const box = $('designVersionList');
+  if (!box) return;
+  const list = loadDesignVersions();
+  if (!list.length) { box.innerHTML = '<div class="card-hint">Kayıtlı sürüm yok.</div>'; return; }
+  box.innerHTML = list.map(v => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px;"><span style="flex:1;">${esc(v.name)} <span style="color:var(--muted);font-size:10px;">${new Date(v.date).toLocaleString('tr-TR')}</span></span><span style="display:flex;gap:4px;"><button type="button" class="icon-btn" onclick="restoreDesignVersion('${v.id}')">Geri Yükle</button><button type="button" class="icon-btn" style="color:var(--red);" onclick="deleteDesignVersion('${v.id}')">Sil</button></span></div>`).join('');
+}
+
 function persistState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -10560,6 +10645,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateNestInfo();
   renderJobs();
   renderVersionCard();
+  renderDesignVersions();
   renderPriceReminder();
   if (appState.activeJobId) {
     const aj = appState.jobs.find(j => j.id === appState.activeJobId);

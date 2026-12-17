@@ -176,6 +176,8 @@
     (lib.filaments || []).forEach(f => { html += `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;"><span>${f.name}</span><span>${f.pricePerKg} ₺/kg</span></div>`; });
     html += '<div style="margin-top:8px;font-size:12px;color:#52606D;">Hızlı donanım</div>';
     (lib.fasteners || []).forEach(f => { html += `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;"><span>${f.name}</span><span>${f.unitPrice} ₺/adet</span></div>`; });
+    html += '<div style="margin-top:8px;font-size:12px;color:#52606D;">Tedarikçiler</div>';
+    (lib.suppliers || []).forEach(s => { html += `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;"><span>${s.name}</span><span>${s.leadDays} gün</span></div>`; });
     html += '<button type="button" id="bomCsvBtn" style="margin-top:8px;padding:6px 10px;border:1px solid #E4E7EB;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;">CSV indir</button>';
     panel.innerHTML = html;
     const btn = $('bomCsvBtn');
