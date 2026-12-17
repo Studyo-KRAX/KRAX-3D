@@ -212,6 +212,7 @@
       <option value="screw">Vidalı & Havşalı Kapak</option>
       <option value="rimless">Sıfır Kenar (Trimless)</option>
       <option value="halo">Ters Işık (Arkadan Halo)</option>
+      <option value="filament">Filament (3D Baskı)</option>
     </select>
   </div>
 
@@ -1650,7 +1651,7 @@ function build() {
     }
 
     /* kapak: ön plaka + geçmeli tırnak çerçevesi */
-    const capMat = MAT.cap;
+    const capMat = (P.capStyle === 'filament') ? MAT.body : MAT.cap;
     const capS = (P.profile === 'conicAngle' && P.profileEffect > 0) ? profileScale(1, P.profileEffect) : 1;
     let capShape = scaleShape(it.shape, capS);
     if (outer.length >= 3) {
