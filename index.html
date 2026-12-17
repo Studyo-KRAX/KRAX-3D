@@ -1750,7 +1750,7 @@ body.light .palette button.sel {
           </div>
           <div class="field" id="bodyBandsWrap" style="display:none;margin-top:6px;">
             <label>Yatay Renk Katmanı (1 - 10)</label>
-            <input type="number" id="inpBodyLayers" inputmode="numeric" min="1" max="10" step="1" value="2" oninput="onBandLayersChanged()">
+            <input type="text" inputmode="numeric" id="inpBodyLayers" value="2" oninput="onBandLayersChanged()">
             <div class="grid-2" style="margin-top:6px;">
               <div class="field" id="bandWrap1"><label>1. Katman (Alt)</label><input type="color" id="inpBand1" value="#c9a227" oninput="onDesignChanged()"></div>
               <div class="field" id="bandWrap2"><label>2. Katman</label><input type="color" id="inpBand2" value="#f8fafc" oninput="onDesignChanged()"></div>
@@ -3049,8 +3049,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.16';
-const SW_CACHE = 'krax-3d-v121';
+const APP_VERSION = '2.21.17';
+const SW_CACHE = 'krax-3d-v122';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3084,6 +3084,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.17 — Özel font 3D görünümü düzeltildi; uzaklaştırınca beyazlaşma/fog azaltıldı; gövde renk sayısı girişi düzeltildi.',
   '2.21.16 — Kerning ve taban hizalama (baseline) artık 3D sahnede uygulanır.',
   '2.21.15 — Çarpışma ve min. duvar kalınlığı uyarıları; harf aralığı (kerning) ve taban hizalama araçları; toplu yerleşim optimizasyonu; hazır şablonlar; çevrimdışı çalışma ve güncelleme bildirimi; performans iyileştirmesi.',
   '2.21.14 — Geri Al/Yinele birlikte; tasarım sürüm kaydet/geri yükle; makine testi kontrolü; tedarikçi listesi BOM; otomatik kaydetme ve paylaşım linki korunur.',

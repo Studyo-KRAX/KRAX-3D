@@ -471,17 +471,17 @@ const FONT_URLS = {
 /* opentype -> three.js shape dönüşümü */
 function replayPath(target, cmds) {
   for (const c of cmds) {
-    if (c.type === 'M') target.moveTo(c.x, c.y);
-    else if (c.type === 'L') target.lineTo(c.x, c.y);
-    else if (c.type === 'Q') target.quadraticCurveTo(c.x1, c.y1, c.x, c.y);
-    else if (c.type === 'C') target.bezierCurveTo(c.x1, c.y1, c.x2, c.y2, c.x, c.y);
+    if (c.type === 'M') target.moveTo(c.x, -c.y);
+    else if (c.type === 'L') target.lineTo(c.x, -c.y);
+    else if (c.type === 'Q') target.quadraticCurveTo(c.x1, -c.y1, c.x, -c.y);
+    else if (c.type === 'C') target.bezierCurveTo(c.x1, -c.y1, c.x2, -c.y2, c.x, -c.y);
     else if (c.type === 'Z') target.closePath();
   }
 }
 function contourPoints(cmds) {
   const pts = [];
   for (const c of cmds) {
-    if (c.type === 'M' || c.type === 'L' || c.type === 'Q' || c.type === 'C') pts.push({ x: c.x, y: c.y });
+    if (c.type === 'M' || c.type === 'L' || c.type === 'Q' || c.type === 'C') pts.push({ x: c.x, y: -c.y });
   }
   if (!pts.length) return pts;
   return pts;
@@ -837,7 +837,7 @@ function makeEnvMap() {
 }
 scene.environment = makeEnvMap();
 if ('environmentIntensity' in scene) scene.environmentIntensity = 0.45;
-scene.fog = new THREE.Fog(0x0b0f17, 2400, 7000);
+scene.fog = new THREE.Fog(0x0b0f17, 4000, 20000);
 
 const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
 
@@ -2867,6 +2867,7 @@ function fitCamera(force) {
   }
   camera.near = Math.max(1, dist * 0.01);
   camera.far = Math.max(6000, dist * 40);
+  if (scene.fog) { scene.fog.near = Math.max(1500, dist * 0.4); scene.fog.far = Math.max(20000, dist * 12); }
   camera.updateProjectionMatrix();
   controls.minDistance = Math.max(radius * 0.35, 60);
   controls.maxDistance = Math.max(radius * 6, 1500);
