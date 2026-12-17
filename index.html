@@ -1642,6 +1642,21 @@ body.light .palette button.sel {
           </div>
         </div>
 
+        <div class="card no-print" id="cardBatch">
+          <div class="card-head">
+            <div class="card-title"><span class="step-num">1b</span> Toplu Yerleşim Optimizasyonu</div>
+            <span class="card-hint">Birden çok yazı</span>
+          </div>
+          <div class="field">
+            <label>Çoklu Yazı (her satır bir tabela)</label>
+            <textarea id="inpBatchText" rows="3" style="width:100%;" placeholder="KRAX\nNEON\nOPEN" oninput="onDesignChanged()"></textarea>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button type="button" class="btn btn-secondary" onclick="optimizeBatchLayout()">Toplu Yerleşimi Hesapla</button>
+          </div>
+          <div id="batchLayoutInfo" class="card-hint" style="margin-top:4px;"></div>
+        </div>
+
         <!-- Kasa Mimarisi: 12 endüstriyel kutu harf tipi -->
         <div class="group-title">Boyut & Renk</div>
         <div class="card no-print" id="cardSize">
@@ -1662,6 +1677,28 @@ body.light .palette button.sel {
               <input type="range" id="rngHeight" min="8" max="150" value="30" oninput="syncPair('Height',this.value)">
               <input type="number" id="inpHeight" inputmode="decimal" min="5" max="250" value="30" oninput="syncPair('Height',this.value,true)">
             </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Harf Aralığı / Kerning (mm)</label>
+              <input type="number" id="inpKerning" inputmode="decimal" min="-5" max="30" step="0.5" value="0" oninput="onDesignChanged()">
+            </div>
+            <div class="field">
+              <label>Taban Hizalama (mm)</label>
+              <input type="number" id="inpBaseline" inputmode="decimal" min="-30" max="30" step="0.5" value="0" oninput="onDesignChanged()">
+            </div>
+          </div>
+          <div class="field">
+            <label>Hazır Şablonlar</label>
+            <div class="template-row" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary" onclick="applyTemplate(60,20)">60×20</button>
+              <button type="button" class="btn btn-secondary" onclick="applyTemplate(80,25)">80×25</button>
+              <button type="button" class="btn btn-secondary" onclick="applyTemplate(100,30)">100×30</button>
+              <button type="button" class="btn btn-secondary" onclick="applyTemplate(120,40)">120×40</button>
+              <button type="button" class="btn btn-secondary" onclick="applyTemplate(150,50)">150×50</button>
+              <button type="button" class="btn btn-secondary" onclick="applyTemplate(200,60)">200×60</button>
+            </div>
+            <div class="card-hint" style="margin-top:4px;">Genişlik × yükseklik (cm). Değerler anında uygulanır.</div>
           </div>
           <div class="grid-3">
             <div class="field">
@@ -3012,8 +3049,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.13';
-const SW_CACHE = 'krax-3d-v119';
+const APP_VERSION = '2.21.15';
+const SW_CACHE = 'krax-3d-v120';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3047,6 +3084,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.15 — Çarpışma ve min. duvar kalınlığı uyarıları; harf aralığı (kerning) ve taban hizalama araçları; toplu yerleşim optimizasyonu; hazır şablonlar; çevrimdışı çalışma ve güncelleme bildirimi; performans iyileştirmesi.',
   '2.21.14 — Geri Al/Yinele birlikte; tasarım sürüm kaydet/geri yükle; makine testi kontrolü; tedarikçi listesi BOM; otomatik kaydetme ve paylaşım linki korunur.',
   '2.21.06 — Bulut güvenliği tamamlandı: Şemayı Kopyala artık eski açık şemayı değil, güncel güvenlik geçiş SQL metnini kopyalar. Tablo kontrolü, yetkisi kapanmış tablolara "tablo var, oturum gerekli" yanıtı verir. Operatör ad/rol listesi krax_operators görünümünden okunur (görünüm yoksa eski tabloya düşer). Oturum yokken bulut uyarısı görünür; sohbet dosyasındaki bozuk public adres yedeği kaldırıldı.',
   '2.21.05 — Private bucket düzeltmesi: dosya yükleme varsayılan olarak kullanıcı klasörüne gider; imzalı adres üretilemezse bozuk public adres dönmez, boş döner. Sunucu tarafında kök yüklemeye izin veren kural ve PIN içermeyen operatör görünümü (krax_operators) geçiş dosyasına eklendi.',
@@ -3433,6 +3471,38 @@ function syncPair(key, val, fromInput) {
     $('inp' + key).value = num;
   }
   onDesignChanged();
+}
+
+function optimizeBatchLayout() {
+  const ta = $('inpBatchText');
+  const info = $('batchLayoutInfo');
+  if (!ta) return;
+  const lines = ta.value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { if (info) info.textContent = 'En az bir satır girin.'; return; }
+  const hCm = clamp(numVal('inpHeight', 30), 5, 250);
+  const charW = hCm * 0.6; // tahmini harf genişliği cm
+  const gaps = 2; // cm boşluk
+  let total = 0;
+  const widths = lines.map(t => Math.max(hCm * 0.5, t.length * charW + gaps));
+  widths.forEach(w => { total += w; });
+  total += (lines.length - 1) * gaps;
+  const recommended = Math.ceil(total);
+  if ($('inpWidth')) $('inpWidth').value = recommended;
+  if ($('rngWidth')) $('rngWidth').value = clamp(recommended, Number($('rngWidth').min), Number($('rngWidth').max));
+  onDesignChanged();
+  if (info) info.textContent = `${lines.length} tabela → önerilen toplam genişlik ${recommended} cm (her biri ~${Math.round(charW)} cm harf).`;
+}
+
+function applyTemplate(w, h) {
+  const wIn = $('inpWidth'), hIn = $('inpHeight');
+  const wRng = $('rngWidth'), hRng = $('rngHeight');
+  if (wIn) wIn.value = w;
+  if (hIn) hIn.value = h;
+  if (wRng) wRng.value = clamp(w, Number(wRng.min), Number(wRng.max));
+  if (hRng) hRng.value = clamp(h, Number(hRng.min), Number(hRng.max));
+  onDesignChanged();
+  if (typeof recalcAll === 'function') recalcAll();
+  if (typeof draw3DScene === 'function') draw3DScene();
 }
 
 function applyPreset(preset, btn) {
@@ -4410,6 +4480,8 @@ function getDesign() {
     font: $('inpFont').value,
     widthCm: clamp(numVal('inpWidth', 120), 5, 600),
     heightCm: clamp(numVal('inpHeight', 30), 5, 250),
+    kerningMm: clamp(numVal('inpKerning', 0), -5, 30),
+    baselineMm: clamp(numVal('inpBaseline', 0), -30, 30),
     depthMm: clamp(numVal('inpDepth', 60), 10, 200),
     wallMm: clamp(numVal('inpWall', 2.0), 0.6, 8),
     faceMm: clamp(numVal('inpFace', 1.6), 0.6, 6),
@@ -4551,8 +4623,16 @@ function onDesignChanged() {
   const fil = $('inpFilament').value;
   const warns = [];
   if (d.wallMm < 1.6) warns.push({ cls: 'err', msg: `Işık Sızması Uyarısı: Duvar (${d.wallMm} mm) 1.6 mm altında. Yan duvarlardan LED ışığı sızabilir.` });
+  if (d.wallMm < 1.2) warns.push({ cls: 'err', msg: `Min. Duvar Kalınlığı: ${d.wallMm} mm baskı için çok ince; en az 1.2 mm önerilir.` });
+  if (d.faceMm < 1.0) warns.push({ cls: 'err', msg: `Ön Panel İnce: ${d.faceMm} mm; baskı ve montaj için en az 1.0 mm önerilir.` });
+  if (d.depthMm < 25) warns.push({ cls: '', msg: `Derinlik Düşük: ${d.depthMm} mm; LED ve kablo için en az 25 mm önerilir.` });
   if (fil === 'PLA' && d.heightCm > 45) warns.push({ cls: '', msg: 'Dış Mekan Uyarısı: Büyük ebatlı PLA dış ortam ısısında eğilebilir; ASA veya PETG seçin.' });
   if (d.depthMm < 35 && d.ledType === 'module') warns.push({ cls: '', msg: 'Noktasal Gölge Uyarısı: 35 mm altı derinlikte 3 çipli modül LED iz yapabilir; COB şerit önerilir.' });
+  // Çarpışma / harf aralığı kontrolü
+  const chars = (d.text || '').replace(/\s+/g, '').length || 1;
+  const charWmm = (d.widthCm * 10) / chars;
+  if (charWmm < (d.wallMm * 2 + d.faceMm + 2)) warns.push({ cls: '', msg: `Harf Çarpışması Riski: Harf genişliği ${charWmm.toFixed(1)} mm; duvar+panel için en az ${(d.wallMm * 2 + d.faceMm + 2).toFixed(1)} mm gerekli. Genişliği artırın veya metni kısaltın.` });
+
 
   const wBox = $('designWarnings');
   if (warns.length === 0) {
@@ -10589,7 +10669,46 @@ function syncTopbarHeight() {
 window.addEventListener('resize', () => { syncTopbarHeight(); resizeCadCanvas(); drawOrcaBed(); });
 window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      function showUpdate() {
+        let b = $('swUpdateBanner');
+        if (!b) {
+          b = document.createElement('div');
+          b.id = 'swUpdateBanner';
+          b.style.cssText = 'position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;z-index:9999;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center;';
+          b.innerHTML = '<span>Yeni sürüm hazır.</span><button id="swUpdateBtn" style="background:#00e5ff;color:#000;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:700;">Yenile</button>';
+          document.body.appendChild(b);
+          $('swUpdateBtn').onclick = () => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); window.location.reload(); };
+        }
+        b.style.display = 'flex';
+      }
+      if (reg.waiting) showUpdate();
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate(); });
+      });
+      navigator.serviceWorker.addEventListener('controllerchange', () => { /* noop */ });
+    }).catch(() => {});
+    // Çevrimdışı durum bildirimi
+    function updateOnlineStatus() {
+      let b = $('offlineBanner');
+      if (!navigator.onLine) {
+        if (!b) {
+          b = document.createElement('div');
+          b.id = 'offlineBanner';
+          b.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);background:#b91c1c;color:#fff;padding:6px 12px;border-radius:8px;z-index:9998;font-size:12px;';
+          b.textContent = 'Çevrimdışı — yerel verilerle çalışılıyor.';
+          document.body.appendChild(b);
+        }
+        b.style.display = 'block';
+      } else if (b) {
+        b.style.display = 'none';
+      }
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
   }
   restoreState();
   appState.flags.day = appState.cam.day;
@@ -10659,8 +10778,8 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 </script>
-<script src="js/studio-extras.js"></script>
-<script src="js/slicer.js"></script>
-<script src="js/onboarding.js"></script>
+<script src="js/studio-extras.js" defer></script>
+<script src="js/slicer.js" defer></script>
+<script src="js/onboarding.js" defer></script>
 </body>
 </html>
