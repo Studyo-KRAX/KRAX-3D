@@ -594,6 +594,8 @@ const P = {
   text: (q.get('text') || 'KRAX').toUpperCase().slice(0, 24),
   width: qNum('width', 0),
   height: qNum('height', 250),
+  kerning: qNum('kerning', 0),
+  baseline: qNum('baseline', 0),
   plate: q.get('plate') !== '0',
   dimsOn: q.get('dims') !== '0',
   depth: qNum('depth', 60),
@@ -1048,11 +1050,14 @@ let font = null;
 let sourceIsSvg = false;
 let items = [];
 
-function textItems(text) {
+function textItems(text, kernUnits) {
+  kernUnits = kernUnits || 0;
   const out = [];
   let cursor = 0;
   const isThreeFont = !!(font && font.data);
-  for (const ch of text) {
+  const chars = Array.from(text);
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
     if (ch === ' ') { cursor += 100 * 0.34; continue; }
     let shapes = [];
     try { shapes = font.generateShapes(ch, 100); } catch (e) { shapes = []; }
@@ -1066,6 +1071,7 @@ function textItems(text) {
     } else {
       cursor += font.advanceWidth ? font.advanceWidth(ch, 100) : 100 * 0.5;
     }
+    if (kernUnits && i + 1 < chars.length && chars[i + 1] !== ' ') cursor += kernUnits;
   }
   return out;
 }
@@ -1504,6 +1510,14 @@ function bodyMatFor(i, t) {
 }
 
 function build() {
+  if (!sourceIsSvg) {
+    const _base = textItems(P.text.trim() || 'KRAX', 0);
+    const _b0 = boundsOf(_base);
+    const _hU = Math.max((_b0 ? _b0.maxY - _b0.minY : 100), 1);
+    const _sU = P.height / _hU;
+    const _ku = _sU ? (P.kerning / _sU) : 0;
+    items = _ku ? textItems(P.text.trim() || 'KRAX', _ku) : _base;
+  }
   if (!items.length) return;
   _shadowDirty = true;
   clearParts();
@@ -1517,7 +1531,7 @@ function build() {
   const hUnits = Math.max(box.maxY - box.minY, 1);
   const wUnits = Math.max(box.maxX - box.minX, 1);
   scaleUM = P.height / hUnits;
-  y0Units = box.minY;
+  y0Units = box.minY - (P.baseline / (scaleUM || 1));
   modelH = P.height;
   /* ana ekrandaki G (genişlik) ayarı: harfler toplam genişliğe oturtulur */
   const targetW = P.width > 0 ? P.width : 0;
@@ -2475,7 +2489,7 @@ function capturePng() {
 
 /* ---------- KRAX'tan anlık parametre güncellemesi (iframe yenilemeden) ---------- */
 /* Geometriyi etkileyen alanlar: bunlar değişmedikçe model yeniden kurulmaz (renk/ışık/kesit anında uygulanır) */
-const GEO_KEYS = ['planKey','exportPart','text','width','height','depth','wall','face','tooth','toothCount','toothThick','capMaterial','ledType','cableExit','holes','baseThick','acrylicThick','clearance','lining','drawBridge','ledSpacing','ledWatt','jointType','feetCount','screwSize','footHeight','belt','wallRing','caseType','mountType','bedOn','bedSize','keepout','bedRot','pack','activePlate','order','caseBackMm','caseSupports','caseChannel','capStyle','profile','profileEffect','conicAngle','flangeWidth','pattern','patternDepth','patternScale','outdoor','bodyColor','bodyMode','bodyColor2','bodyLayers','band1','band2','band3','band4','band5','band6','band7','band8','band9','band10','bodyList','pieceColor','backMode','caseTol'];
+const GEO_KEYS = ['planKey','exportPart','text','width','height','depth','wall','face','tooth','toothCount','toothThick','capMaterial','ledType','cableExit','holes','baseThick','acrylicThick','clearance','lining','drawBridge','ledSpacing','ledWatt','jointType','feetCount','screwSize','footHeight','belt','wallRing','caseType','mountType','bedOn','bedSize','keepout','bedRot','pack','activePlate','order','caseBackMm','caseSupports','caseChannel','capStyle','profile','profileEffect','conicAngle','flangeWidth','pattern','patternDepth','patternScale','outdoor','bodyColor','bodyMode','bodyColor2','bodyLayers','band1','band2','band3','band4','band5','band6','band7','band8','band9','band10','bodyList','pieceColor','backMode','caseTol','kerning','baseline'];
 function kraxGeoSignature() {
   return GEO_KEYS.map(k => String(P[k])).join('|');
 }
@@ -2509,6 +2523,8 @@ function applyKraxParams(p) {
   const setBool = (src, dst, v) => { P[dst] = (v === true || v === '1' || v === 1); };
   // düz metin alanları
   if (p.text !== undefined) P.text = String(p.text).toUpperCase().slice(0, 24);
+  if (p.kerning !== undefined) { const v = Number(p.kerning); if (Number.isFinite(v)) P.kerning = v; }
+  if (p.baseline !== undefined) { const v = Number(p.baseline); if (Number.isFinite(v)) P.baseline = v; }
   if (p.capMat !== undefined) P.capMaterial = p.capMat;
   if (p.ledType !== undefined) P.ledType = p.ledType;
   if (p.cableExit !== undefined) P.cableExit = p.cableExit;

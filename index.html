@@ -3049,8 +3049,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.15';
-const SW_CACHE = 'krax-3d-v120';
+const APP_VERSION = '2.21.16';
+const SW_CACHE = 'krax-3d-v121';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3084,6 +3084,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.16 — Kerning ve taban hizalama (baseline) artık 3D sahnede uygulanır.',
   '2.21.15 — Çarpışma ve min. duvar kalınlığı uyarıları; harf aralığı (kerning) ve taban hizalama araçları; toplu yerleşim optimizasyonu; hazır şablonlar; çevrimdışı çalışma ve güncelleme bildirimi; performans iyileştirmesi.',
   '2.21.14 — Geri Al/Yinele birlikte; tasarım sürüm kaydet/geri yükle; makine testi kontrolü; tedarikçi listesi BOM; otomatik kaydetme ve paylaşım linki korunur.',
   '2.21.06 — Bulut güvenliği tamamlandı: Şemayı Kopyala artık eski açık şemayı değil, güncel güvenlik geçiş SQL metnini kopyalar. Tablo kontrolü, yetkisi kapanmış tablolara "tablo var, oturum gerekli" yanıtı verir. Operatör ad/rol listesi krax_operators görünümünden okunur (görünüm yoksa eski tabloya düşer). Oturum yokken bulut uyarısı görünür; sohbet dosyasındaki bozuk public adres yedeği kaldırıldı.',
@@ -3858,6 +3859,8 @@ function glSceneParams() {
     text: d.text,
     width: String(Math.round(d.widthCm * 10)),
     height: String(Math.round(d.heightCm * 10)),
+    kerning: String(d.kerningMm),
+    baseline: String(d.baselineMm),
     depth: String(Math.round(d.depthMm)),
     wall: String(d.wallMm),
     face: String(d.faceMm),
