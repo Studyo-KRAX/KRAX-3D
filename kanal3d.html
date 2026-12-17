@@ -899,7 +899,17 @@ function applyCamParams() {
 /* kamera her değişimde (sürükleme/zoom) kaydedilsin */
 let _saveCamTimer = null;
 /* Her kamera değişimi (sürükleme/zoom tekerleği) tek kare çizim ister */
-controls.addEventListener('change', () => { requestRender(); });
+controls.addEventListener('change', () => {
+  if (scene.fog && camera && controls && controls.target) {
+    const d = camera.position.distanceTo(controls.target);
+    scene.fog.near = Math.max(1500, d * 0.4);
+    scene.fog.far = Math.max(20000, d * 12);
+    camera.near = Math.max(1, d * 0.01);
+    camera.far = Math.max(6000, d * 40);
+    camera.updateProjectionMatrix();
+  }
+  requestRender();
+});
 controls.addEventListener('change', () => {
   if (_saveCamTimer) return;
   _saveCamTimer = setTimeout(() => { _saveCamTimer = null; saveCam(); }, 300);
