@@ -406,6 +406,8 @@ body.light .explode-val { color: #0F172A; }
 .stage-box.gl .stage-layer-pill,
 .stage-box.gl .stage-dims { display: none; }
 .stage-box.gl .stage-exit { z-index: 7; }
+.gl-fail { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 8; padding: 7px 10px; border-radius: 9px; background: rgba(180, 35, 24, 0.92); color: #fff; font-size: 11px; font-weight: 700; line-height: 1.35; }
+.gl-fail[hidden] { display: none !important; }
 .stage-hud-top {
   position: absolute; top: 8px; left: 8px; right: 8px;
   display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
@@ -1348,7 +1350,7 @@ body.light .palette button.sel {
     <span class="kx-op-avatar" aria-hidden="true">AK</span>
     <span class="kx-op-name">Abdullah Taha KARAÇAM</span>
     <span class="kx-op-role">Operatör</span>
-    <span class="kx-ver-badge" id="kxVerBadge">v2.21.09</span>
+    <span class="kx-ver-badge" id="kxVerBadge">v2.21.10</span>
   </div>
 </header>
 
@@ -1374,6 +1376,7 @@ body.light .palette button.sel {
             <div class="preview-tools">
               <label class="icon-btn svg-upload">SVG Yükle<input type="file" accept=".svg,image/svg+xml" class="file-input-hidden" onchange="handleSvgUpload(event)"></label>
               <button type="button" class="collapse-btn" onclick="toggleCardCollapse('previewCard',this)">Daralt</button>
+              <button type="button" class="icon-btn" onclick="toggleGlScene(this)" id="btnGl" title="3B sahne / 2B önizleme arasında geç">3B Sahne</button>
               <button type="button" class="icon-btn" onclick="toggleStageFull(this)" id="btnFull">Tam Ekran</button>
             </div>
           </div>
@@ -1404,6 +1407,7 @@ body.light .palette button.sel {
             <div class="stage-layer-pill" id="layerPill">Katman 300 / 300 · 60.0 mm</div>
             <div class="stage-dims" id="previewDims">G: 120 cm · Y: 30 cm · D: 6 cm</div>
             <button type="button" class="stage-mini-open" onclick="toggleStageFull(this)">Büyüt</button>
+            <div class="gl-fail" id="glFail" hidden></div>
           </div>
 
           <!-- Ön izleme araç çubuğu: tuvalin üstünde değil, altında -->
@@ -1846,6 +1850,7 @@ body.light .palette button.sel {
             <label>Geçme Toleransı (mm)</label>
             <input type="number" id="inpCaseTol" inputmode="decimal" min="0" max="1" step="0.05" value="0.25" oninput="onDesignChanged()">
           </div>
+          <label class="switch-row" style="margin-top:6px;"><span>Harfe delik/kanal ekle</span><input type="checkbox" id="inpHoles" onchange="onDesignChanged()"><i class="switch-ui"></i></label>
           <div id="caseHint" class="alert-box ok" style="margin-top:8px;"></div>
         </div>
 
@@ -2984,8 +2989,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.09';
-const SW_CACHE = 'krax-3d-v114';
+const APP_VERSION = '2.21.10';
+const SW_CACHE = 'krax-3d-v115';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3766,6 +3771,11 @@ function glSceneParams() {
     joint: d.jointType,
     case: d.caseType,
     mount: d.mountType,
+    holes: d.holes ? '1' : '0',
+    pieceColor: d.pieceColor,
+    backMode: d.backMode,
+    caseTol: String(d.caseTolMm),
+    qty: String(d.qty),
     bed: appState.flags.table ? '1' : '0',
     bedSize: String(numVal('inpCustomBed', 0) > 0 ? numVal('inpCustomBed', 0) : numVal('inpBedSize', 320)),
     keepout: String(numVal('inpKeepout', 10)),
@@ -3826,6 +3836,14 @@ function glSceneUrl() {
   return 'kanal3d.html?' + p.toString();
 }
 
+/* Ayar değişince 3B sahneyi YENİDEN YÜKLEMEDEN güncelle: kamera korunur, ekran titremez */
+function sendGlParamsNow() {
+  const box = $('stageBox'), fr = $('glFrame');
+  if (!box || !box.classList.contains('gl') || !fr || !fr.contentWindow) return false;
+  if (!_glReady) { fr.src = glSceneUrl(); return false; }
+  try { fr.contentWindow.postMessage({ type: 'krax-update', params: glSceneParams() }, '*'); return true; } catch (e) { return false; }
+}
+
 /* 3B sahne yüklenince patlatma ve tema durumunu yeniden gönder */
 function pushGlState() {
   const fr = $('glFrame');
@@ -3844,9 +3862,30 @@ function toggleGlScene(btn) {
   const fr = $('glFrame');
   if (!box || !fr) return;
   const on = !box.classList.contains('gl');
-  box.classList.toggle('gl', on);
-  if (on) { _glReady = false; fr.src = glSceneUrl(); }
-  else resizeCadCanvas();
+  const fail = $('glFail');
+  if (fail) fail.hidden = true;
+  if (on) {
+    if (!glSupported()) {
+      if (btn) btn.textContent = '3B Sahne';
+      if (fail) { fail.hidden = false; fail.textContent = 'Bu tarayıcıda 3B (WebGL) açılamıyor, 2B önizleme kullanılıyor.'; }
+      return;
+    }
+    box.classList.add('gl');
+    _glReady = false;
+    fr.src = glSceneUrl();
+    clearTimeout(_glGuard);
+    _glGuard = setTimeout(() => {
+      if (box.classList.contains('gl') && !_glReady) {
+        box.classList.remove('gl');
+        if (btn) btn.textContent = '3B Sahne';
+        resizeCadCanvas();
+        if (fail) { fail.hidden = false; fail.textContent = '3B sahne açılamadı, 2B önizleme kullanılıyor. “3B Sahne” ile tekrar deneyin.'; }
+      }
+    }, 20000);
+  } else {
+    box.classList.remove('gl');
+    resizeCadCanvas();
+  }
   if (btn) btn.textContent = on ? '2B Önizleme' : '3B Sahne';
 }
 
@@ -3863,7 +3902,7 @@ function glSupported() {
 function maybeBoot3d() {
   const box = $('stageBox'), fr = $('glFrame'), btn = $('btnGl');
   if (!box || !fr) return;
-  if (!glSupported()) { box.classList.remove('gl'); if (btn) btn.textContent = '3B Sahne'; return; }
+  if (!glSupported()) { box.classList.remove('gl'); if (btn) btn.textContent = '3B Sahne'; const fe = $('glFail'); if (fe) { fe.hidden = false; fe.textContent = 'Bu tarayıcıda 3B (WebGL) açılamıyor, 2B önizleme kullanılıyor.'; } return; }
   box.classList.add('gl');
   _glReady = false;
   fr.src = glSceneUrl();
@@ -3876,7 +3915,7 @@ function maybeBoot3d() {
       if (btn) btn.textContent = '3B Sahne';
       resizeCadCanvas();
       const e = $('glFail');
-      if (e) { e.style.display = 'block'; e.textContent = '3B sahne açılamadı, 2B önizleme kullanılıyor.'; }
+      if (e) { e.hidden = false; e.textContent = '3B sahne açılamadı, 2B önizleme kullanılıyor. “3B Sahne” ile tekrar deneyin.'; }
     }
   }, 20000);
 }
@@ -3907,6 +3946,7 @@ function requestGlShot() {
 $('glFrame').addEventListener('load', () => {
   _glReady = true;
   clearTimeout(_glGuard);
+  const fail = $('glFail'); if (fail) fail.hidden = true;
   setTimeout(requestGlShot, 700);
 });
 
@@ -4357,6 +4397,7 @@ function getDesign() {
     jointType: $('inpJointType') ? $('inpJointType').value : 'dovetail',
     printOrder: $('inpPrintOrder') ? $('inpPrintOrder').value : 'layer',
     backMode: $('inpBackMode') ? $('inpBackMode').value : 'together',
+    holes: $('inpHoles') ? $('inpHoles').checked : false,
     baseThickMm: clamp(numVal('inpBaseThick', 2.0), 0.6, 8),
     acrylicThickMm: clamp(numVal('inpAcrylicThick', 3.0), 1, 8),
     clearanceMm: clamp(numVal('inpClearance', 0.10), 0, 1),
@@ -4489,14 +4530,12 @@ let _glReloadTimer = null;
 function scheduleGlReload() {
   if (!$('stageBox') || !$('stageBox').classList.contains('gl')) return;
   clearTimeout(_glReloadTimer);
-  _glReloadTimer = setTimeout(() => {
+      _glReloadTimer = setTimeout(() => {
     const fr = $('glFrame');
     if (!fr) return;
-    if (_glReady && fr.contentWindow) {
-      try { fr.contentWindow.postMessage({ type: 'krax-update', params: glSceneParams() }, '*'); return; } catch (e) {}
-    }
-    fr.src = glSceneUrl();
-  }, 220);
+    if (sendGlParamsNow()) return;
+    if (_glReady) fr.src = glSceneUrl();
+  }, 160);
 }
 
 /* --- DİLİMLEYİCİ ÖN İZLEME (Orca / Cura / Bambu mantığı) --- */
@@ -4649,6 +4688,7 @@ function homeView() {
   $('stageBox').classList.toggle('day-mode', false);
   syncFlagUI('day');
   setCamView('iso');
+  sendGlParamsNow();
 }
 
 /* On/off anahtarları: tuvaldeki düğmeler ve karttaki switch'ler aynı durumu paylaşır */
@@ -4681,8 +4721,9 @@ function setFlag(key, on) {
   appState.flags[key] = val;
   syncFlagUI(key);
   draw3DScene();
-  /* 3B sahne açıksa ilgili ayarlar oraya da işlenir */
-  const glKeys = ['cap','led','shadow','grid','section','spin','day'];
+  /* 3B sahne açıksa ayarlar anında gönderilir (sahne yeniden yüklenmez) */
+  const glKeys = ['cap','led','shadow','grid','section','spin','day','dims','orca','plate'];
+  if (key === 'orca' && val) { /* katman açılınca dilim oranı korunur */ }
   if (key === 'explode') {
     if (val) { if (!(appState.explodeMm > 0)) appState.explodeMm = explodeDefaultMm(); }
     else appState.explodeMm = 0;
@@ -4692,7 +4733,7 @@ function setFlag(key, on) {
       if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'krax-cmd', cmd: 'explode-mm', value: val ? appState.explodeMm : 0 }, '*');
     }
   }
-  if (glKeys.includes(key) && $('stageBox').classList.contains('gl')) $('glFrame').src = glSceneUrl();
+  if (glKeys.includes(key) && $('stageBox').classList.contains('gl')) sendGlParamsNow();
 }
 
 /* Ön kapak üç durum: Açık → Yarı saydam X-Ray → Kapalı */
@@ -4995,6 +5036,8 @@ function draw3DScene() {
   const box = $('stageBox');
   if (!box) return;
   updatePreviewMeta();
+  /* 3B sahne açıkken 2B tuvali boşuna çizilmez (performans) */
+  if (box.classList.contains('gl')) return;
   const W = box.clientWidth || 320, H = box.clientHeight || 240;
   cadCtx.clearRect(0, 0, W, H);
 

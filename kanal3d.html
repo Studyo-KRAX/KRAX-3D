@@ -101,7 +101,7 @@
     position:fixed;inset:0;z-index:20;display:grid;place-items:center;
     background:rgba(8,12,18,.9);font-size:13px;color:var(--dim);transition:opacity .3s
   }
-  #loading.done{opacity:0;pointer-events:none}
+  #loading.done{opacity:0;pointer-events:none;visibility:hidden}
   #err{position:fixed;bottom:18px;left:14px;z-index:21;color:#ff8080;font-size:12px;max-width:70%}
   /* görünüm küpü */
   #vcwrap{position:fixed;right:14px;top:14px;z-index:9;width:74px;height:74px;perspective:420px;
@@ -606,6 +606,9 @@ const P = {
   ledType: q.get('ledType') || 'module',
   cableExit: q.get('cableExit') || 'bottom',
   holes: q.get('holes') === '1',
+  pieceColor: q.get('pieceColor') || '#00e5ff',
+  backMode: q.get('backMode') || 'together',
+  caseTol: qNum('caseTol', 0.25),
   baseThick: qNum('baseThick', 2.0),
   acrylicThick: qNum('acrylicThick', 3.0),
   clearance: qNum('clearance', 0.1),
@@ -785,15 +788,27 @@ function makePatternTexture(pattern, scaleMm) {
 }
 
 /* ---------- sahne ---------- */
+/* Düşük güçlü cihazlar (telefon / az çekirdek): daha az piksel, kenar yumuşatma yok, hızlı gölge */
+const LOW_POWER = (() => {
+  try {
+    const cores = navigator.hardwareConcurrency || 8;
+    const mem = navigator.deviceMemory || 8;
+    return innerWidth <= 820 || cores <= 4 || mem <= 4;
+  } catch (e) { return false; }
+})();
 /* GPU: tampon kopyalanmaz (ReadPixels kilidi yok); PNG anında tek kare render edilir */
-const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: !LOW_POWER, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW_POWER ? 1.5 : 2));
 renderer.localClippingEnabled = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LOW_POWER ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+/* Gölge haritası sadece geometri/ışık değişince yeniden çizilir */
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+let _shadowDirty = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0f17);
@@ -887,7 +902,7 @@ scene.add(hemi);
 
 const key = new THREE.DirectionalLight(0xffffff, 2.4);
 key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
+key.shadow.mapSize.set(LOW_POWER ? 1024 : 2048, LOW_POWER ? 1024 : 2048);
 key.shadow.bias = -0.0006;
 scene.add(key);
 
@@ -1318,7 +1333,7 @@ function renderExtras(modelW, modelH, depthMm, baseT, bodyH, wallU, items, box) 
 
   /* drawBridge: köprü destekleri */
   if (P.drawBridge) {
-    const brMat = new THREE.MeshStandardMaterial({ color: 0xff9100, metalness: 0.3, roughness: 0.6 });
+    const brMat = new THREE.MeshStandardMaterial({ color: P.pieceColor || 0xff9100, metalness: 0.3, roughness: 0.6 });
     for (let i = 0; i < 3; i++) {
       const bx = (i - 1) * (w * 0.25);
       const br = new THREE.Mesh(new THREE.BoxGeometry(4, 2, bodyH * 0.5), brMat);
@@ -1484,6 +1499,7 @@ function bodyMatFor(i, t) {
 
 function build() {
   if (!items.length) return;
+  _shadowDirty = true;
   clearParts();
   MAT.body.color.set(P.bodyColor);
   applyCapMaterial();
@@ -1534,9 +1550,9 @@ function build() {
         pts.forEach(p=>{minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);});
         const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
         const r=Math.max(2, Math.min(maxX-minX, maxY-minY)*0.12);
-        const pts=[];
-        for (let i=0;i<=32;i++){const a=(i/32)*Math.PI*2;pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-        const hole=new THREE.Path(pts);
+        const hpts=[];
+        for (let i=0;i<=32;i++){const a=(i/32)*Math.PI*2;hpts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
+        const hole=new THREE.Path(hpts);
         it.shape.holes.push(hole);
       }
     } else {
@@ -1825,6 +1841,7 @@ function countTris() {
 /* ---------- patlatma + parça görünürlüğü ---------- */
 function applyExplode() {
   requestRender();
+  _shadowDirty = true;
   const maxSpread = Math.max(24, P.depth * 0.85);
   const spread = P.explode > 0.5 ? (viewState.explodeMm > 0 ? viewState.explodeMm : maxSpread) : 0;
   basePivot.position.z = -spread;
@@ -1849,6 +1866,7 @@ function applyExplode() {
 
 function applyVisibility() {
   requestRender();
+  _shadowDirty = true;
   parts.base.visible = P.show.base;
   parts.body.visible = P.show.body;
   parts.cap.visible = P.show.cap;
@@ -1872,6 +1890,7 @@ function applyVisibility() {
 
 function applyLayFlat() {
   requestRender();
+  _shadowDirty = true;
   if (packMode) {
     root.rotation.x = -Math.PI / 2;
     const btnP = document.getElementById('btnLay');
@@ -2292,6 +2311,8 @@ function renderData() {
     ['Desen', P.pattern + ' · ' + P.patternDepth + ' mm'],
     ['Gövde rengi', P.bodyColor], ['Yüz rengi', P.faceColor], ['LED rengi', P.ledColor],
     ['Katman', Math.round(P.depth / 0.2) + ' adet (0.2 mm)'],
+    ['Adet', String(P.qty || 1)], ['Arka kapak', P.backMode === 'separate' ? 'Ayrı' : 'Birlikte'],
+    ['Harfe delik/kanal', P.holes ? 'Açık' : 'Kapalı'],
     ['Hacim (kutu)', ((modelW * modelH * P.depth) / 1000).toFixed(0) + ' cm³'],
     ['Üçgen', countTris().toLocaleString('tr-TR')]
   ];
@@ -2312,6 +2333,36 @@ function capturePng() {
 }
 
 /* ---------- KRAX'tan anlık parametre güncellemesi (iframe yenilemeden) ---------- */
+/* Geometriyi etkileyen alanlar: bunlar değişmedikçe model yeniden kurulmaz (renk/ışık/kesit anında uygulanır) */
+const GEO_KEYS = ['text','width','height','depth','wall','face','tooth','toothCount','toothThick','capMaterial','ledType','cableExit','holes','baseThick','acrylicThick','clearance','lining','drawBridge','ledSpacing','ledWatt','jointType','feetCount','screwSize','footHeight','belt','wallRing','caseType','mountType','bedOn','bedSize','keepout','bedRot','pack','activePlate','order','caseBackMm','caseSupports','caseChannel','capStyle','profile','profileEffect','conicAngle','flangeWidth','pattern','patternDepth','patternScale','outdoor','bodyColor','bodyMode','bodyColor2','bodyLayers','band1','band2','band3','band4','band5','band6','band7','band8','band9','band10','bodyList','pieceColor','backMode','caseTol'];
+function kraxGeoSignature() {
+  return GEO_KEYS.map(k => String(P[k])).join('|');
+}
+function applyKraxViewOnly() {
+  try {
+    MAT.body.color.set(P.bodyColor);
+    MAT.cap.color.set(P.faceColor);
+    MAT.neon.color.set(P.ledColor); MAT.neon.emissive.set(P.ledColor);
+    MAT.glow.color.set(P.ledColor);
+    LED_MAT.color.set(P.ledColor); LED_MAT.emissive.set(P.ledColor);
+    applyCapMaterial();
+  } catch (e) {}
+  applyVisibility();
+  applyExplode();
+  applyCoverOpen();
+  applyLayFlat();
+  applyClipping();
+  applyGrid();
+  applyShadow();
+  applySpin();
+  applyDay();
+  updateLights();
+  buildStage();
+  updateLayerLabel();
+  renderData();
+  _shadowDirty = true;
+  requestRender();
+}
 function applyKraxParams(p) {
   if (!p || typeof p !== 'object') return;
   const setBool = (src, dst, v) => { P[dst] = (v === true || v === '1' || v === 1); };
@@ -2350,6 +2401,8 @@ function applyKraxParams(p) {
   if (p.faceC !== undefined) P.faceColor = p.faceC;
   if (p.led !== undefined) P.ledColor = p.led;
   if (p.order !== undefined) P.order = p.order;
+  if (p.pieceColor !== undefined) P.pieceColor = p.pieceColor;
+  if (p.backMode !== undefined) P.backMode = p.backMode;
   if (p.client !== undefined) P.client = p.client;
   if (p.price !== undefined) P.price = p.price;
   if (p.qty !== undefined) P.qty = p.qty;
@@ -2361,7 +2414,7 @@ function applyKraxParams(p) {
     ledSpacing: 'ledSpacing', ledWatt: 'ledWatt', feet: 'feetCount', footH: 'footHeight',
     bedSize: 'bedSize', keepout: 'keepout', profEff: 'profileEffect', conicAng: 'conicAngle', flangeW: 'flangeWidth',
     patDepth: 'patternDepth', patScale: 'patternScale', backMm: 'caseBackMm',
-    supports: 'caseSupports', channel: 'caseChannel'
+    supports: 'caseSupports', channel: 'caseChannel', caseTol: 'caseTol'
   };
   Object.keys(numFields).forEach(src => {
     if (p[src] !== undefined) {
@@ -2412,7 +2465,11 @@ function applyKraxParams(p) {
   const newText = (P.text || 'KRAX').trim() || 'KRAX';
   const fontChanged = (p.font !== undefined) && (p.font !== window._kraxLastFont);
   if (fontChanged) window._kraxLastFont = p.font;
+  const geoSig = kraxGeoSignature();
+  const geoChanged = geoSig !== window._kraxGeoKey;
+  if (!fontChanged && !geoChanged) { applyKraxViewOnly(); return; }
   const doBuild = () => {
+    window._kraxGeoKey = geoSig;
     let svgRaw = null;
     try { svgRaw = sessionStorage.getItem('krax-svg-logo'); } catch (e) { svgRaw = null; }
     if (svgRaw) {
@@ -2529,12 +2586,6 @@ window.addEventListener('message', e => {
       renderData();
       const p = document.getElementById('dataPanel');
       if (p) p.classList.toggle('open');
-    } else if (d.cmd === 'layer') {
-      const v = Number(d.value);
-      viewState.layer = Number.isFinite(v) ? Math.max(0.01, Math.min(1, v)) : 1;
-      const el = document.getElementById('lyr');
-      if (el) el.value = String(Math.round(viewState.layer * 100));
-      applyClipping();
     }
   }
 });
@@ -2554,6 +2605,7 @@ function applySpin() {
 }
 function applyDay() {
   requestRender();
+  _shadowDirty = true;
   /* Gündüz: #F8FAFC ferah stüdyo · Gece: koyu sahne + parlak LED */
   const light = !!viewState.dayOn;
   if (light) {
@@ -3153,10 +3205,12 @@ let _needsRender = true;
 function requestRender() { _needsRender = true; }
 function loop() {
   requestAnimationFrame(loop);
+  if (document.hidden) return;
   const moved = controls.update();
   if (viewState.spinOn) _needsRender = true;
   if (!moved && !_needsRender) return;
   _needsRender = false;
+  if (_shadowDirty) { renderer.shadowMap.needsUpdate = true; _shadowDirty = false; }
   renderer.render(scene, camera);
   updateCubeTilt();
 }
