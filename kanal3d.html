@@ -902,8 +902,8 @@ let _saveCamTimer = null;
 controls.addEventListener('change', () => {
   if (scene.fog && camera && controls && controls.target) {
     const d = camera.position.distanceTo(controls.target);
-    scene.fog.near = Math.max(1500, d * 0.4);
-    scene.fog.far = Math.max(20000, d * 12);
+    scene.fog.near = Math.max(4000, d * 0.4);
+    scene.fog.far = Math.max(12000, d * 8);
     camera.near = Math.max(1, d * 0.01);
     camera.far = Math.max(6000, d * 40);
     camera.updateProjectionMatrix();
@@ -2797,7 +2797,7 @@ function applyDay() {
   const light = !!viewState.dayOn;
   if (light) {
     scene.background = new THREE.Color(0xf8fafc);
-    if (scene.fog) scene.fog.color.set(0xf8fafc);
+    if (scene.fog) scene.fog.color.set(0xe2e8f0);
     if (hemi) hemi.intensity = 0.6;
   } else {
     scene.background = new THREE.Color(0x070b12);
@@ -2878,7 +2878,7 @@ function fitCamera(force) {
   }
   camera.near = Math.max(1, dist * 0.01);
   camera.far = Math.max(6000, dist * 40);
-  if (scene.fog) { scene.fog.near = Math.max(1500, dist * 0.4); scene.fog.far = Math.max(20000, dist * 12); }
+  if (scene.fog) { scene.fog.near = Math.max(4000, dist * 0.4); scene.fog.far = Math.max(12000, dist * 8); }
   camera.updateProjectionMatrix();
   controls.minDistance = Math.max(radius * 0.35, 60);
   controls.maxDistance = Math.max(radius * 6, 1500);

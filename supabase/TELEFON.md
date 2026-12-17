@@ -6,7 +6,7 @@ Toplam süre: yaklaşık 15 dakika.
 ## Önce oku: sıra önemli
 
 1. **Site güncel olmalı.** Migration, uygulamanın **v108 veya üstü** sürümüyle çalışır.
-   Canlı site artık **v2.21.20 (v125)**. Kontrol: siteyi aç, Ayarlar → sürüm yazısı.
+   Canlı site artık **v2.21.21 (v126)**. Kontrol: siteyi aç, Ayarlar → sürüm yazısı.
 2. **SQL sonra.** Migration'ı site eski sürümdeyken çalıştırırsan sohbet, ayar ve
    dosya senkronu herkes için durur.
 3. **Bugünkü açık:** anon anahtarla `user_profiles` tablosu okunabiliyor.
