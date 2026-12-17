@@ -542,6 +542,8 @@ function opentypeToShapes(otFont, text, size) {
         if (h.pts.length && pointInPoly(h.pts[0], o.pts)) {
           const hp = new THREE.Path();
           replayPath(hp, h.cmds);
+          hp.autoClose = true;
+          try { hp.closePath(); } catch (e) {}
           s.holes.push(hp);
         }
       }
@@ -745,8 +747,14 @@ function scaleShape(shape, s) {
   if (!shape || Math.abs(s - 1) < 0.001) return shape;
   const outer = clean(shape.getPoints(24));
   const ns = new THREE.Shape(scalePoints(outer, s));
+  ns.autoClose = true;
   for (const h of (shape.holes || [])) {
-    try { ns.holes.push(new THREE.Path(scalePoints(clean(h.getPoints(24)), s))); } catch (e) {}
+    try {
+      const hp = new THREE.Path(scalePoints(clean(h.getPoints(24)), s));
+      hp.autoClose = true;
+      try { hp.closePath(); } catch (e) {}
+      ns.holes.push(hp);
+    } catch (e) {}
   }
   return ns;
 }
@@ -1052,7 +1060,11 @@ function ringShape(outerPts, innerPts) {
   if (!ao || !ai || ao * ai <= 0) return null;
   if (Math.abs(ai) >= Math.abs(ao)) return null;
   const shape = new THREE.Shape(outerPts.map(p => p.clone()));
-  shape.holes.push(new THREE.Path(innerPts.map(p => p.clone()).reverse()));
+  shape.autoClose = true;
+  const hp = new THREE.Path(innerPts.map(p => p.clone()).reverse());
+  hp.autoClose = true;
+  try { hp.closePath(); } catch (e) {}
+  shape.holes.push(hp);
   return shape;
 }
 
@@ -1091,7 +1103,13 @@ function textItems(text, kernUnits) {
 function flipShapeY(shape) {
   const toPts = path => path.getPoints(24).map(p => new THREE.Vector2(p.x, -p.y));
   const s = new THREE.Shape(toPts(shape));
-  for (const h of shape.holes) s.holes.push(new THREE.Path(toPts(h)));
+  s.autoClose = true;
+  for (const h of shape.holes) {
+    const hp = new THREE.Path(toPts(h));
+    hp.autoClose = true;
+    try { hp.closePath(); } catch (e) {}
+    s.holes.push(hp);
+  }
   return s;
 }
 
@@ -1470,15 +1488,22 @@ function fixHoleWinding(shape, outerPts) {
   for (let i = 0; i < shape.holes.length; i++) {
     const h = shape.holes[i];
     try {
-      const pts = (h.getPoints) ? h.getPoints(32) : null;
+      if (h) { h.autoClose = true; }
+      const pts = (h && h.getPoints) ? h.getPoints(32) : null;
       if (!pts || pts.length < 3) continue;
       const ha = signedAreaPts2(pts);
       if (oa !== null && oa * ha > 0) {
         const rev = pts.slice().reverse();
-        shape.holes[i] = new THREE.Path(rev);
+        const np = new THREE.Path(rev);
+        np.autoClose = true;
+        try { np.closePath(); } catch (e) {}
+        shape.holes[i] = np;
+      } else {
+        try { if (shape.holes[i]) shape.holes[i].autoClose = true; } catch (e) {}
       }
     } catch (e) {}
   }
+  try { if (shape) shape.autoClose = true; } catch (e) {}
   return shape;
 }
 
@@ -1592,6 +1617,8 @@ function build() {
         const hpts=[];
         for (let i=0;i<=32;i++){const a=(i/32)*Math.PI*2;hpts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
         const hole=new THREE.Path(hpts);
+        hole.autoClose = true;
+        try { hole.closePath(); } catch (e) {}
         it.shape.holes.push(hole);
       }
     } else {
@@ -1612,7 +1639,7 @@ function build() {
           const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
           const r=1.5/Math.max(0.1,scaleUM);
           const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-          try { sh.holes.push(new THREE.Path(pts)); } catch(e){}
+          try { const _hp = new THREE.Path(pts); _hp.autoClose = true; try { _hp.closePath(); } catch (e) {} sh.holes.push(_hp); } catch(e){}
         }
         fixHoleWinding(sh, outer);
         solid(sh, it.dx, baseT, 0, MAT.base, parts.base);
@@ -1623,7 +1650,7 @@ function build() {
           const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
           const r=1.5/Math.max(0.1,scaleUM);
           const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-          try { it.shape.holes.push(new THREE.Path(pts)); } catch(e){}
+          try { const _hp = new THREE.Path(pts); _hp.autoClose = true; try { _hp.closePath(); } catch (e) {} it.shape.holes.push(_hp); } catch(e){}
         }
         fixHoleWinding(it.shape, outer);
         solid(it.shape, it.dx, baseT, 0, MAT.base, parts.base);
@@ -1677,7 +1704,7 @@ function build() {
         const cx=(minX+maxX)/2, cy=minY + 3/Math.max(0.1,scaleUM);
         const r=1.5/Math.max(0.1,scaleUM);
         const pts=[]; for(let i=0;i<=16;i++){const a=(i/16)*Math.PI*2; pts.push(new THREE.Vector2(cx+r*Math.cos(a), cy+r*Math.sin(a)));}
-        try { capShape.holes.push(new THREE.Path(pts)); } catch(e){}
+        try { const _hp = new THREE.Path(pts); _hp.autoClose = true; try { _hp.closePath(); } catch (e) {} capShape.holes.push(_hp); } catch(e){}
       }
       // gizli ısı tahliye kanalları (üstte 3 slot)
       {
