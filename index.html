@@ -3050,8 +3050,8 @@ body.light .palette button.sel {
    P2: Supabase birleştirme, debounce, font sayısı, yakınlaştırma, açık tema
    P3: fiyat hatırlatıcı, toptan kademeler, gerçek gram/süre
 ============================================================================ */
-const APP_VERSION = '2.21.22';
-const SW_CACHE = 'krax-3d-v127';
+const APP_VERSION = '2.21.23';
+const SW_CACHE = 'krax-3d-v128';
 const STORAGE_KEY = 'KRAX_3D_STUDIO_V6';
 const SECRET_KEY = 'KRAX_3D_SECRETS_V6';
 
@@ -3085,6 +3085,7 @@ const FILAMENT_DEFAULTS = JSON.parse(JSON.stringify(FILAMENTS));
 const FIL_KEY = 'krax-filprices-v1';
 
 const CHANGELOG = [
+  '2.21.23 — fixHoleWinding içindeki tüm dallara ve tüm delik yollarına closePath() eklendi.',
   '2.21.20 — getDesign ve kanal3d numVal/qNum fallback değerleri yeni varsayılan 0 ile hizalandı.',
   '2.21.22 — 3D harf delikleri (A,B,D,O,Ö,P,R,S) dolu görünüyordu: hole winding düzeltildi, tüm delik yolları kapatıldı (autoClose + closePath).',
   '2.21.21 — 3D görünüm fog (sis) etkisi azaltıldı: sis mesafesi ve rengi güncellendi.',
